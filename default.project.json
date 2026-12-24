@@ -84,8 +84,8 @@
         "ClockTime": 0.2,
         "Brightness": 1.45,
         "GlobalShadows": true,
-        "EnvironmentDiffuseScale": 0.55,
-        "EnvironmentSpecularScale": 0.75
+        "EnvironmentDiffuseScale": 0.40,
+        "EnvironmentSpecularScale": 0.18
       }
     },
 

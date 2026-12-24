@@ -39,31 +39,31 @@ Themes.OrientalNight = {
 
 	-- 2.5D 원경 (어두운 산 능선 + 한옥 기와지붕 실루엣 + 은은한 주황 창문/초롱불)
 	BackgroundStyle = "HanokNight",
-	FarColor = Color3.fromRGB(28, 32, 50), -- 멀리 보이는 어두운 한옥 누각 실루엣
-	MidColor = Color3.fromRGB(40, 44, 64), -- 중경 한옥 지붕 실루엣
-	MountainColor = Color3.fromRGB(20, 24, 42), -- 깊은 밤 어두운 산 능선
+	FarColor = Color3.fromRGB(18, 19, 26), -- 멀리 보이는 어두운 한옥 누각 실루엣
+	MidColor = Color3.fromRGB(24, 25, 32), -- 중경 한옥 지붕 실루엣
+	MountainColor = Color3.fromRGB(14, 15, 22), -- 깊은 밤 어두운 산 능선
 	FarLightColor = Color3.fromRGB(224, 156, 84), -- 멀리서 은은하게 비치는 주황 창문/초롱불
 
-	-- 깊은 밤하늘 + 커다란 보름달 + 은은한 구름
-	MoonColor = Color3.fromRGB(252, 242, 212), -- 맑고 차분한 보름달
-	MoonHaloColor = Color3.fromRGB(196, 206, 238), -- 은은한 달무리
-	CloudColor = Color3.fromRGB(68, 80, 118), -- 달빛에 살짝 비치는 밤구름
+	-- 깊은 밤하늘 + 깔끔한 보름달 1개 + 은은한 구름
+	MoonColor = Color3.fromRGB(246, 236, 206), -- 맑고 차분한 단일 보름달
+	MoonHaloColor = Color3.fromRGB(196, 206, 238), -- (호환 유지용)
+	CloudColor = Color3.fromRGB(48, 54, 74), -- 밤하늘에 녹아드는 은은한 밤구름
 	ParticleColor = Color3.fromRGB(244, 214, 156), -- 밤하늘의 잔잔한 금빛 반딧불
 	Lighting = {
 		ClockTime = 0.25, -- 깊은 밤하늘 (기와·나무 처마 실루엣이 잘 보이도록 보정)
 		Brightness = 1.75,
 		Ambient = Color3.fromRGB(54, 60, 88),
-		OutdoorAmbient = Color3.fromRGB(84, 94, 128),
-		ColorShift_Top = Color3.fromRGB(28, 38, 74),
+		OutdoorAmbient = Color3.fromRGB(58, 62, 78),
+		ColorShift_Top = Color3.fromRGB(14, 16, 28),
 		ColorShift_Bottom = Color3.fromRGB(52, 44, 58),
 		ExposureCompensation = 0.28,
 		Atmosphere = {
-			Density = 0.26,
-			Offset = 0.14,
-			Color = Color3.fromRGB(64, 76, 118), -- 깊은 남색 밤안개
-			Decay = Color3.fromRGB(24, 28, 52), -- 먹색 수평선 깊이감
-			Glare = 0.12,
-			Haze = 1.4,
+			Density = 0.20,
+			Offset = 0.12,
+			Color = Color3.fromRGB(28, 32, 48), -- 차분한 먹색 밤안개
+			Decay = Color3.fromRGB(14, 16, 26), -- 먹색 수평선 깊이감
+			Glare = 0,
+			Haze = 0.55,
 		},
 		ColorCorrection = {
 			Brightness = 0.03,
@@ -72,7 +72,7 @@ Themes.OrientalNight = {
 			TintColor = Color3.fromRGB(246, 246, 255),
 		},
 		Bloom = { Intensity = 0.08, Size = 10, Threshold = 1.6 }, -- 눈부신 네온 번짐 제거
-		SunRays = { Intensity = 0.02, Spread = 0.55 },
+		SunRays = { Intensity = 0, Spread = 0.4 },
 	},
 }
 
@@ -81,25 +81,25 @@ Themes.Lobby = {
 	Id = "Lobby",
 	DisplayName = "한옥 마당 로비",
 	Weight = 0,
-	MoonColor = Color3.fromRGB(252, 242, 214),
+	MoonColor = Color3.fromRGB(246, 236, 206),
 	MoonHaloColor = Color3.fromRGB(200, 210, 240),
-	CloudColor = Color3.fromRGB(72, 84, 122),
+	CloudColor = Color3.fromRGB(52, 58, 80),
 	ParticleColor = Color3.fromRGB(252, 212, 196),
 	Lighting = {
 		ClockTime = 0.25,
 		Brightness = 1.85,
 		Ambient = Color3.fromRGB(64, 70, 96),
-		OutdoorAmbient = Color3.fromRGB(96, 106, 138),
-		ColorShift_Top = Color3.fromRGB(34, 44, 80),
+		OutdoorAmbient = Color3.fromRGB(68, 72, 88),
+		ColorShift_Top = Color3.fromRGB(18, 22, 36),
 		ColorShift_Bottom = Color3.fromRGB(58, 48, 62),
 		ExposureCompensation = 0.3,
 		Atmosphere = {
-			Density = 0.24,
-			Offset = 0.16,
-			Color = Color3.fromRGB(70, 84, 128),
-			Decay = Color3.fromRGB(28, 32, 56),
-			Glare = 0.12,
-			Haze = 1.35,
+			Density = 0.18,
+			Offset = 0.14,
+			Color = Color3.fromRGB(32, 36, 54),
+			Decay = Color3.fromRGB(16, 18, 28),
+			Glare = 0,
+			Haze = 0.5,
 		},
 		ColorCorrection = {
 			Brightness = 0.03,
@@ -108,7 +108,7 @@ Themes.Lobby = {
 			TintColor = Color3.fromRGB(250, 248, 255),
 		},
 		Bloom = { Intensity = 0.08, Size = 10, Threshold = 1.6 },
-		SunRays = { Intensity = 0.02, Spread = 0.55 },
+		SunRays = { Intensity = 0, Spread = 0.4 },
 	},
 }
 

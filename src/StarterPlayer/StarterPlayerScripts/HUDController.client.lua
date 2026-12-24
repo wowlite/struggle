@@ -867,7 +867,11 @@ UIKit.Text({
 	Parent = pcControlsHint,
 })
 
--- Bottom-Right One-Button Medallion
+local function isMobileTouchDevice(): boolean
+	return UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+end
+
+-- Bottom-Right One-Button Medallion (모바일/태블릿 터치 전용 — PC에서는 숨김)
 local actionBtn = UIKit.Create("TextButton", {
 	Name = "ActionRing",
 	Text = "",
@@ -876,6 +880,8 @@ local actionBtn = UIKit.Create("TextButton", {
 	AnchorPoint = Vector2.new(1, 1),
 	Position = UDim2.new(1, -30, 1, -28),
 	Size = UDim2.fromOffset(128, 128),
+	Visible = isMobileTouchDevice(),
+	Active = isMobileTouchDevice(),
 	ZIndex = 15,
 	Parent = raceGroup,
 })
@@ -962,6 +968,19 @@ end)
 actionBtn.MouseLeave:Connect(function()
 	UIKit.Tween(UIKit.GetScale(actionBtn), 0.14, { Scale = 1 })
 end)
+
+local function updateDeviceTouchUI()
+	local showTouch = isMobileTouchDevice()
+	actionBtn.Visible = showTouch
+	actionBtn.Active = showTouch
+	pcControlsHint.Visible = not showTouch
+end
+updateDeviceTouchUI()
+pcall(function()
+	UserInputService:GetPropertyChangedSignal("TouchEnabled"):Connect(updateDeviceTouchUI)
+	UserInputService:GetPropertyChangedSignal("KeyboardEnabled"):Connect(updateDeviceTouchUI)
+end)
+UserInputService.LastInputTypeChanged:Connect(updateDeviceTouchUI)
 
 ------------------------------------------------------------------------
 -- 6. Floating World-Space Popups (+1 Coin, COMBO +5!, BOOST!)
@@ -1093,7 +1112,9 @@ local swingBarGrad = UIKit.Gradient(swingBarFill, { P.Cyan, P.Gold }, 0)
 
 ClientBus.On("SweetSpotReady", function()
 	UIKit.Punch(swingGauge, 0.22)
-	UIKit.Punch(actionBtn, 0.16)
+	if actionBtn.Visible then
+		UIKit.Punch(actionBtn, 0.16)
+	end
 end)
 
 ClientBus.On("WireReleased", function(worldPos: Vector3, isPerfect: boolean?, chain: number?)
@@ -1895,9 +1916,11 @@ RunService.RenderStepped:Connect(function(dt: number)
 			end
 		end
 
-		-- Rotating Seal Medallion Halo
-		local haloSpeed = ClientBus.State.InSweetSpot and 240 or (ClientBus.State.Swinging and 120 or 26)
-		actionHalo.Rotation = (actionHalo.Rotation + haloSpeed * dt) % 360
+		-- Rotating Seal Medallion Halo (모바일 터치 전용 버튼 표시 시에만 갱신)
+		if actionBtn.Visible then
+			local haloSpeed = ClientBus.State.InSweetSpot and 240 or (ClientBus.State.Swinging and 120 or 26)
+			actionHalo.Rotation = (actionHalo.Rotation + haloSpeed * dt) % 360
+		end
 
 		-- Live Swing Tension & Sweet-Spot bar + context-aware one-button ring
 		if ClientBus.State.Swinging then
@@ -1914,11 +1937,13 @@ RunService.RenderStepped:Connect(function(dt: number)
 				end
 				swingBarGrad.Color = ColorSequence.new(P.Gold, P.Red)
 
-				actionGrad.Color = ColorSequence.new(C3(255, 236, 90), P.Red)
-				actionStroke.Color = P.White
-				actionIcon.Text = "★"
-				actionLabel.Text = "지금 떼기!"
-				actionHint.Text = "관성 도약!"
+				if actionBtn.Visible then
+					actionGrad.Color = ColorSequence.new(C3(255, 236, 90), P.Red)
+					actionStroke.Color = P.White
+					actionIcon.Text = "★"
+					actionLabel.Text = "지금 떼기!"
+					actionHint.Text = "관성 도약!"
+				end
 			else
 				swingGaugeLabel.Text = "▲ 와이어 당기는 중..."
 				swingGaugeLabel.TextColor3 = P.Cyan
@@ -1927,26 +1952,30 @@ RunService.RenderStepped:Connect(function(dt: number)
 				end
 				swingBarGrad.Color = ColorSequence.new(P.Cyan, P.Gold)
 
-				actionGrad.Color = ColorSequence.new(P.Cyan, P.CyanDeep)
-				actionStroke.Color = P.White
-				actionIcon.Text = "◆"
-				actionLabel.Text = "당기는 중..."
-				actionHint.Text = "떼면 도약!"
+				if actionBtn.Visible then
+					actionGrad.Color = ColorSequence.new(P.Cyan, P.CyanDeep)
+					actionStroke.Color = P.White
+					actionIcon.Text = "◆"
+					actionLabel.Text = "당기는 중..."
+					actionHint.Text = "떼면 도약!"
+				end
 			end
 		else
 			swingGauge.Visible = false
-			if ClientBus.State.TargetAnchor ~= nil then
-				actionGrad.Color = ColorSequence.new(P.Red, P.RedDeep)
-				actionStroke.Color = P.Gold
-				actionIcon.Text = "◆"
-				actionLabel.Text = "와이어 홀드"
-				actionHint.Text = "좌클릭 / Shift"
-			else
-				actionGrad.Color = ColorSequence.new(P.Gold, P.GoldDeep)
-				actionStroke.Color = P.Ink
-				actionIcon.Text = "▲"
-				actionLabel.Text = "점프"
-				actionHint.Text = "Space / 좌클릭"
+			if actionBtn.Visible then
+				if ClientBus.State.TargetAnchor ~= nil then
+					actionGrad.Color = ColorSequence.new(P.Red, P.RedDeep)
+					actionStroke.Color = P.Gold
+					actionIcon.Text = "◆"
+					actionLabel.Text = "와이어 홀드"
+					actionHint.Text = "좌클릭 / Shift"
+				else
+					actionGrad.Color = ColorSequence.new(P.Gold, P.GoldDeep)
+					actionStroke.Color = P.Ink
+					actionIcon.Text = "▲"
+					actionLabel.Text = "점프"
+					actionHint.Text = "Space / 좌클릭"
+				end
 			end
 		end
 	else

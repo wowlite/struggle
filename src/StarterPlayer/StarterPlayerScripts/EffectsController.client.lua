@@ -52,42 +52,38 @@ local colorCorr: ColorCorrectionEffect = ensureEffect("ColorCorrectionEffect", "
 local bloom: BloomEffect = ensureEffect("BloomEffect", "WireBloom")
 local sunRays: SunRaysEffect = ensureEffect("SunRaysEffect", "WireSunRays")
 local sky: Sky = ensureEffect("Sky", "WireSky")
+for _, child in ipairs(Lighting:GetChildren()) do
+	if child:IsA("Sky") and child ~= sky then
+		child:Destroy()
+	end
+end
 sky.StarCount = 3400
 sky.CelestialBodiesShown = false
+sky.MoonAngularSize = 0
+sky.SunAngularSize = 0
+Lighting.EnvironmentDiffuseScale = 0.40
+Lighting.EnvironmentSpecularScale = 0.18
 
 local fxFolder = Instance.new("Folder")
 fxFolder.Name = "ClientFX"
 fxFolder.Parent = workspace
 
 ------------------------------------------------------------------------
--- 커다란 보름달 + 달무리 + 은은한 밤구름 (2.5D 패럴랙스)
+-- 깔끔한 단일 보름달 + 은은한 밤구름 (2.5D 패럴랙스)
 ------------------------------------------------------------------------
 local moonPart = Instance.new("Part")
 moonPart.Name = "BackdropMoon"
 moonPart.Shape = Enum.PartType.Ball
-moonPart.Size = Vector3.new(235, 235, 235)
+moonPart.Size = Vector3.new(210, 210, 210)
 moonPart.Anchored = true
 moonPart.CanCollide = false
 moonPart.CanQuery = false
 moonPart.CanTouch = false
 moonPart.CastShadow = false
+moonPart.Reflectance = 0
 moonPart.Material = Enum.Material.Neon
 moonPart.Color = Themes.OrientalNight.MoonColor
 moonPart.Parent = fxFolder
-
-local moonHalo = Instance.new("Part")
-moonHalo.Name = "BackdropMoonHalo"
-moonHalo.Shape = Enum.PartType.Cylinder
-moonHalo.Size = Vector3.new(4, 340, 340)
-moonHalo.Anchored = true
-moonHalo.CanCollide = false
-moonHalo.CanQuery = false
-moonHalo.CanTouch = false
-moonHalo.CastShadow = false
-moonHalo.Material = Enum.Material.Neon
-moonHalo.Transparency = 0.78
-moonHalo.Color = Themes.OrientalNight.MoonHaloColor
-moonHalo.Parent = fxFolder
 
 -- 은은하게 밤하늘을 스쳐 지나가는 부드러운 밤구름 (보름달 가림 제거)
 local skyClouds: { { Part: BasePart, OffsetX: number, OffsetY: number, Z: number, Speed: number } } = {}
@@ -181,11 +177,9 @@ local function applyTheme(themeId: string, instant: boolean?)
 	tw(bloom, l.Bloom)
 	tw(sunRays, l.SunRays)
 
-	moonPart.Color = theme.MoonColor or Color3.fromRGB(255, 244, 206)
-	moonHalo.Color = theme.MoonHaloColor or Color3.fromRGB(218, 224, 255)
-	moonHalo.Transparency = 0.78
+	moonPart.Color = theme.MoonColor or Color3.fromRGB(246, 236, 206)
 	for _, cl in ipairs(skyClouds) do
-		cl.Part.Color = theme.CloudColor or Color3.fromRGB(82, 94, 136)
+		cl.Part.Color = theme.CloudColor or Color3.fromRGB(48, 54, 74)
 	end
 
 	ambientEmitter.Color = ColorSequence.new(theme.ParticleColor or Color3.fromRGB(255, 214, 140), Color3.fromRGB(255, 248, 232))
@@ -194,6 +188,50 @@ local function applyTheme(themeId: string, instant: boolean?)
 end
 
 applyTheme("OrientalNight", true)
+
+------------------------------------------------------------------------
+-- 배경 건물·실루엣 외곽선(Highlight/SelectionBox/SelectionSphere/Beam) 방어 제거
+------------------------------------------------------------------------
+local function scrubBackgroundInstance(inst: Instance)
+	if inst:IsA("Highlight") or inst:IsA("SelectionBox") or inst:IsA("SelectionSphere") or inst:IsA("Beam") then
+		inst:Destroy()
+	elseif inst:IsA("BasePart") and not CollectionService:HasTag(inst, "SkyLantern") then
+		inst.CastShadow = false
+		inst.Reflectance = 0
+		if inst.Material == Enum.Material.Neon then
+			inst.Material = Enum.Material.SmoothPlastic
+		end
+	end
+end
+
+local function watchBackgroundFolder(bg: Instance)
+	for _, d in ipairs(bg:GetDescendants()) do
+		scrubBackgroundInstance(d)
+	end
+	bg.DescendantAdded:Connect(scrubBackgroundInstance)
+end
+
+local function watchActiveTrack(track: Instance)
+	local bg = track:FindFirstChild("Background")
+	if bg then
+		watchBackgroundFolder(bg)
+	end
+	track.ChildAdded:Connect(function(child)
+		if child.Name == "Background" then
+			watchBackgroundFolder(child)
+		end
+	end)
+end
+
+local existingTrack = workspace:FindFirstChild("ActiveTrack")
+if existingTrack then
+	watchActiveTrack(existingTrack)
+end
+workspace.ChildAdded:Connect(function(child)
+	if child.Name == "ActiveTrack" then
+		watchActiveTrack(child)
+	end
+end)
 
 ------------------------------------------------------------------------
 -- Burst particle & shockwave helpers
@@ -782,10 +820,9 @@ RunService.RenderStepped:Connect(function(dt: number)
 	local camera = workspace.CurrentCamera
 	if camera then
 		local camPos = camera.CFrame.Position
-		-- 밤하늘 커다란 보름달 + 달무리 + 은은히 흐르는 구름
+		-- 밤하늘 깔끔한 단일 보름달 + 은은히 흐르는 구름
 		local moonPos = Vector3.new(camPos.X + 245, math.max(camPos.Y * 0.24 + 148, 102), -880)
 		moonPart.Position = moonPos
-		moonHalo.CFrame = CFrame.new(moonPos + Vector3.new(0, 0, -25)) * CFrame.Angles(0, math.rad(90), 0)
 		for _, cl in ipairs(skyClouds) do
 			local drift = ((elapsed * cl.Speed) % 520) - 260
 			cl.Part.Position = Vector3.new(camPos.X + cl.OffsetX + drift, math.max(camPos.Y * 0.2 + cl.OffsetY, 62), cl.Z)

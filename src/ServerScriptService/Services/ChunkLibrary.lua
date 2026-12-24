@@ -993,12 +993,15 @@ function ChunkLibrary.BuildBackground(ctx, x0: number, x1: number)
 		Name = "NightMist",
 		Size = V3(span + 600, 1, 900),
 		CFrame = CF((x0 + x1) / 2, -60, -300),
-		Color = t.Lighting.Atmosphere.Color,
+		Color = Color3.fromRGB(14, 16, 26),
 		Material = Enum.Material.SmoothPlastic,
 		Transparency = 0.88,
+		CastShadow = false,
+		Reflectance = 0,
 	}, bg)
 
-	-- 중경 (z -58..-135): 어두운 한옥 기와지붕 실루엣 + 은은한 주황 창문 (Neon 제거)
+	-- 중경 (z -58..-135): 어두운 한옥 기와지붕 실루엣 + 은은한 주황 창문 (파란 외곽선/반사 제거)
+	local midRoofCol = Color3.fromRGB(20, 21, 28)
 	local x = x0
 	local bgIter = 0
 	while x < x1 do
@@ -1010,26 +1013,27 @@ function ChunkLibrary.BuildBackground(ctx, x0: number, x1: number)
 		local z = -rng:NextInteger(58, 132)
 		local h = rng:NextInteger(-16, 24)
 		local bodyCol = t.MidColor:Lerp(Color3.new(0, 0, 0), rng:NextNumber() * 0.22)
-		part({ Name = "MidHanok", Size = V3(w, 130, 16), CFrame = CF(x, h - 65, z), Color = bodyCol, Material = Enum.Material.Wood }, bg)
-		part({ ClassName = "WedgePart", Name = "MidRoofF", Size = V3(w + 6, 5.5, 9.5), CFrame = CF(x, h + 2.75, z + 4.75) * CFrame.Angles(0, math.pi, 0), Color = t.RoofTileColor, Material = Enum.Material.Slate }, bg)
-		part({ ClassName = "WedgePart", Name = "MidRoofB", Size = V3(w + 6, 5.5, 9.5), CFrame = CF(x, h + 2.75, z - 4.75), Color = t.RoofTileColor, Material = Enum.Material.Slate }, bg)
+		part({ Name = "MidHanok", Size = V3(w, 130, 16), CFrame = CF(x, h - 65, z), Color = bodyCol, Material = Enum.Material.SmoothPlastic, CastShadow = false, Reflectance = 0 }, bg)
+		part({ ClassName = "WedgePart", Name = "MidRoofF", Size = V3(w + 6, 5.5, 9.5), CFrame = CF(x, h + 2.75, z + 4.75) * CFrame.Angles(0, math.pi, 0), Color = midRoofCol, Material = Enum.Material.SmoothPlastic, CastShadow = false, Reflectance = 0 }, bg)
+		part({ ClassName = "WedgePart", Name = "MidRoofB", Size = V3(w + 6, 5.5, 9.5), CFrame = CF(x, h + 2.75, z - 4.75), Color = midRoofCol, Material = Enum.Material.SmoothPlastic, CastShadow = false, Reflectance = 0 }, bg)
 		for _, side in ipairs({ -1, 1 }) do
-			part({ ClassName = "WedgePart", Name = "MidTip", Size = V3(1.8, 2.2, 2.6), CFrame = CF(x + side * (w / 2 + 3.4), h + 1.2, z + 8.6) * CFrame.Angles(0, RAD(side * 90), 0), Color = t.RoofTileColor, Material = Enum.Material.Slate }, bg)
+			part({ ClassName = "WedgePart", Name = "MidTip", Size = V3(1.8, 2.2, 2.6), CFrame = CF(x + side * (w / 2 + 3.4), h + 1.2, z + 8.6) * CFrame.Angles(0, RAD(side * 90), 0), Color = midRoofCol, Material = Enum.Material.SmoothPlastic, CastShadow = false, Reflectance = 0 }, bg)
 		end
 		if rng:NextNumber() < 0.72 then
 			local winCount = rng:NextInteger(1, 3)
 			for wi = 1, winCount do
 				local wx = x + (wi - (winCount + 1) / 2) * (w * 0.28)
-				part({ Name = "MidWindow", Size = V3(w * 0.16, 3.4, 0.35), CFrame = CF(wx, h - 5.5, z + 8.2), Color = Color3.fromRGB(218, 152, 82), Material = Enum.Material.SmoothPlastic, Transparency = 0.22 }, bg)
+				part({ Name = "MidWindow", Size = V3(w * 0.16, 3.4, 0.35), CFrame = CF(wx, h - 5.5, z + 8.2), Color = Color3.fromRGB(218, 152, 82), Material = Enum.Material.SmoothPlastic, Transparency = 0.22, CastShadow = false, Reflectance = 0 }, bg)
 			end
 		end
 		if rng:NextNumber() < 0.5 then
-			part({ Name = "MidLantern", Shape = Enum.PartType.Ball, Size = V3(1.3, 1.5, 1.3), CFrame = CF(x + w * 0.45, h - 1.5, z + 9.2), Color = Color3.fromRGB(232, 160, 82), Material = Enum.Material.SmoothPlastic }, bg)
+			part({ Name = "MidLantern", Shape = Enum.PartType.Ball, Size = V3(1.3, 1.5, 1.3), CFrame = CF(x + w * 0.45, h - 1.5, z + 9.2), Color = Color3.fromRGB(232, 160, 82), Material = Enum.Material.SmoothPlastic, CastShadow = false, Reflectance = 0 }, bg)
 		end
 		x += w + rng:NextInteger(10, 24)
 	end
 
-	-- 원경 누각 (z -220..-390): 차분한 실루엣 (Neon 제거)
+	-- 원경 누각 (z -220..-390): 밤하늘에 자연스럽게 녹아드는 무광 실루엣
+	local farRoofCol = Color3.fromRGB(15, 16, 22)
 	x = x0 - 120
 	bgIter = 0
 	while x < x1 + 240 do
@@ -1044,24 +1048,24 @@ function ChunkLibrary.BuildBackground(ctx, x0: number, x1: number)
 		for k = 0, tiers - 1 do
 			local w = base - k * 3.0
 			local th = (k == 0) and 56 or 10.5
-			part({ Name = "FarPagodaBody", Size = V3(w, th, w), CFrame = CF(x, y + th / 2, z), Color = t.FarColor, Material = Enum.Material.Wood }, bg)
+			part({ Name = "FarPagodaBody", Size = V3(w, th, w), CFrame = CF(x, y + th / 2, z), Color = t.FarColor, Material = Enum.Material.SmoothPlastic, CastShadow = false, Reflectance = 0 }, bg)
 			if k > 0 or rng:NextNumber() < 0.55 then
-				part({ Name = "FarPagodaGlow", Size = V3(w * 0.46, k == 0 and 4.2 or 3.0, 0.5), CFrame = CF(x, y + th - 5.0, z + w / 2 + 0.2), Color = Color3.fromRGB(204, 146, 82), Material = Enum.Material.SmoothPlastic, Transparency = 0.28 }, bg)
+				part({ Name = "FarPagodaGlow", Size = V3(w * 0.46, k == 0 and 4.2 or 3.0, 0.5), CFrame = CF(x, y + th - 5.0, z + w / 2 + 0.2), Color = Color3.fromRGB(204, 146, 82), Material = Enum.Material.SmoothPlastic, Transparency = 0.28, CastShadow = false, Reflectance = 0 }, bg)
 			end
 			y += th
-			part({ Name = "FarPagodaRoof", Size = V3(w + 12, 2.0, w + 12), CFrame = CF(x, y + 1.0, z), Color = Color3.fromRGB(26, 30, 46), Material = Enum.Material.Slate }, bg)
+			part({ Name = "FarPagodaRoof", Size = V3(w + 12, 2.0, w + 12), CFrame = CF(x, y + 1.0, z), Color = farRoofCol, Material = Enum.Material.SmoothPlastic, CastShadow = false, Reflectance = 0 }, bg)
 			for _, side in ipairs({ -1, 1 }) do
-				part({ ClassName = "WedgePart", Name = "FarPagodaTip", Size = V3(1.6, 2.8, 3.4), CFrame = CF(x + side * (w / 2 + 6.2), y + 1.8, z + w / 2 + 4.2) * CFrame.Angles(0, RAD(side * 90), 0), Color = Color3.fromRGB(26, 30, 46), Material = Enum.Material.Slate }, bg)
+				part({ ClassName = "WedgePart", Name = "FarPagodaTip", Size = V3(1.6, 2.8, 3.4), CFrame = CF(x + side * (w / 2 + 6.2), y + 1.8, z + w / 2 + 4.2) * CFrame.Angles(0, RAD(side * 90), 0), Color = farRoofCol, Material = Enum.Material.SmoothPlastic, CastShadow = false, Reflectance = 0 }, bg)
 			end
 			y += 2.0
 		end
-		part({ Name = "FarSpire", Size = V3(1.0, 11, 1.0), CFrame = CF(x, y + 5.5, z), Color = Color3.fromRGB(148, 134, 92), Material = Enum.Material.Metal }, bg)
+		part({ Name = "FarSpire", Size = V3(1.0, 11, 1.0), CFrame = CF(x, y + 5.5, z), Color = Color3.fromRGB(68, 64, 58), Material = Enum.Material.SmoothPlastic, CastShadow = false, Reflectance = 0 }, bg)
 		x += base + rng:NextInteger(105, 185)
 	end
 
-	-- 원경 산 능선 2겹
+	-- 원경 산 능선 2겹 (무광 먹색 실루엣)
 	for layerIdx, cfg in ipairs({
-		{ zMin = 500, zMax = 660, wMin = 180, wMax = 300, hMin = 140, hMax = 240, col = Color3.fromRGB(24, 28, 48), yOff = -125 },
+		{ zMin = 500, zMax = 660, wMin = 180, wMax = 300, hMin = 140, hMax = 240, col = Color3.fromRGB(16, 17, 25), yOff = -125 },
 		{ zMin = 820, zMax = 1040, wMin = 240, wMax = 420, hMin = 220, hMax = 360, col = t.MountainColor, yOff = -140 },
 	}) do
 		x = x0 - 420
@@ -1074,8 +1078,8 @@ function ChunkLibrary.BuildBackground(ctx, x0: number, x1: number)
 			local z = -rng:NextInteger(cfg.zMin, cfg.zMax)
 			local w = rng:NextInteger(cfg.wMin, cfg.wMax)
 			local h = rng:NextInteger(cfg.hMin, cfg.hMax)
-			part({ ClassName = "WedgePart", Name = "MountainL_" .. layerIdx, Size = V3(w, h, 180), CFrame = CF(x - w / 4, h / 2 + cfg.yOff, z) * CFrame.Angles(0, RAD(90), 0), Color = cfg.col, Material = Enum.Material.Rock }, bg)
-			part({ ClassName = "WedgePart", Name = "MountainR_" .. layerIdx, Size = V3(w, h, 180), CFrame = CF(x + w / 4, h / 2 + cfg.yOff, z) * CFrame.Angles(0, RAD(-90), 0), Color = cfg.col, Material = Enum.Material.Rock }, bg)
+			part({ ClassName = "WedgePart", Name = "MountainL_" .. layerIdx, Size = V3(w, h, 180), CFrame = CF(x - w / 4, h / 2 + cfg.yOff, z) * CFrame.Angles(0, RAD(90), 0), Color = cfg.col, Material = Enum.Material.SmoothPlastic, CastShadow = false, Reflectance = 0 }, bg)
+			part({ ClassName = "WedgePart", Name = "MountainR_" .. layerIdx, Size = V3(w, h, 180), CFrame = CF(x + w / 4, h / 2 + cfg.yOff, z) * CFrame.Angles(0, RAD(-90), 0), Color = cfg.col, Material = Enum.Material.SmoothPlastic, CastShadow = false, Reflectance = 0 }, bg)
 			x += w * 0.72
 		end
 	end
