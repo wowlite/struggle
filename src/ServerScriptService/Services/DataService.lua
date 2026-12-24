@@ -115,7 +115,7 @@ local function setupLeaderstats(player: Player, profile: any)
 	wins.Value = profile.Wins
 	wins.Parent = ls
 	local coins = Instance.new("IntValue")
-	coins.Name = "🪙 코인"
+	coins.Name = "🪙 엽전"
 	coins.Value = profile.Coins
 	coins.Parent = ls
 	ls.Parent = player
@@ -128,7 +128,7 @@ local function refreshLeaderstats(player: Player)
 		return
 	end
 	local w = ls:FindFirstChild("🏆 우승") :: IntValue?
-	local c = ls:FindFirstChild("🪙 코인") :: IntValue?
+	local c = ls:FindFirstChild("🪙 엽전") :: IntValue?
 	if w then
 		w.Value = profile.Wins
 	end

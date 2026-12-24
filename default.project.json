@@ -25,6 +25,9 @@
       "MapChunks": {
         "$className": "Folder"
       },
+      "CoinTemplates": {
+        "$className": "Folder"
+      },
       "Cosmetics": {
         "$className": "Folder"
       }
@@ -55,7 +58,7 @@
     "Workspace": {
       "$properties": {
         "StreamingEnabled": false,
-        "Gravity": 196.2
+        "Gravity": 168
       },
       "ActiveTrack": { "$className": "Folder" },
       "WireAnchors": { "$className": "Folder" }
@@ -64,11 +67,11 @@
     "Lighting": {
       "$properties": {
         "Technology": "Future",
-        "ClockTime": 0.4,
-        "Brightness": 1.2,
+        "ClockTime": 0.2,
+        "Brightness": 1.45,
         "GlobalShadows": true,
-        "EnvironmentDiffuseScale": 0.6,
-        "EnvironmentSpecularScale": 0.8
+        "EnvironmentDiffuseScale": 0.55,
+        "EnvironmentSpecularScale": 0.75
       }
     },
 

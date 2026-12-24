@@ -397,7 +397,7 @@ end
 ------------------------------------------------------------------------
 -- 1. SHOP MODAL
 ------------------------------------------------------------------------
-local _, shopBody = makeModal("Shop", "🪙 와이어 상점", P.Gold, 880, 620)
+local _, shopBody = makeModal("Shop", "🪙 한옥 상점", P.Gold, 880, 620)
 
 local shopScroll = UIKit.Create("ScrollingFrame", {
 	BackgroundTransparency = 1,
@@ -509,7 +509,7 @@ shopCard(passRow, 256, 220, Config.GamePasses.DoubleCoins, "Pass", "DoubleCoins"
 shopCard(passRow, 256, 220, Config.GamePasses.CoinMagnet, "Pass", "CoinMagnet", 2)
 shopCard(passRow, 256, 220, Config.GamePasses.VIP, "Pass", "VIP", 3)
 
-sectionTitle(shopScroll, 3, "🎆 서버 부스트 & 코인 팩", P.Cyan)
+sectionTitle(shopScroll, 3, "🎆 서버 부스트 & 엽전 꾸러미", P.Cyan)
 local prodRow = makeRow(shopScroll, 4, 224)
 shopCard(prodRow, 256, 220, Config.Products.ServerBoost, "Product", "ServerBoost", 1)
 shopCard(prodRow, 256, 220, Config.Products.CoinsSmall, "Product", "CoinsSmall", 2)
@@ -1032,7 +1032,7 @@ local function playRevealSequence(result: any)
 		revealSub.Text = "✨ 신규 아이템 획득!"
 		revealSub.TextColor3 = P.Green
 	else
-		revealSub.Text = string.format("중복 환급: +%s 코인 🪙", UIKit.Format(result.Refund or 0))
+		revealSub.Text = string.format("중복 환급: +%s 엽전 🪙", UIKit.Format(result.Refund or 0))
 		revealSub.TextColor3 = P.Gold
 	end
 

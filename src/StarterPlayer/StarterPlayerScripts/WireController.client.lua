@@ -111,8 +111,16 @@ local pendingLaunchVel: Vector3? = nil
 
 local FACING_RIGHT = CFrame.lookAt(Vector3.zero, Vector3.new(1, 0, 0))
 
+local wireMissCooldown = 0
+
 local function getBaseRunSpeed(): number
-	local base = math.min(Config.Movement.BaseSpeed + raceElapsed * Config.Movement.SpeedRampPerSecond, Config.Movement.MaxSpeed)
+	local meters = 0
+	if rootPart then
+		local startX = ClientBus.State.TrackStartX or Config.Track.StartX
+		meters = math.max(0, (rootPart.Position.X - startX) / Config.Track.StudsPerMeter)
+	end
+	local ramp = meters * (Config.Movement.SpeedRampPerMeter or 0.015)
+	local base = math.min(Config.Movement.BaseSpeed + ramp, Config.Movement.MaxSpeed)
 	if os.clock() < stumbleUntil then
 		base *= Config.Movement.StumbleSpeedMult
 	end
@@ -173,7 +181,7 @@ local function detachWire(applyBoost: boolean)
 	if not swinging then
 		return
 	end
-	local wasPerfect = inSweetSpot or (swingCharge >= 0.62 and swingVel.Y > 6)
+	local wasPerfect = inSweetSpot or (swingCharge >= 0.62 and swingVel.Y > 5)
 	local launchRefVel = swingVel
 
 	swinging = false
@@ -198,24 +206,24 @@ local function detachWire(applyBoost: boolean)
 		ClientBus.State.SwingChain = swingChain
 
 		local baseRun = getBaseRunSpeed()
-		local chainBonus = math.min((swingChain - 1) * 4.5, 18)
+		local chainBonus = math.min((swingChain - 1) * 3.0, 12)
 		local nextVx: number
 		local nextVy: number
 
 		if wasPerfect then
 			local pb = Config.Wire.PerfectBoost
-			nextVx = math.max(launchRefVel.X + pb.X + chainBonus, baseRun + 24 + chainBonus)
-			nextVy = math.clamp(math.max(launchRefVel.Y, 16) + pb.Y, 44, 82)
+			nextVx = math.max(launchRefVel.X + pb.X + chainBonus, baseRun + 15 + chainBonus)
+			nextVy = math.clamp(math.max(launchRefVel.Y, 12) + pb.Y, 34, 62)
 		else
 			local rb = Config.Wire.ReleaseBoost
-			nextVx = math.max(launchRefVel.X + rb.X + chainBonus * 0.5, baseRun + 12 + chainBonus * 0.5)
-			nextVy = math.clamp(math.max(launchRefVel.Y, 10) + rb.Y, 34, 70)
+			nextVx = math.max(launchRefVel.X + rb.X + chainBonus * 0.5, baseRun + 8 + chainBonus * 0.5)
+			nextVy = math.clamp(math.max(launchRefVel.Y, 8) + rb.Y, 26, 52)
 		end
 
 		local launchVec = Vector3.new(math.min(nextVx, Config.Wire.MaxSwingSpeed), nextVy, 0)
 
 		if wasPerfect and Config.Wire.HitStopDuration > 0 then
-			-- 32ms impact freeze-frame before cannon launch -> insane release crunch!
+			-- Short impact freeze-frame before launch
 			hitStopTimer = Config.Wire.HitStopDuration
 			pendingLaunchVel = launchVec
 			if linearVel then
@@ -231,34 +239,35 @@ local function detachWire(applyBoost: boolean)
 			animator.TriggerFlip()
 		end
 
-		UIKit.PlaySound(Config.Sounds.Release, wasPerfect and 0.72 or 0.55, wasPerfect and (1.2 + math.min(swingChain * 0.05, 0.25)) or 1.05)
+		UIKit.PlaySound(Config.Sounds.Release, wasPerfect and 0.68 or 0.52, wasPerfect and (1.16 + math.min(swingChain * 0.04, 0.2)) or 1.02)
 		if wasPerfect then
-			UIKit.PlaySound(Config.Sounds.Go, 0.45, 1.35 + math.min(swingChain * 0.06, 0.35))
+			UIKit.PlaySound(Config.Sounds.Go, 0.4, 1.32 + math.min(swingChain * 0.05, 0.3))
 		end
 
 		ClientBus.Fire("WireReleased", rootPart.Position, wasPerfect, swingChain)
-		ClientBus.Fire("CameraShake", wasPerfect and 0.78 or 0.38)
+		ClientBus.Fire("CameraShake", wasPerfect and 0.65 or 0.32)
 	end
 end
 
 ------------------------------------------------------------------------
--- Anchor targeting: glowing WireAnchor first, dynamic 48-deg sky hook fallback
+-- Anchor targeting: ONLY real WireAnchor (누각 처마) & RoofEdge (지붕 처마 끝)
+-- ★ 허공 와이어 절대 금지!
 ------------------------------------------------------------------------
 local function findBestAnchor(origin: Vector3): BasePart?
 	local best: BasePart? = nil
 	local bestScore = math.huge
 	local cfg = Config.Wire
 
-	for _, inst in ipairs(CollectionService:GetTagged("WireAnchor")) do
+	local function consider(inst: Instance, maxRange: number, minDy: number, minDx: number, priorityBias: number)
 		if inst:IsA("BasePart") and inst.Parent then
 			local delta = inst.Position - origin
 			local dx, dy = delta.X, delta.Y
-			if dx >= cfg.MinForward and dx <= cfg.MaxRange and dy >= cfg.MinHeightAbove then
+			if dx >= minDx and dx <= maxRange and dy >= minDy then
 				local dist = math.sqrt(dx * dx + dy * dy)
-				if dist <= cfg.MaxRange and dist >= 6 then
+				if dist <= maxRange and dist >= 5.5 then
 					local angleDeg = math.deg(math.atan2(dy, math.max(dx, 0.1)))
 					local angleErr = math.abs(angleDeg - cfg.PreferredAngle)
-					local score = dist + angleErr * cfg.AnglePenalty
+					local score = dist + angleErr * cfg.AnglePenalty + priorityBias
 					if score < bestScore then
 						bestScore = score
 						best = inst
@@ -267,56 +276,67 @@ local function findBestAnchor(origin: Vector3): BasePart?
 			end
 		end
 	end
+
+	-- 1) 높은 기와 누각 · 처마 아랫면 (WireAnchor 태그)
+	for _, inst in ipairs(CollectionService:GetTagged("WireAnchor")) do
+		consider(inst, cfg.MaxRange, cfg.MinHeightAbove, cfg.MinForward, -6)
+	end
+
+	-- 2) 실제 한옥 지붕 처마 끝 (RoofEdge 태그)
+	local edgeRange = cfg.RoofEdgeMaxRange or (cfg.MaxRange * 0.78)
+	local edgeMinH = cfg.RoofEdgeMinHeight or 1.5
+	for _, inst in ipairs(CollectionService:GetTagged("RoofEdge")) do
+		consider(inst, edgeRange, edgeMinH, 2, 0)
+	end
+
 	return best
 end
 
-local function computeDynamicAnchor(origin: Vector3): Vector3?
-	if not Config.Wire.DynamicEnabled then
-		return nil
+-- 허공 발사 시 짧게 뻗었다가 빗나가는 실패 연출 (절대 매달리지 않음)
+local function triggerWireMiss()
+	if not rootPart or wireMissCooldown > 0 then
+		return
 	end
-	-- Soft altitude ceiling so players stay in the exciting rooftop corridor
-	if origin.Y > 54 then
-		return nil
-	end
-	local rad = math.rad(Config.Wire.DynamicAngle)
-	local dist = Config.Wire.DynamicRange
-	local dx = math.cos(rad) * dist
-	local dy = math.sin(rad) * dist
-	return Vector3.new(origin.X + dx, math.min(origin.Y + dy, 74), 0)
+	wireMissCooldown = Config.Wire.MissCooldown or 0.28
+	local originAtt = handAtt or rootAtt
+	local startPos = originAtt and originAtt.WorldPosition or rootPart.Position
+	local rad = math.rad(Config.Wire.PreferredAngle)
+	local dist = Config.Wire.MissRange or 22
+	local missPos = Vector3.new(startPos.X + math.cos(rad) * dist, startPos.Y + math.sin(rad) * dist, 0)
+
+	UIKit.PlaySound(Config.Sounds.WireMiss or Config.Sounds.Release, 0.32, 0.68)
+	ClientBus.Fire("WireMissed", originAtt, missPos)
 end
 
-local function tryAttachWire(): boolean
+local function tryAttachWire(playMissFx: boolean?): boolean
 	if swinging or releaseCooldown > 0 or hitStopTimer > 0 or not rootPart then
 		return false
 	end
 
 	local pos = rootPart.Position
-	local staticTarget = findBestAnchor(pos)
-	local targetPos: Vector3?
-	local isStatic = false
-
-	if staticTarget then
-		targetPos = staticTarget.Position
-		isStatic = true
-	else
-		targetPos = computeDynamicAnchor(pos)
-	end
-
-	if not targetPos then
+	local targetAnchor = findBestAnchor(pos)
+	if not targetAnchor then
+		-- 허공 와이어 절대 금지: 빈 공간에 쏘면 짧은 실패 연출만 출력
+		if playMissFx then
+			triggerWireMiss()
+		end
 		return false
 	end
 
+	local targetPos = targetAnchor.Position
+	local isPrimaryAnchor = CollectionService:HasTag(targetAnchor, "WireAnchor")
+
 	swinging = true
-	wireAnchorPart = staticTarget
+	wireAnchorPart = targetAnchor
+	wireIsStatic = isPrimaryAnchor
 	wireAnchorPos = targetPos
-	wireIsStatic = isStatic
 	wireRopeLen = math.clamp((pos - wireAnchorPos).Magnitude, Config.Wire.MinRopeLength, Config.Wire.MaxRange)
 	swingHoldTime = 0
 	swingCharge = 0
 	inSweetSpot = false
 	sweetSpotAnnounced = false
 
-	-- Energy conversion: turn falling speed into forward tangential whip speed!
+	-- Energy conversion: turn falling speed into smooth forward tangential swing speed
 	local curVel = rootPart.AssemblyLinearVelocity
 	local rel = Vector3.new(pos.X - wireAnchorPos.X, pos.Y - wireAnchorPos.Y, 0)
 	local dist = math.max(rel.Magnitude, 1)
@@ -326,10 +346,10 @@ local function tryAttachWire(): boolean
 		tangent = -tangent
 	end
 
-	local incomingSpeed = math.sqrt(curVel.X * curVel.X + curVel.Y * curVel.Y * 0.9)
+	local incomingSpeed = math.sqrt(curVel.X * curVel.X + curVel.Y * curVel.Y * 0.85)
 	local baseRun = getBaseRunSpeed()
-	local bonus = isStatic and Config.Wire.AnchorBonusSpeed or 0
-	local tangSpeed = math.max(curVel:Dot(tangent) + 6, incomingSpeed * 1.02, baseRun * 1.18) + bonus
+	local bonus = isPrimaryAnchor and Config.Wire.AnchorBonusSpeed or 2
+	local tangSpeed = math.max(curVel:Dot(tangent) + 4, incomingSpeed * 0.98, baseRun * 1.12) + bonus
 	swingVel = tangent * math.min(tangSpeed, Config.Wire.MaxSwingSpeed)
 
 	ClientBus.State.Swinging = true
@@ -339,9 +359,9 @@ local function tryAttachWire(): boolean
 
 	createWireVisual()
 	Remotes.WireAction:FireServer("Attach", wireAnchorPos)
-	UIKit.PlaySound(Config.Sounds.Wire, 0.65, isStatic and 1.12 or 0.98)
-	ClientBus.Fire("WireAttached", wireAnchorPos, isStatic)
-	ClientBus.Fire("CameraShake", 0.28)
+	UIKit.PlaySound(Config.Sounds.Wire, 0.62, isPrimaryAnchor and 1.08 or 0.96)
+	ClientBus.Fire("WireAttached", wireAnchorPos, true)
+	ClientBus.Fire("CameraShake", 0.24)
 	return true
 end
 
@@ -382,7 +402,7 @@ local function onActionPress()
 	if grounded or coyoteTimer > 0 then
 		doJump()
 	else
-		if not tryAttachWire() then
+		if not tryAttachWire(true) then
 			jumpBuffer = Config.Movement.JumpBuffer
 		end
 	end
@@ -631,21 +651,26 @@ local function checkTrackTriggers(root: BasePart, now: number)
 					hitRings[ring] = now
 					extraMomentum = math.max(extraMomentum + Config.Movement.BoostRingSpeed, Config.Movement.BoostRingSpeed)
 					if swinging then
-						swingVel += Vector3.new(22, 16, 0)
+						swingVel += Vector3.new(15, 11, 0)
 					else
 						local vel = root.AssemblyLinearVelocity
-						root.AssemblyLinearVelocity = Vector3.new(vel.X + 20, math.max(vel.Y, 28), 0)
+						root.AssemblyLinearVelocity = Vector3.new(vel.X + 14, math.max(vel.Y, 24), 0)
 					end
 					if animator then
 						animator.TriggerFlip()
 					end
-					UIKit.PlaySound(Config.Sounds.Go, 0.65, 1.45)
+					UIKit.PlaySound(Config.Sounds.Go, 0.6, 1.42)
 					ClientBus.Fire("BoostRing", ring.Position)
-					ClientBus.Fire("CameraShake", 0.65)
+					ClientBus.Fire("CameraShake", 0.52)
 				end
 			end
 		end
 	end
+end
+
+-- Apply configurable world gravity from Config.Tuning
+if Config.Movement.WorldGravity then
+	workspace.Gravity = Config.Movement.WorldGravity
 end
 
 ------------------------------------------------------------------------
@@ -711,7 +736,7 @@ RunService.Heartbeat:Connect(function(dt: number)
 	local now = os.clock()
 	raceElapsed += dt
 
-	-- Handle 32ms micro impact hit-stop before firing Perfect Slingshot velocity!
+	-- Handle micro impact hit-stop before firing Perfect launch velocity
 	if hitStopTimer > 0 then
 		hitStopTimer -= dt
 		if hitStopTimer <= 0 and pendingLaunchVel then
@@ -724,6 +749,9 @@ RunService.Heartbeat:Connect(function(dt: number)
 
 	if releaseCooldown > 0 then
 		releaseCooldown = math.max(0, releaseCooldown - dt)
+	end
+	if wireMissCooldown > 0 then
+		wireMissCooldown = math.max(0, wireMissCooldown - dt)
 	end
 	if jumpBuffer > 0 then
 		jumpBuffer = math.max(0, jumpBuffer - dt)
@@ -759,12 +787,14 @@ RunService.Heartbeat:Connect(function(dt: number)
 		lastAirVy = rootPart.AssemblyLinearVelocity.Y
 	end
 
-	-- Hold-to-wire while airborne (supports both jump-and-hold and mid-air chain holds!)
+	-- Hold-to-wire while airborne: attaches ONLY when a real WireAnchor / RoofEdge enters range!
 	if holding and not swinging and not grounded then
+		local prevHold = holdTime
 		holdTime += dt
 		local delayNeeded = jumpedThisPress and Config.Wire.HoldToWireDelay or 0
 		if holdTime >= delayNeeded then
-			tryAttachWire()
+			local justPassedDelay = jumpedThisPress and prevHold < delayNeeded
+			tryAttachWire(justPassedDelay)
 		end
 	end
 

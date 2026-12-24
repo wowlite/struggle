@@ -277,7 +277,7 @@ Remotes.GachaRoll.OnServerInvoke = function(player: Player, crateId: any)
 		return { Ok = false, Error = "로벅스 상점에서 구매해 주세요." }
 	end
 	if not DataService.SpendCoins(player, crate.Price) then
-		return { Ok = false, Error = "코인이 부족합니다!" }
+		return { Ok = false, Error = "엽전이 부족합니다!" }
 	end
 	return grantCrateRoll(player, crateId)
 end

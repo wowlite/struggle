@@ -1,16 +1,12 @@
 --[[
 	EffectsController.client.lua  (StarterPlayerScripts.EffectsController)
-	Visual polish & 60fps client effects:
-	  - Smooth Lighting / Atmosphere / Bloom / ColorCorrection theme transitions
-	  - Camera-parallax 3D giant Full Moon / Synthwave Neon Ring + ambient sakura/sparks
-	  - Client-side spinning 3D coins + Coin Magnet homing + pickup bursts
-	  - Glowing WireAnchor lock-on reticle
-	  - Remote players' custom wire skins via WireAction
-	  - 60fps animators for AuraOrbit, AuraSpin, AuraFlicker, AuraRainbow, Floaty,
-	    SkyLantern and FlyingCar
-	  - Lobby celebration fireworks on Server 2x Boost / VIP announcements
-	  - Jump / Land / Release / BoostRing / Stumble particle bursts
-	  - Lobby ProximityPrompt -> UI panel bridge
+	전통 한옥 밤하늘 비주얼 & 60fps 클라이언트 연출:
+	  - 깊은 밤하늘 Lighting / Atmosphere / Bloom 부드러운 전환
+	  - 커다란 보름달 + 달무리 + 은은하게 흐르는 밤구름 4겹 + 밤공기 금빛 입자
+	  - ReplicatedStorage.CoinTemplates에서 불러오는 입체 3D 엽전·금괴·보석 코인 + 회전/둥실거림 + 금가루 획득 파티클
+	  - 허공 와이어 발사 시 짧게 뻗었다가 빗나가는 실패 연출 (WireMissed)
+	  - 유효 와이어 지점(누각 처마 WireAnchor / 지붕 처마 끝 RoofEdge) 사거리 접근 시 타겟 표시 & 조명 반응
+	  - 원격 플레이어 와이어 스킨 복제, 로비 불꽃놀이, ProximityPrompt UI 연동
 ]]
 
 local Players = game:GetService("Players")
@@ -27,12 +23,15 @@ local Config = require(Modules.Config)
 local Themes = require(Modules.Themes)
 local CosmeticsData = require(Modules.CosmeticsData)
 local CosmeticBuilder = require(Modules.CosmeticBuilder)
+local CoinBuilder = require(Modules.CoinBuilder)
 local ClientBus = require(Modules.ClientBus)
 local UIKit = require(Modules.UIKit)
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 
 local LocalPlayer = Players.LocalPlayer
 local States = Config.States
+
+CoinBuilder.EnsureTemplates()
 
 ------------------------------------------------------------------------
 -- Lighting & Post-Processing setup
@@ -53,21 +52,20 @@ local colorCorr: ColorCorrectionEffect = ensureEffect("ColorCorrectionEffect", "
 local bloom: BloomEffect = ensureEffect("BloomEffect", "WireBloom")
 local sunRays: SunRaysEffect = ensureEffect("SunRaysEffect", "WireSunRays")
 local sky: Sky = ensureEffect("Sky", "WireSky")
-sky.StarCount = 3000
+sky.StarCount = 3400
 sky.CelestialBodiesShown = false
 
--- Local visuals folder
 local fxFolder = Instance.new("Folder")
 fxFolder.Name = "ClientFX"
 fxFolder.Parent = workspace
 
 ------------------------------------------------------------------------
--- 3D Parallax Moon / Neon Horizon Ring + Ambient camera particles
+-- 커다란 보름달 + 달무리 + 은은한 밤구름 (2.5D 패럴랙스)
 ------------------------------------------------------------------------
 local moonPart = Instance.new("Part")
 moonPart.Name = "BackdropMoon"
 moonPart.Shape = Enum.PartType.Ball
-moonPart.Size = Vector3.new(210, 210, 210)
+moonPart.Size = Vector3.new(235, 235, 235)
 moonPart.Anchored = true
 moonPart.CanCollide = false
 moonPart.CanQuery = false
@@ -80,29 +78,30 @@ moonPart.Parent = fxFolder
 local moonHalo = Instance.new("Part")
 moonHalo.Name = "BackdropMoonHalo"
 moonHalo.Shape = Enum.PartType.Cylinder
-moonHalo.Size = Vector3.new(4, 300, 300)
+moonHalo.Size = Vector3.new(4, 340, 340)
 moonHalo.Anchored = true
 moonHalo.CanCollide = false
 moonHalo.CanQuery = false
 moonHalo.CanTouch = false
 moonHalo.CastShadow = false
 moonHalo.Material = Enum.Material.Neon
-moonHalo.Transparency = 0.74
-moonHalo.Color = Color3.fromRGB(255, 206, 150)
+moonHalo.Transparency = 0.78
+moonHalo.Color = Themes.OrientalNight.MoonHaloColor
 moonHalo.Parent = fxFolder
 
--- Layered 3D moonlit mist clouds drifting slowly across the sky
+-- 은은하게 밤하늘을 스쳐 지나가는 4겹 구름
 local skyClouds: { { Part: BasePart, OffsetX: number, OffsetY: number, Z: number, Speed: number } } = {}
 for i, cfg in ipairs({
-	{ w = 220, h = 22, ox = 150, oy = 110, z = -720, spd = -5, tr = 0.72 },
-	{ w = 290, h = 28, ox = 310, oy = 165, z = -760, spd = -3.2, tr = 0.78 },
-	{ w = 180, h = 18, ox = 40, oy = 82, z = -640, spd = -7.5, tr = 0.8 },
+	{ w = 240, h = 22, ox = 150, oy = 128, z = -720, spd = -4.2, tr = 0.72 },
+	{ w = 310, h = 26, ox = 320, oy = 182, z = -780, spd = -2.8, tr = 0.78 },
+	{ w = 190, h = 18, ox = 20, oy = 96, z = -640, spd = -6.0, tr = 0.8 },
+	{ w = 260, h = 20, ox = -140, oy = 148, z = -700, spd = -3.6, tr = 0.76 },
 }) do
 	local cl = Instance.new("Part")
 	cl.Name = "MoonCloud_" .. i
 	cl.Size = Vector3.new(cfg.w, cfg.h, 14)
 	cl.Material = Enum.Material.Neon
-	cl.Color = Color3.fromRGB(162, 174, 224)
+	cl.Color = Themes.OrientalNight.CloudColor
 	cl.Transparency = cfg.tr
 	cl.Anchored = true
 	cl.CanCollide = false
@@ -125,25 +124,25 @@ ambientCarrier.Parent = fxFolder
 
 local ambientEmitter = Instance.new("ParticleEmitter")
 ambientEmitter.Texture = CosmeticBuilder.Textures.Sparkle
-ambientEmitter.Color = ColorSequence.new(Themes.OrientalNight.ParticleColor, Color3.fromRGB(255, 240, 250))
-ambientEmitter.LightEmission = 0.7
+ambientEmitter.Color = ColorSequence.new(Themes.OrientalNight.ParticleColor, Color3.fromRGB(255, 246, 224))
+ambientEmitter.LightEmission = 0.65
 ambientEmitter.Size = NumberSequence.new({
 	NumberSequenceKeypoint.new(0, 0),
-	NumberSequenceKeypoint.new(0.15, 0.5),
-	NumberSequenceKeypoint.new(0.85, 0.4),
+	NumberSequenceKeypoint.new(0.2, 0.42),
+	NumberSequenceKeypoint.new(0.85, 0.32),
 	NumberSequenceKeypoint.new(1, 0),
 })
 ambientEmitter.Squash = NumberSequence.new({
-	NumberSequenceKeypoint.new(0, 0.5),
-	NumberSequenceKeypoint.new(0.5, -0.5),
-	NumberSequenceKeypoint.new(1, 0.5),
+	NumberSequenceKeypoint.new(0, 0.4),
+	NumberSequenceKeypoint.new(0.5, -0.4),
+	NumberSequenceKeypoint.new(1, 0.4),
 })
-ambientEmitter.Lifetime = NumberRange.new(3.5, 6)
-ambientEmitter.Rate = 24
-ambientEmitter.Speed = NumberRange.new(2, 5)
+ambientEmitter.Lifetime = NumberRange.new(4, 6.5)
+ambientEmitter.Rate = 18
+ambientEmitter.Speed = NumberRange.new(1.5, 4)
 ambientEmitter.SpreadAngle = Vector2.new(180, 180)
-ambientEmitter.Acceleration = Vector3.new(-3, -2.5, 0)
-ambientEmitter.RotSpeed = NumberRange.new(-140, 140)
+ambientEmitter.Acceleration = Vector3.new(-2.4, -1.6, 0)
+ambientEmitter.RotSpeed = NumberRange.new(-110, 110)
 ambientEmitter.Parent = ambientCarrier
 
 local currentThemeId = ""
@@ -182,24 +181,22 @@ local function applyTheme(themeId: string, instant: boolean?)
 	tw(bloom, l.Bloom)
 	tw(sunRays, l.SunRays)
 
-	local isSunset = themeId == "SunsetCity" or themeId == "Lobby"
-	local isCyber = themeId == "CyberNeon"
-	moonPart.Color = theme.MoonColor or Color3.fromRGB(255, 166, 96)
-	moonHalo.Color = theme.MoonHaloColor or (isCyber and Color3.fromRGB(0, 230, 255) or Color3.fromRGB(255, 118, 168))
-	moonHalo.Transparency = isSunset and 0.62 or (isCyber and 0.45 or 0.78)
+	moonPart.Color = theme.MoonColor or Color3.fromRGB(255, 244, 206)
+	moonHalo.Color = theme.MoonHaloColor or Color3.fromRGB(218, 224, 255)
+	moonHalo.Transparency = 0.78
 	for _, cl in ipairs(skyClouds) do
-		cl.Part.Color = theme.CloudColor or (isCyber and Color3.fromRGB(80, 60, 140) or Color3.fromRGB(234, 146, 168))
+		cl.Part.Color = theme.CloudColor or Color3.fromRGB(82, 94, 136)
 	end
 
-	ambientEmitter.Color = ColorSequence.new(theme.ParticleColor or Color3.fromRGB(255, 176, 224), Color3.new(1, 1, 1))
-	ambientEmitter.Acceleration = isCyber and Vector3.new(-8, 3, 0) or (isSunset and Vector3.new(-4, 0.8, 0) or Vector3.new(-3, -2.5, 0))
-	ambientEmitter.LightEmission = (isCyber or isSunset) and 0.9 or 0.65
+	ambientEmitter.Color = ColorSequence.new(theme.ParticleColor or Color3.fromRGB(255, 214, 140), Color3.fromRGB(255, 248, 232))
+	ambientEmitter.Acceleration = Vector3.new(-2.4, -1.6, 0)
+	ambientEmitter.LightEmission = 0.65
 end
 
 applyTheme("Lobby", true)
 
 ------------------------------------------------------------------------
--- Burst particle helper
+-- Burst particle & shockwave helpers
 ------------------------------------------------------------------------
 local function burstAt(pos: Vector3, preset: string, color: Color3, count: number, overrides: { [string]: any }?)
 	local att = Instance.new("Attachment")
@@ -218,33 +215,7 @@ local function getWireColor(): Color3
 	if def and def.Colors and def.Colors[1] then
 		return def.Colors[1]
 	end
-	return Color3.fromRGB(110, 235, 255)
-end
-
--- Dynamic sky grapple kunai/energy anchor (shown when grappling mid-air without a static lantern)
-local dynamicHook = Instance.new("Part")
-dynamicHook.Name = "DynamicSkyHook"
-dynamicHook.Shape = Enum.PartType.Ball
-dynamicHook.Size = Vector3.new(2.2, 2.2, 2.2)
-dynamicHook.Material = Enum.Material.Neon
-dynamicHook.Color = Color3.fromRGB(255, 224, 90)
-dynamicHook.Transparency = 1
-dynamicHook.Anchored = true
-dynamicHook.CanCollide = false
-dynamicHook.CanQuery = false
-dynamicHook.CanTouch = false
-dynamicHook.CastShadow = false
-dynamicHook.Parent = fxFolder
-
-local dynamicHookLight = Instance.new("PointLight")
-dynamicHookLight.Color = Color3.fromRGB(255, 224, 90)
-dynamicHookLight.Range = 20
-dynamicHookLight.Brightness = 0
-dynamicHookLight.Parent = dynamicHook
-
-local function hideDynamicHook()
-	dynamicHook.Transparency = 1
-	dynamicHookLight.Brightness = 0
+	return Color3.fromRGB(255, 214, 96)
 end
 
 local function spawnShockwave(pos: Vector3, color: Color3, maxRadius: number)
@@ -255,7 +226,7 @@ local function spawnShockwave(pos: Vector3, color: Color3, maxRadius: number)
 	ring.CFrame = CFrame.new(pos) * CFrame.Angles(0, math.rad(90), 0)
 	ring.Color = color
 	ring.Material = Enum.Material.Neon
-	ring.Transparency = 0.2
+	ring.Transparency = 0.25
 	ring.Anchored = true
 	ring.CanCollide = false
 	ring.CanQuery = false
@@ -288,7 +259,7 @@ local function spawnAfterimages(count: number, color: Color3)
 					clone.CFrame = p.CFrame
 					clone.Color = color
 					clone.Material = Enum.Material.Neon
-					clone.Transparency = 0.45 + (i - 1) * 0.08
+					clone.Transparency = 0.5 + (i - 1) * 0.08
 					clone.Anchored = true
 					clone.CanCollide = false
 					clone.CanQuery = false
@@ -307,97 +278,133 @@ local function spawnAfterimages(count: number, color: Color3)
 	end)
 end
 
+-- ★ 허공 와이어 발사 실패 연출 (짧게 뻗었다가 빗나가며 되돌아옴!)
+local function playWireMissAnimation(originAtt: Attachment?, missPos: Vector3)
+	if not originAtt or not originAtt.Parent then
+		return
+	end
+	local skinId = (LocalPlayer:GetAttribute("WireSkin") :: string?) or "wire_hemp"
+	local def = CosmeticsData.ById[skinId] or CosmeticsData.ById["wire_hemp"]
+
+	local tipAtt = Instance.new("Attachment")
+	tipAtt.Name = "WireMissTip"
+	tipAtt.WorldPosition = originAtt.WorldPosition
+	tipAtt.Parent = workspace.Terrain
+
+	local handle = CosmeticBuilder.CreateWire(def, originAtt, tipAtt, fxFolder)
+	local dur = Config.Wire.MissDuration or 0.22
+	local half = dur * 0.48
+	local t0 = os.clock()
+
+	task.spawn(function()
+		while tipAtt.Parent and originAtt.Parent do
+			local dt = os.clock() - t0
+			if dt >= dur then
+				break
+			end
+			local originPos = originAtt.WorldPosition
+			if dt < half then
+				local a = dt / half
+				tipAtt.WorldPosition = originPos:Lerp(missPos, a)
+			else
+				local a = (dt - half) / math.max(dur - half, 0.05)
+				local droop = missPos + Vector3.new(0, -3.5 * a, 0)
+				tipAtt.WorldPosition = droop:Lerp(originPos, a)
+			end
+			handle.Update(0.016)
+			RunService.RenderStepped:Wait()
+		end
+		handle.Destroy()
+		tipAtt:Destroy()
+	end)
+
+	-- 빗나간 끝에 약한 먼지/연기 퍼프
+	task.delay(half * 0.9, function()
+		burstAt(missPos, "sparkle", Color3.fromRGB(186, 194, 214), 6, {
+			Speed = NumberRange.new(2, 6),
+			Size = NumberSequence.new(0.35, 0),
+			Lifetime = NumberRange.new(0.18, 0.32),
+		})
+	end)
+end
+
+ClientBus.On("WireMissed", function(originAtt: Attachment?, missPos: Vector3)
+	playWireMissAnimation(originAtt, missPos)
+end)
+
 ClientBus.On("Jumped", function(pos: Vector3)
-	burstAt(pos - Vector3.new(0, 2.2, 0), "sparkle", Color3.fromRGB(220, 240, 255), 10, {
-		Speed = NumberRange.new(4, 10),
-		Size = NumberSequence.new(0.45, 0),
-		Lifetime = NumberRange.new(0.25, 0.45),
+	burstAt(pos - Vector3.new(0, 2.2, 0), "sparkle", Color3.fromRGB(230, 236, 250), 10, {
+		Speed = NumberRange.new(4, 9),
+		Size = NumberSequence.new(0.42, 0),
+		Lifetime = NumberRange.new(0.24, 0.42),
 	})
 end)
 
 ClientBus.On("Landed", function(impact: number, pos: Vector3)
-	local count = math.clamp(math.floor(impact / 4), 6, 18)
-	burstAt(pos - Vector3.new(0, 2.4, 0), "sparkle", Color3.fromRGB(255, 240, 220), count, {
-		Speed = NumberRange.new(5, 13),
-		Size = NumberSequence.new(0.5, 0),
-		Lifetime = NumberRange.new(0.2, 0.4),
+	local count = math.clamp(math.floor(impact / 4), 6, 16)
+	burstAt(pos - Vector3.new(0, 2.4, 0), "sparkle", Color3.fromRGB(244, 232, 206), count, {
+		Speed = NumberRange.new(4, 11),
+		Size = NumberSequence.new(0.48, 0),
+		Lifetime = NumberRange.new(0.2, 0.38),
 	})
 end)
 
-ClientBus.On("WireAttached", function(anchorPos: Vector3, isStatic: boolean?)
-	local col = isStatic and Color3.fromRGB(255, 224, 90) or getWireColor()
-	if not isStatic then
-		dynamicHook.Position = anchorPos
-		dynamicHook.Color = col
-		dynamicHook.Transparency = 0.1
-		dynamicHookLight.Color = col
-		dynamicHookLight.Brightness = 2.6
-	else
-		hideDynamicHook()
-	end
-	spawnShockwave(anchorPos, col, isStatic and 7 or 5)
+ClientBus.On("WireAttached", function(anchorPos: Vector3)
+	local col = Color3.fromRGB(255, 218, 96)
+	spawnShockwave(anchorPos, col, 6.5)
 	burstAt(anchorPos, "spark", col, 16, {
-		Speed = NumberRange.new(8, 18),
+		Speed = NumberRange.new(7, 16),
 		Lifetime = NumberRange.new(0.2, 0.4),
 	})
 end)
 
 ClientBus.On("SweetSpotReady", function(anchorPos: Vector3)
-	local gold = Color3.fromRGB(255, 232, 100)
-	if dynamicHook.Transparency < 0.9 then
-		dynamicHook.Color = gold
-		dynamicHookLight.Color = gold
-		dynamicHookLight.Brightness = 4
-	end
-	spawnShockwave(anchorPos, gold, 8.5)
+	local gold = Color3.fromRGB(255, 228, 96)
+	spawnShockwave(anchorPos, gold, 8)
 	burstAt(anchorPos, "star", gold, 14, {
-		Speed = NumberRange.new(6, 16),
-		Size = NumberSequence.new(0.7, 0),
+		Speed = NumberRange.new(6, 14),
+		Size = NumberSequence.new(0.68, 0),
 		Lifetime = NumberRange.new(0.25, 0.45),
 	})
 end)
 
 ClientBus.On("WireReleased", function(pos: Vector3, isPerfect: boolean?, chain: number?)
-	hideDynamicHook()
-	local col = isPerfect and Color3.fromRGB(255, 224, 90) or getWireColor()
-	spawnShockwave(pos, col, isPerfect and 10 or 6)
+	local col = isPerfect and Color3.fromRGB(255, 220, 96) or getWireColor()
+	spawnShockwave(pos, col, isPerfect and 9.5 or 5.5)
 	if isPerfect then
-		spawnShockwave(pos, Color3.fromRGB(90, 245, 255), 14)
+		spawnShockwave(pos, Color3.fromRGB(112, 232, 198), 12.5)
 	end
-	burstAt(pos, isPerfect and "star" or "spark", col, isPerfect and 28 or 16, {
-		Speed = NumberRange.new(10, isPerfect and 26 or 18),
-		Size = NumberSequence.new(isPerfect and 0.85 or 0.5, 0),
-		Lifetime = NumberRange.new(0.25, isPerfect and 0.55 or 0.4),
+	burstAt(pos, isPerfect and "star" or "spark", col, isPerfect and 24 or 14, {
+		Speed = NumberRange.new(8, isPerfect and 22 or 15),
+		Size = NumberSequence.new(isPerfect and 0.8 or 0.48, 0),
+		Lifetime = NumberRange.new(0.25, isPerfect and 0.5 or 0.38),
 	})
-	spawnAfterimages(isPerfect and math.min(4 + (chain or 1), 6) or 3, isPerfect and Color3.fromRGB(110, 240, 255) or col)
+	spawnAfterimages(isPerfect and math.min(3 + (chain or 1), 5) or 2, isPerfect and Color3.fromRGB(255, 226, 120) or col)
 end)
 
 ClientBus.On("BoostRing", function(pos: Vector3)
-	spawnShockwave(pos, Color3.fromRGB(255, 224, 90), 13)
-	burstAt(pos, "star", Color3.fromRGB(255, 224, 90), 28, {
-		Speed = NumberRange.new(10, 24),
-		Size = NumberSequence.new(0.9, 0),
-		Lifetime = NumberRange.new(0.4, 0.75),
+	spawnShockwave(pos, Color3.fromRGB(255, 218, 86), 12)
+	burstAt(pos, "star", Color3.fromRGB(255, 218, 86), 24, {
+		Speed = NumberRange.new(8, 20),
+		Size = NumberSequence.new(0.85, 0),
+		Lifetime = NumberRange.new(0.35, 0.7),
 	})
-	spawnAfterimages(5, Color3.fromRGB(255, 224, 90))
+	spawnAfterimages(4, Color3.fromRGB(255, 218, 86))
 end)
 
 ClientBus.On("Stumbled", function(pos: Vector3)
-	hideDynamicHook()
-	burstAt(pos, "spark", Color3.fromRGB(255, 70, 90), 20, {
-		Speed = NumberRange.new(10, 20),
-		Lifetime = NumberRange.new(0.25, 0.5),
+	burstAt(pos, "spark", Color3.fromRGB(228, 66, 60), 18, {
+		Speed = NumberRange.new(8, 18),
+		Lifetime = NumberRange.new(0.25, 0.45),
 	})
 end)
 
-ClientBus.On("FellOff", hideDynamicHook)
-
 ------------------------------------------------------------------------
--- WireAnchor Lock-On Reticle
+-- 유효 와이어 지점 타겟 표시 (사거리가 닿으면 작고 선명한 타겟 표식 출력)
 ------------------------------------------------------------------------
 local reticleGui = Instance.new("BillboardGui")
 reticleGui.Name = "WireReticle"
-reticleGui.Size = UDim2.fromOffset(74, 74)
+reticleGui.Size = UDim2.fromOffset(68, 68)
 reticleGui.AlwaysOnTop = true
 reticleGui.Enabled = false
 reticleGui.Parent = LocalPlayer:WaitForChild("PlayerGui")
@@ -406,33 +413,34 @@ local reticleRing = Instance.new("Frame")
 reticleRing.BackgroundTransparency = 1
 reticleRing.AnchorPoint = Vector2.new(0.5, 0.5)
 reticleRing.Position = UDim2.fromScale(0.5, 0.5)
-reticleRing.Size = UDim2.fromScale(0.84, 0.84)
+reticleRing.Size = UDim2.fromScale(0.76, 0.76)
 reticleRing.Parent = reticleGui
 UIKit.Round(reticleRing)
-local reticleStroke = UIKit.Stroke(reticleRing, Color3.fromRGB(255, 224, 90), 4)
+local reticleStroke = UIKit.Stroke(reticleRing, Color3.fromRGB(255, 218, 92), 3.5)
 
 local reticleInner = Instance.new("Frame")
 reticleInner.BackgroundTransparency = 1
 reticleInner.AnchorPoint = Vector2.new(0.5, 0.5)
 reticleInner.Position = UDim2.fromScale(0.5, 0.5)
-reticleInner.Size = UDim2.fromScale(0.48, 0.48)
+reticleInner.Size = UDim2.fromScale(0.42, 0.42)
+reticleInner.Rotation = 45
 reticleInner.Parent = reticleGui
-UIKit.Round(reticleInner)
-local reticleInnerStroke = UIKit.Stroke(reticleInner, Color3.fromRGB(90, 240, 255), 3)
+UIKit.Corner(reticleInner, 3)
+local reticleInnerStroke = UIKit.Stroke(reticleInner, Color3.fromRGB(236, 76, 66), 2.5)
 
 local reticleLabel = UIKit.Text({
-	Text = "HOLD",
+	Text = "처마!",
 	Font = UIKit.Fonts.Title,
-	TextColor3 = Color3.fromRGB(255, 236, 130),
-	Size = UDim2.fromOffset(64, 20),
+	TextColor3 = Color3.fromRGB(255, 234, 136),
+	Size = UDim2.fromOffset(78, 20),
 	AnchorPoint = Vector2.new(0.5, 0),
-	Position = UDim2.new(0.5, 0, 1, -4),
+	Position = UDim2.new(0.5, 0, 1, -2),
 	StrokeThickness = 2,
 	Parent = reticleGui,
 })
 
 ------------------------------------------------------------------------
--- Client-side 3D Coins (Normal / Bonus / Boost) + Coin Magnet
+-- 전통 입체 3D 코인 (ReplicatedStorage.CoinTemplates에서 로드) + 금가루 파티클
 ------------------------------------------------------------------------
 local coinsFolder = Instance.new("Folder")
 coinsFolder.Name = "ClientCoins"
@@ -458,185 +466,14 @@ local function clearCoins()
 	localCombo = 0
 end
 
-local function makeCoinPart(props: { [string]: any }, parent: Instance): BasePart
-	local p = Instance.new(props.ClassName or "Part") :: any
-	p.Anchored = true
-	p.CanCollide = false
-	p.CanQuery = false
-	p.CanTouch = false
-	p.CastShadow = false
-	p.TopSurface = Enum.SurfaceType.Smooth
-	p.BottomSurface = Enum.SurfaceType.Smooth
-	for k, v in pairs(props) do
-		if k ~= "ClassName" then
-			p[k] = v
-		end
-	end
-	p.Parent = parent
-	return p
-end
-
-local function addCoinEmblem(coinPart: BasePart, glyph: string, color: Color3)
-	for _, face in ipairs({ Enum.NormalId.Left, Enum.NormalId.Right }) do
-		local sg = Instance.new("SurfaceGui")
-		sg.Face = face
-		sg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-		sg.PixelsPerStud = 36
-		sg.LightInfluence = 0
-		sg.Brightness = 1.6
-		sg.Parent = coinPart
-		local lbl = Instance.new("TextLabel")
-		lbl.BackgroundTransparency = 1
-		lbl.Size = UDim2.fromScale(1, 1)
-		lbl.Font = Enum.Font.GothamBlack
-		lbl.Text = glyph
-		lbl.TextScaled = true
-		lbl.TextColor3 = color
-		lbl.Parent = sg
-	end
-end
-
-local function buildCoinModel(id: number, pos: Vector3, kind: string): (Model, BasePart)
-	local m = Instance.new("Model")
-	m.Name = kind .. "Coin_" .. tostring(id)
-	m.Parent = coinsFolder
-
-	local baseCF = CFrame.new(pos) * CFrame.Angles(0, math.rad(90), 0)
-	local core: BasePart
-	local lightCol: Color3
-	local sparkleCol: Color3
-
-	if kind == "Bonus" then
-		-- 보너스 코인: 실버/핑크 홀로그램 원반 + 핑크 네온 링 + 3D 중앙 별 장식!
-		core = makeCoinPart({
-			Name = "Core",
-			Shape = Enum.PartType.Cylinder,
-			Size = Vector3.new(0.55, 3.25, 3.25),
-			CFrame = baseCF,
-			Color = Color3.fromRGB(232, 206, 255),
-			Material = Enum.Material.Glass,
-			Reflectance = 0.45,
-		}, m)
-		-- Pink-violet glowing holographic outer rim
-		makeCoinPart({
-			Name = "HoloRim",
-			Shape = Enum.PartType.Cylinder,
-			Size = Vector3.new(0.28, 3.62, 3.62),
-			CFrame = baseCF,
-			Color = Color3.fromRGB(255, 96, 232),
-			Material = Enum.Material.Neon,
-		}, m)
-		-- 3D Star Ornament on both faces (5 radiating star bars)
-		for i = 0, 4 do
-			local a = math.rad(i * 72 + 18)
-			makeCoinPart({
-				Name = "StarArm",
-				Size = Vector3.new(0.84, 1.45, 0.42),
-				CFrame = baseCF * CFrame.Angles(a, 0, 0) * CFrame.new(0, 0.35, 0),
-				Color = Color3.fromRGB(255, 224, 255),
-				Material = Enum.Material.Neon,
-			}, m)
-		end
-		addCoinEmblem(core, "★", Color3.fromRGB(255, 240, 255))
-		lightCol = Color3.fromRGB(255, 110, 235)
-		sparkleCol = Color3.fromRGB(255, 170, 255)
-	elseif kind == "Boost" then
-		-- 부스트 코인: 골드 원반 + 노란 네온 링 + 3D 네온 번개 장식!
-		core = makeCoinPart({
-			Name = "Core",
-			Shape = Enum.PartType.Cylinder,
-			Size = Vector3.new(0.55, 3.35, 3.35),
-			CFrame = baseCF,
-			Color = Color3.fromRGB(250, 198, 48),
-			Material = Enum.Material.Metal,
-			Reflectance = 0.3,
-		}, m)
-		-- Electric yellow neon rim
-		makeCoinPart({
-			Name = "VoltRim",
-			Shape = Enum.PartType.Cylinder,
-			Size = Vector3.new(0.3, 3.74, 3.74),
-			CFrame = baseCF,
-			Color = Color3.fromRGB(255, 238, 66),
-			Material = Enum.Material.Neon,
-		}, m)
-		-- 3D Glowing Yellow Lightning Bolt protruding cleanly on both sides!
-		makeCoinPart({
-			Name = "BoltTop",
-			Size = Vector3.new(0.9, 1.35, 0.46),
-			CFrame = baseCF * CFrame.new(0, 0.52, -0.22) * CFrame.Angles(math.rad(-26), 0, 0),
-			Color = Color3.fromRGB(255, 248, 120),
-			Material = Enum.Material.Neon,
-		}, m)
-		makeCoinPart({
-			Name = "BoltMid",
-			Size = Vector3.new(0.9, 0.42, 1.15),
-			CFrame = baseCF * CFrame.new(0, 0.02, 0),
-			Color = Color3.fromRGB(255, 248, 120),
-			Material = Enum.Material.Neon,
-		}, m)
-		makeCoinPart({
-			Name = "BoltBot",
-			Size = Vector3.new(0.9, 1.35, 0.46),
-			CFrame = baseCF * CFrame.new(0, -0.52, 0.22) * CFrame.Angles(math.rad(-26), 0, 0),
-			Color = Color3.fromRGB(255, 248, 120),
-			Material = Enum.Material.Neon,
-		}, m)
-		lightCol = Color3.fromRGB(255, 230, 60)
-		sparkleCol = Color3.fromRGB(255, 242, 110)
-	else
-		-- 일반 코인: 골드 베이스 원반 + 테두리 시안색 Neon 링!
-		core = makeCoinPart({
-			Name = "Core",
-			Shape = Enum.PartType.Cylinder,
-			Size = Vector3.new(0.46, 2.65, 2.65),
-			CFrame = baseCF,
-			Color = Color3.fromRGB(246, 196, 62),
-			Material = Enum.Material.Metal,
-			Reflectance = 0.25,
-		}, m)
-		-- Signature Cyan Neon Outer Ring
-		makeCoinPart({
-			Name = "CyanRim",
-			Shape = Enum.PartType.Cylinder,
-			Size = Vector3.new(0.24, 3.0, 3.0),
-			CFrame = baseCF,
-			Color = Color3.fromRGB(0, 236, 255),
-			Material = Enum.Material.Neon,
-		}, m)
-		addCoinEmblem(core, "♛", Color3.fromRGB(168, 108, 16))
-		lightCol = Color3.fromRGB(0, 236, 255)
-		sparkleCol = Color3.fromRGB(140, 246, 255)
-	end
-
-	m.PrimaryPart = core
-
-	-- Subtle PointLight on every coin
-	local pl = Instance.new("PointLight")
-	pl.Color = lightCol
-	pl.Range = kind == "Normal" and 8 or 12
-	pl.Brightness = kind == "Normal" and 0.75 or 1.4
-	pl.Shadows = false
-	pl.Parent = core
-
-	-- Gentle sparkling ParticleEmitter
-	CosmeticBuilder.Emitter(kind == "Boost" and "spark" or "sparkle", sparkleCol, core, {
-		Rate = kind == "Normal" and 4 or 10,
-		Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, kind == "Normal" and 0.28 or 0.44), NumberSequenceKeypoint.new(1, 0) }),
-		Speed = NumberRange.new(0.6, kind == "Boost" and 4.5 or 2.2),
-		Lifetime = NumberRange.new(0.35, 0.75),
-	})
-
-	return m, core
-end
-
 local function spawnCoins(coinList: { any })
 	clearCoins()
 	for id, raw in ipairs(coinList) do
 		local pos: Vector3 = typeof(raw) == "Vector3" and raw or raw.Pos
 		local kind: string = typeof(raw) == "table" and (raw.Kind or "Normal") or "Normal"
 		if typeof(pos) == "Vector3" then
-			local model, core = buildCoinModel(id, pos, kind)
+			local model, core = CoinBuilder.Clone(kind, pos, coinsFolder)
+			model.Name = kind .. "Coin_" .. tostring(id)
 			table.insert(activeCoins, {
 				Id = id,
 				Kind = kind,
@@ -668,34 +505,45 @@ local function collectCoin(entry: CoinEntry)
 	localLastCoinTime = now
 
 	if kind == "Bonus" then
-		local pitch = math.min(1.32 + (localCombo - 1) * 0.025, 2.0)
+		-- 은전 / 금괴: 묵직하고 찬란한 금가루 폭발 + 경쾌한 고음 딩!
+		local pitch = math.min(1.28 + (localCombo - 1) * 0.025, 1.95)
 		UIKit.PlaySound(Config.Sounds.Coin, 0.56, pitch)
-		UIKit.PlaySound(Config.Sounds.Go, 0.28, 1.55)
-		spawnShockwave(pos, Color3.fromRGB(255, 110, 235), 5.5)
-		burstAt(pos, "star", Color3.fromRGB(255, 160, 255), 20, {
-			Speed = NumberRange.new(7, 16),
-			Size = NumberSequence.new(0.75, 0),
-			Lifetime = NumberRange.new(0.3, 0.55),
+		UIKit.PlaySound(Config.Sounds.Go, 0.28, 1.52)
+		spawnShockwave(pos, Color3.fromRGB(255, 222, 96), 5.5)
+		burstAt(pos, "star", Color3.fromRGB(255, 220, 96), 22, {
+			Speed = NumberRange.new(6, 16),
+			Size = NumberSequence.new(0.7, 0),
+			Lifetime = NumberRange.new(0.35, 0.65),
+			Acceleration = Vector3.new(0, -14, 0),
 		})
 	elseif kind == "Boost" then
-		UIKit.PlaySound(Config.Sounds.Go, 0.62, 1.48)
-		UIKit.PlaySound(Config.Sounds.Release, 0.45, 1.25)
-		spawnShockwave(pos, Color3.fromRGB(255, 236, 70), 8.5)
-		burstAt(pos, "spark", Color3.fromRGB(255, 236, 70), 26, {
-			Speed = NumberRange.new(10, 22),
-			Size = NumberSequence.new(0.7, 0),
-			Lifetime = NumberRange.new(0.25, 0.5),
+		-- 비취 / 루비 보석: 옥빛 + 금가루 스파크 + 짧은 가속!
+		UIKit.PlaySound(Config.Sounds.Go, 0.58, 1.48)
+		UIKit.PlaySound(Config.Sounds.Release, 0.42, 1.22)
+		spawnShockwave(pos, Color3.fromRGB(82, 236, 178), 7.5)
+		burstAt(pos, "star", Color3.fromRGB(116, 255, 206), 20, {
+			Speed = NumberRange.new(8, 18),
+			Size = NumberSequence.new(0.68, 0),
+			Lifetime = NumberRange.new(0.3, 0.6),
 		})
-		spawnAfterimages(3, Color3.fromRGB(255, 230, 70))
-		ClientBus.Fire("BoostCoin", pos)
-		ClientBus.Fire("CameraShake", 0.42)
-	else
-		local pitch = math.min(1.0 + (localCombo - 1) * 0.035, 1.85)
-		UIKit.PlaySound(Config.Sounds.Coin, 0.44, pitch)
-		burstAt(pos, "sparkle", Color3.fromRGB(0, 236, 255), 12, {
-			Speed = NumberRange.new(5, 13),
+		burstAt(pos, "sparkle", Color3.fromRGB(255, 218, 96), 14, {
+			Speed = NumberRange.new(6, 14),
 			Size = NumberSequence.new(0.55, 0),
-			Lifetime = NumberRange.new(0.25, 0.45),
+			Lifetime = NumberRange.new(0.35, 0.6),
+			Acceleration = Vector3.new(0, -12, 0),
+		})
+		spawnAfterimages(3, Color3.fromRGB(82, 236, 178))
+		ClientBus.Fire("BoostCoin", pos)
+		ClientBus.Fire("CameraShake", 0.36)
+	else
+		-- 일반 엽전: 금가루가 흩어지는 파티클 + 경쾌한 엽전 효과음
+		local pitch = math.min(1.0 + (localCombo - 1) * 0.032, 1.82)
+		UIKit.PlaySound(Config.Sounds.Coin, 0.44, pitch)
+		burstAt(pos, "sparkle", Color3.fromRGB(255, 218, 88), 14, {
+			Speed = NumberRange.new(4, 12),
+			Size = NumberSequence.new(0.52, 0),
+			Lifetime = NumberRange.new(0.28, 0.52),
+			Acceleration = Vector3.new(0, -14, 0),
 		})
 	end
 
@@ -782,14 +630,14 @@ end)
 Players.PlayerRemoving:Connect(clearRemoteWire)
 
 ------------------------------------------------------------------------
--- Lobby Celebration Fireworks
+-- Lobby Celebration Fireworks (전통 오방색 불꽃놀이)
 ------------------------------------------------------------------------
 local FIREWORK_COLORS = {
-	Color3.fromRGB(255, 80, 110),
-	Color3.fromRGB(255, 220, 70),
-	Color3.fromRGB(80, 230, 255),
-	Color3.fromRGB(190, 90, 255),
-	Color3.fromRGB(110, 255, 160),
+	Color3.fromRGB(255, 214, 72),
+	Color3.fromRGB(228, 66, 58),
+	Color3.fromRGB(82, 224, 178),
+	Color3.fromRGB(255, 168, 84),
+	Color3.fromRGB(255, 246, 220),
 }
 
 local function launchFireworks()
@@ -867,21 +715,18 @@ RunService.RenderStepped:Connect(function(dt: number)
 	local camera = workspace.CurrentCamera
 	if camera then
 		local camPos = camera.CFrame.Position
-		-- Keep parallax sunset sun, drifting dusk clouds and ambient embers relative to camera
-		local sunY = (currentThemeId == "SunsetCity" or currentThemeId == "Lobby")
-			and math.max(camPos.Y * 0.18 + 64, 42)
-			or math.max(camPos.Y * 0.25 + 145, 95)
-		local moonPos = Vector3.new(camPos.X + 240, sunY, -880)
+		-- 밤하늘 커다란 보름달 + 달무리 + 은은히 흐르는 구름
+		local moonPos = Vector3.new(camPos.X + 245, math.max(camPos.Y * 0.24 + 148, 102), -880)
 		moonPart.Position = moonPos
 		moonHalo.CFrame = CFrame.new(moonPos + Vector3.new(0, 0, -25)) * CFrame.Angles(0, math.rad(90), 0)
 		for _, cl in ipairs(skyClouds) do
-			local drift = ((elapsed * cl.Speed) % 480) - 240
-			cl.Part.Position = Vector3.new(camPos.X + cl.OffsetX + drift, math.max(camPos.Y * 0.22 + cl.OffsetY, 54), cl.Z)
+			local drift = ((elapsed * cl.Speed) % 520) - 260
+			cl.Part.Position = Vector3.new(camPos.X + cl.OffsetX + drift, math.max(camPos.Y * 0.2 + cl.OffsetY, 62), cl.Z)
 		end
 		ambientCarrier.Position = camPos + Vector3.new(18, 14, -22)
 	end
 
-	-- Target anchor / active sky-hook lock-on reticle + proximity brightness reaction!
+	-- 유효 와이어 지점(누각 처마 / 지붕 처마 끝) 타겟 표시 및 사거리 조명 반응
 	local targetAnchor = ClientBus.State.TargetAnchor
 	local myState = LocalPlayer:GetAttribute("State") or States.Lobby
 	local localChar = LocalPlayer.Character
@@ -901,11 +746,11 @@ RunService.RenderStepped:Connect(function(dt: number)
 					if d <= maxR then
 						local prox = 1 - (d / maxR)
 						local locked = targetPos ~= nil and (aPos - targetPos).Magnitude < 1.5
-						inst.Brightness = baseB + prox * 2.4 + (locked and (1.4 + math.sin(elapsed * 16) * 0.6) or 0)
-						inst.Range = 22 + prox * 14 + (locked and 8 or 0)
+						inst.Brightness = baseB + prox * 2.0 + (locked and (1.2 + math.sin(elapsed * 14) * 0.45) or 0)
+						inst.Range = 20 + prox * 12 + (locked and 6 or 0)
 					else
 						inst.Brightness = baseB
-						inst.Range = 22
+						inst.Range = 20
 					end
 				end
 			end
@@ -920,8 +765,8 @@ RunService.RenderStepped:Connect(function(dt: number)
 					if d <= maxR then
 						local prox = 1 - (d / maxR)
 						local locked = targetPos ~= nil and (aPos - targetPos).Magnitude < 1.5
-						local hot = locked and (0.45 + math.sin(elapsed * 18) * 0.2) or (prox * 0.35)
-						inst.Color = baseCol:Lerp(Color3.new(1, 1, 1), math.clamp(hot, 0, 0.72))
+						local hot = locked and (0.42 + math.sin(elapsed * 16) * 0.16) or (prox * 0.28)
+						inst.Color = baseCol:Lerp(Color3.fromRGB(255, 248, 224), math.clamp(hot, 0, 0.65))
 					else
 						inst.Color = baseCol
 					end
@@ -930,16 +775,9 @@ RunService.RenderStepped:Connect(function(dt: number)
 		end
 	end
 
-	if not ClientBus.State.Swinging and dynamicHook.Transparency < 1 then
-		hideDynamicHook()
-	end
 	local adornee: BasePart? = nil
-	if myState == States.Racing then
-		if ClientBus.State.Swinging then
-			adornee = (targetAnchor and targetAnchor.Parent) and targetAnchor or dynamicHook
-		elseif targetAnchor and targetAnchor.Parent then
-			adornee = targetAnchor
-		end
+	if myState == States.Racing and targetAnchor and targetAnchor.Parent then
+		adornee = targetAnchor
 	end
 
 	if adornee then
@@ -947,32 +785,33 @@ RunService.RenderStepped:Connect(function(dt: number)
 		reticleGui.Enabled = true
 		local inSweet = ClientBus.State.InSweetSpot
 		local charge = ClientBus.State.SwingCharge or 0
-		local pulse = 1 + math.sin(elapsed * (inSweet and 24 or 12)) * (inSweet and 0.14 or 0.08)
-		reticleRing.Size = UDim2.fromScale((0.84 + charge * 0.16) * pulse, (0.84 + charge * 0.16) * pulse)
-		reticleInner.Rotation = (elapsed * (inSweet and 320 or 140)) % 360
+		local pulse = 1 + math.sin(elapsed * (inSweet and 22 or 11)) * (inSweet and 0.12 or 0.07)
+		reticleRing.Size = UDim2.fromScale((0.76 + charge * 0.16) * pulse, (0.76 + charge * 0.16) * pulse)
+		reticleInner.Rotation = (elapsed * (inSweet and 280 or 120)) % 360
 		if ClientBus.State.Swinging then
 			if inSweet then
-				reticleStroke.Color = Color3.fromRGB(255, 224, 60)
+				reticleStroke.Color = Color3.fromRGB(255, 224, 72)
 				reticleInnerStroke.Color = Color3.fromRGB(255, 255, 255)
 				reticleLabel.Text = "지금 떼기!"
-				reticleLabel.TextColor3 = Color3.fromRGB(255, 236, 90)
+				reticleLabel.TextColor3 = Color3.fromRGB(255, 236, 98)
 			else
-				reticleStroke.Color = Color3.fromRGB(0, 236, 255)
-				reticleInnerStroke.Color = Color3.fromRGB(255, 255, 255)
+				reticleStroke.Color = Color3.fromRGB(108, 224, 186)
+				reticleInnerStroke.Color = Color3.fromRGB(255, 248, 224)
 				reticleLabel.Text = "스윙 중"
-				reticleLabel.TextColor3 = Color3.fromRGB(130, 245, 255)
+				reticleLabel.TextColor3 = Color3.fromRGB(168, 244, 218)
 			end
 		else
-			reticleStroke.Color = Color3.fromRGB(0, 236, 255)
-			reticleInnerStroke.Color = Color3.fromRGB(255, 62, 212)
-			reticleLabel.Text = "와이어!"
-			reticleLabel.TextColor3 = Color3.fromRGB(255, 236, 130)
+			local isEdge = CollectionService:HasTag(adornee, "RoofEdge")
+			reticleStroke.Color = Color3.fromRGB(255, 214, 88)
+			reticleInnerStroke.Color = Color3.fromRGB(230, 72, 62)
+			reticleLabel.Text = isEdge and "지붕 처마!" or "누각 처마!"
+			reticleLabel.TextColor3 = Color3.fromRGB(255, 234, 140)
 		end
 	else
 		reticleGui.Enabled = false
 	end
 
-	-- 3D Coins spin, gentle bobbing, magnet pull & pickup
+	-- 전통 3D 코인 천천히 회전 + 위아래 둥실거림 + 자석 흡수
 	if #activeCoins > 0 then
 		local char = LocalPlayer.Character
 		local root = char and (char:FindFirstChild("HumanoidRootPart") :: BasePart?)
@@ -980,7 +819,7 @@ RunService.RenderStepped:Connect(function(dt: number)
 		local hasMagnet = LocalPlayer:GetAttribute("Pass_CoinMagnet") == true
 		local pullRadius = hasMagnet and Config.Coin.MagnetRadius or 0
 		local pickupR = Config.Coin.PickupRadius
-		local spinCF = CFrame.Angles(0, elapsed * Config.Coin.SpinSpeed, 0) * CFrame.Angles(0, math.rad(90), 0)
+		local spinCF = CFrame.Angles(0, elapsed * Config.Coin.SpinSpeed, 0)
 
 		for _, entry in ipairs(activeCoins) do
 			if not entry.Collected and entry.Model.Parent then
@@ -1002,9 +841,8 @@ RunService.RenderStepped:Connect(function(dt: number)
 						continue
 					end
 
-					-- Only animate spin + vertical bobbing for coins near the camera/player
 					if math.abs(entry.HomePos.X - rootPos.X) < 160 then
-						local bob = math.sin(elapsed * 3.6 + entry.Id * 0.45) * 0.48
+						local bob = math.sin(elapsed * 3.0 + entry.Id * 0.45) * 0.45
 						entry.Model:PivotTo(CFrame.new(entry.HomePos + Vector3.new(0, bob, 0)) * spinCF)
 					end
 				end
@@ -1021,7 +859,7 @@ RunService.RenderStepped:Connect(function(dt: number)
 		end
 	end
 
-	-- AuraOrbit attachments (orbiting ribbons around players & statues)
+	-- AuraOrbit attachments
 	for _, inst in ipairs(CollectionService:GetTagged("AuraOrbit")) do
 		if inst:IsA("Attachment") and inst.Parent then
 			local radius = (inst:GetAttribute("Radius") :: number?) or 2.8
@@ -1036,12 +874,11 @@ RunService.RenderStepped:Connect(function(dt: number)
 			local x = math.cos(a) * radius
 			local z = math.sin(a) * radius
 			local y = height + math.sin(a * 2) * bob * 0.5 + math.sin(a) * math.sin(tilt) * radius + offset
-			-- AuraCore cylinder has its X axis rotated to world-up (90 deg around Z)
 			inst.Position = Vector3.new(y, -x, z)
 		end
 	end
 
-	-- AuraSpin welds (Golden Halo)
+	-- AuraSpin welds
 	for _, inst in ipairs(CollectionService:GetTagged("AuraSpin")) do
 		if inst:IsA("Weld") and inst.Parent then
 			local base = inst:GetAttribute("BaseC0")
@@ -1061,14 +898,14 @@ RunService.RenderStepped:Connect(function(dt: number)
 		end
 	end
 
-	-- AuraRainbow lights (Celestial Dragon)
+	-- AuraRainbow lights
 	for _, inst in ipairs(CollectionService:GetTagged("AuraRainbow")) do
 		if inst:IsA("PointLight") and inst.Parent then
 			inst.Color = Color3.fromHSV((elapsed * 0.28) % 1, 0.72, 1)
 		end
 	end
 
-	-- Floaty props (Gacha shrine orb)
+	-- Floaty props
 	for _, inst in ipairs(CollectionService:GetTagged("Floaty")) do
 		if inst:IsA("BasePart") and inst.Parent then
 			local home = floatyHomes[inst]
@@ -1080,7 +917,7 @@ RunService.RenderStepped:Connect(function(dt: number)
 		end
 	end
 
-	-- Background SkyLanterns & FlyingCars (only animate near camera X)
+	-- 밤하늘 풍등 상승 모션
 	local camX = camera and camera.CFrame.Position.X or 0
 	for _, inst in ipairs(CollectionService:GetTagged("SkyLantern")) do
 		if inst:IsA("BasePart") and inst.Parent and math.abs(inst.Position.X - camX) < 340 then
@@ -1089,13 +926,6 @@ RunService.RenderStepped:Connect(function(dt: number)
 			if inst.Position.Y > 145 then
 				inst.Position = Vector3.new(inst.Position.X, 18, inst.Position.Z)
 			end
-		end
-	end
-
-	for _, inst in ipairs(CollectionService:GetTagged("FlyingCar")) do
-		if inst:IsA("BasePart") and inst.Parent and math.abs(inst.Position.X - camX) < 420 then
-			local spd = (inst:GetAttribute("Speed") :: number?) or 35
-			inst.Position += Vector3.new(spd * dt, 0, 0)
 		end
 	end
 end)

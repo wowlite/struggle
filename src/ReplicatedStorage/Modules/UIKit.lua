@@ -492,7 +492,7 @@ end
 ------------------------------------------------------------------------
 -- widgets
 ------------------------------------------------------------------------
--- Sunset-Neon urban coin icon (gold disc + glowing cyan rim)
+-- 전통 엽전 아이콘 (가운데 네모 구멍이 뚫린 황금 엽전)
 function UIKit.CoinIcon(parent: Instance, size: number, position: UDim2?, anchor: Vector2?)
 	local coin = Create("Frame", {
 		Name = "CoinIcon",
@@ -503,27 +503,28 @@ function UIKit.CoinIcon(parent: Instance, size: number, position: UDim2?, anchor
 		Parent = parent,
 	})
 	UIKit.Round(coin)
-	UIKit.Gradient(coin, { C3(255, 244, 150), P.Gold, P.GoldDeep }, 65)
-	UIKit.Stroke(coin, C3(0, 240, 255), math.max(2.2, size / 12))
+	UIKit.Gradient(coin, { C3(255, 242, 156), P.Gold, P.GoldDeep }, 65)
+	UIKit.Stroke(coin, C3(110, 56, 8), math.max(2, size / 14))
 	local inner = Create("Frame", {
 		BackgroundTransparency = 1,
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromScale(0.72, 0.72),
+		Size = UDim2.fromScale(0.76, 0.76),
 		Parent = coin,
 	})
 	UIKit.Round(inner)
-	UIKit.Stroke(inner, C3(186, 106, 16), math.max(1.5, size / 18), 0.2)
-	local core = Create("Frame", {
-		Name = "StarCore",
-		BackgroundColor3 = C3(255, 250, 210),
+	UIKit.Stroke(inner, C3(186, 106, 16), math.max(1.5, size / 18), 0.15)
+	-- 전통 엽전 중앙 네모 구멍
+	local hole = Create("Frame", {
+		Name = "SquareHole",
+		BackgroundColor3 = P.Ink,
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromScale(0.28, 0.28),
-		Rotation = 45,
+		Size = UDim2.fromScale(0.32, 0.32),
 		Parent = coin,
 	})
-	UIKit.Corner(core, 2)
+	UIKit.Corner(hole, 2)
+	UIKit.Stroke(hole, C3(154, 82, 12), math.max(1.5, size / 20))
 	return coin
 end
 

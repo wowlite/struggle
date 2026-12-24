@@ -13,6 +13,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 
 local Modules = ReplicatedStorage:WaitForChild("Modules")
 local Config = require(Modules.Config)
+local CoinBuilder = require(Modules.CoinBuilder)
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 
 local Services = ServerScriptService:WaitForChild("Services")
@@ -23,6 +24,7 @@ local TrackService = require(Services:WaitForChild("TrackService"))
 local States = Config.States
 
 DataService.Start()
+CoinBuilder.EnsureTemplates()
 local lobbyModel = LobbyBuilder.Build()
 
 ------------------------------------------------------------------------
@@ -138,7 +140,7 @@ local function broadcastState(extra: { [string]: any }?)
 		EndsAt = phaseEndsAt,
 		ServerTime = workspace:GetServerTimeNow(),
 		ThemeId = currentTrack and currentTrack.ThemeId or "Lobby",
-		ThemeName = currentTrack and currentTrack.ThemeName or "스카이 플라자",
+		ThemeName = currentTrack and currentTrack.ThemeName or "달빛 광장",
 		StartX = currentTrack and currentTrack.StartX or 0,
 		FinishX = currentTrack and currentTrack.FinishX or Config.Track.LengthStuds,
 		ServerBoostUntil = DataService.ServerBoostUntil,
@@ -157,7 +159,7 @@ local function sendStateTo(player: Player)
 		EndsAt = phaseEndsAt,
 		ServerTime = workspace:GetServerTimeNow(),
 		ThemeId = currentTrack and currentTrack.ThemeId or "Lobby",
-		ThemeName = currentTrack and currentTrack.ThemeName or "스카이 플라자",
+		ThemeName = currentTrack and currentTrack.ThemeName or "달빛 광장",
 		StartX = currentTrack and currentTrack.StartX or 0,
 		FinishX = currentTrack and currentTrack.FinishX or Config.Track.LengthStuds,
 		ServerBoostUntil = DataService.ServerBoostUntil,
@@ -458,9 +460,9 @@ local raceNumber = 0
 
 local function runRace()
 	raceNumber += 1
-	-- Build track (Sunset Neon City rooftops)
-	setLobbyBoardText("옥상 맵 생성 중...", Color3.fromRGB(255, 210, 90))
-	currentTrack = TrackService.Build("SunsetCity")
+	-- Build track (전통 한옥 기와지붕 + 보름달 밤하늘)
+	setLobbyBoardText("한옥 지붕 맵 생성 중...", Color3.fromRGB(255, 214, 110))
+	currentTrack = TrackService.Build("OrientalNight")
 	racers = {}
 	finishOrder = {}
 

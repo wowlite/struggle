@@ -54,8 +54,8 @@ local function announceServerBoost(player: Player)
 	Remotes.Announce:FireAllClients({
 		Kind = "ServerBoost",
 		Icon = "🎆",
-		Title = string.format("%s님이 서버 코인 2배를 발동했습니다!", player.DisplayName),
-		Body = "10분간 모든 유저의 코인 획득량이 2배가 됩니다! 광장 폭죽쇼 시작!",
+		Title = string.format("%s님이 서버 엽전 2배를 발동했습니다!", player.DisplayName),
+		Body = "10분간 모든 유저의 엽전 획득량이 2배가 됩니다! 달빛 광장 불꽃놀이 시작!",
 		Color = Color3.fromRGB(90, 220, 255),
 		Fireworks = true,
 		ServerBoostUntil = DataService.ServerBoostUntil,
@@ -83,7 +83,7 @@ local function grantGamePass(player: Player, key: string)
 			Kind = "VIP",
 			Icon = "👑",
 			Title = string.format("%s님이 VIP가 되었습니다!", player.DisplayName),
-			Body = "'황금 황제' 와이어 스킨 & 매 레이스 +35 보너스 코인 획득!",
+			Body = "'황금 황제' 와이어 스킨 & 매 레이스 +35 보너스 엽전 획득!",
 			Color = Color3.fromRGB(255, 214, 70),
 			Fireworks = true,
 		})
@@ -125,8 +125,8 @@ local function grantProduct(player: Player, key: string): boolean
 		Remotes.Announce:FireClient(player, {
 			Kind = "Purchase",
 			Icon = info.Icon or "🪙",
-			Title = string.format("+%d 코인 지급 완료!", info.Coins or 0),
-			Body = "와이어 러시를 응원해 주셔서 감사합니다!",
+			Title = string.format("+%d 엽전 지급 완료!", info.Coins or 0),
+			Body = "고군분투 와이어를 응원해 주셔서 감사합니다!",
 			Color = Color3.fromRGB(255, 214, 70),
 		})
 		return true
