@@ -13,6 +13,8 @@
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
+local SoundService = game:GetService("SoundService")
+local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local ContextActionService = game:GetService("ContextActionService")
 local CollectionService = game:GetService("CollectionService")
@@ -165,12 +167,162 @@ local function createWireVisual()
 	wireHandle = CosmeticBuilder.CreateWire(def, originAtt, wireTargetAtt, workspace.Terrain)
 end
 
+------------------------------------------------------------------------
+-- Wire 3-stage sound system (Attach / Swing loop / Release)
+------------------------------------------------------------------------
+local wireSwingSound: Sound? = nil
+local wireSwingTween: Tween? = nil
+local wireSwingGen = 0
+local wireSwingFadeInElapsed = 0
+local wireSwingActive = false
+
+local function randomPitchOffset(minOff: number?, maxOff: number?): number
+	local lo = minOff or 0
+	local hi = maxOff or 0
+	if hi <= lo then
+		return lo
+	end
+	return lo + math.random() * (hi - lo)
+end
+
+local function ensureWireSwingSound(): Sound
+	local s = wireSwingSound
+	if s and s.Parent then
+		return s
+	end
+	local swingCfg = Config.WireSounds and Config.WireSounds.Swing
+	local sound = Instance.new("Sound")
+	sound.Name = "WireSwingWindLoop"
+	sound.SoundId = (swingCfg and swingCfg.SoundId) or Config.Sounds.Fall
+	sound.Volume = 0
+	sound.PlaybackSpeed = (swingCfg and swingCfg.PlaybackSpeed) or 0.90
+	sound.Looped = true
+	sound.Parent = SoundService
+	wireSwingSound = sound
+	return sound
+end
+
+local function playWireAttachSound(isRoofEdge: boolean)
+	local cfg = Config.WireSounds and Config.WireSounds.Attach
+	local primaryId = (cfg and cfg.SoundId) or Config.Sounds.WireClink
+	local primaryVol = (cfg and cfg.Volume) or 0.46
+	local basePitch = (cfg and cfg.PlaybackSpeed) or 2.25
+	local pitchDelta = randomPitchOffset(cfg and cfg.PitchRandomMin, cfg and cfg.PitchRandomMax)
+	local roofBonus = isRoofEdge and 0.10 or 0
+	if primaryId and primaryId ~= "" then
+		UIKit.PlaySound(primaryId, primaryVol, math.max(0.2, basePitch + roofBonus + pitchDelta))
+	end
+	local secondaryId = cfg and cfg.SecondarySoundId
+	if secondaryId and secondaryId ~= "" then
+		local secVol = cfg.SecondaryVolume or 0.34
+		local secPitch = cfg.SecondaryPlaybackSpeed or 1.92
+		UIKit.PlaySound(secondaryId, secVol, math.max(0.2, secPitch + pitchDelta * 0.8))
+	end
+end
+
+local function startWireSwingSound()
+	local cfg = Config.WireSounds and Config.WireSounds.Swing
+	if not cfg or not cfg.SoundId or cfg.SoundId == "" then
+		return
+	end
+	wireSwingGen += 1
+	wireSwingActive = true
+	wireSwingFadeInElapsed = 0
+	if wireSwingTween then
+		wireSwingTween:Cancel()
+		wireSwingTween = nil
+	end
+	local sound = ensureWireSwingSound()
+	if sound.SoundId ~= cfg.SoundId then
+		sound.SoundId = cfg.SoundId
+	end
+	sound.Volume = 0
+	sound.PlaybackSpeed = cfg.PlaybackSpeed or 0.90
+	sound.Looped = true
+	if not sound.IsPlaying then
+		sound:Play()
+	end
+end
+
+local function updateWireSwingSound(speed: number, baseRun: number, dt: number)
+	if not wireSwingActive then
+		return
+	end
+	local cfg = Config.WireSounds and Config.WireSounds.Swing
+	local sound = wireSwingSound
+	if not cfg or not sound or not sound.Parent then
+		return
+	end
+	wireSwingFadeInElapsed += dt
+	local fadeInTime = math.max(cfg.FadeInTime or 0.08, 0.01)
+	local fadeAlpha = math.clamp(wireSwingFadeInElapsed / fadeInTime, 0, 1)
+
+	local maxRef = math.max(Config.Wire.MaxSwingSpeed or 88, baseRun + 1)
+	local minRef = math.max(baseRun * 0.75, 1)
+	local spdT = math.clamp((speed - minRef) / math.max(maxRef - minRef, 1), 0, 1)
+
+	local minVol = cfg.Volume or 0.18
+	local maxVol = cfg.MaxVolume or 0.54
+	local minPitch = cfg.PlaybackSpeed or 0.90
+	local maxPitch = cfg.MaxPlaybackSpeed or 1.55
+
+	sound.Volume = (minVol + (maxVol - minVol) * spdT) * fadeAlpha
+	sound.PlaybackSpeed = minPitch + (maxPitch - minPitch) * spdT
+end
+
+local function stopWireSwingSound(instant: boolean?)
+	wireSwingGen += 1
+	local myGen = wireSwingGen
+	wireSwingActive = false
+	wireSwingFadeInElapsed = 0
+	if wireSwingTween then
+		wireSwingTween:Cancel()
+		wireSwingTween = nil
+	end
+	local sound = wireSwingSound
+	if not sound or not sound.Parent then
+		return
+	end
+	local cfg = Config.WireSounds and Config.WireSounds.Swing
+	local fadeOut = (cfg and cfg.FadeOutTime) or 0.14
+	if instant or fadeOut <= 0.01 or not sound.IsPlaying then
+		sound:Stop()
+		sound.Volume = 0
+		return
+	end
+	local tw = TweenService:Create(sound, TweenInfo.new(fadeOut, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+		Volume = 0,
+	})
+	wireSwingTween = tw
+	tw.Completed:Connect(function()
+		if wireSwingGen == myGen and sound.Parent then
+			sound:Stop()
+			sound.Volume = 0
+			wireSwingTween = nil
+		end
+	end)
+	tw:Play()
+end
+
+local function playWireReleaseSound(wasPerfect: boolean)
+	local cfg = Config.WireSounds and Config.WireSounds.Release
+	local soundId = (cfg and cfg.SoundId) or Config.Sounds.Release
+	if not soundId or soundId == "" then
+		return
+	end
+	local vol = wasPerfect and ((cfg and cfg.PerfectVolume) or 0.68) or ((cfg and cfg.Volume) or 0.56)
+	local basePitch = wasPerfect and ((cfg and cfg.PerfectPlaybackSpeed) or 1.34) or ((cfg and cfg.PlaybackSpeed) or 1.18)
+	local pitchDelta = randomPitchOffset(cfg and cfg.PitchRandomMin, cfg and cfg.PitchRandomMax)
+	UIKit.PlaySound(soundId, vol, math.max(0.2, basePitch + pitchDelta))
+end
+
 local function applyLaunchVelocity(vel: Vector3)
 	if not rootPart or not linearVel then
 		return
 	end
 	local baseRun = getBaseRunSpeed()
-	extraMomentum = math.clamp(vel.X - baseRun, 0, 10)
+	local maxMom = Config.Wire.BoostMaxMomentum or 30
+	extraMomentum = math.clamp(vel.X - baseRun, 0, maxMom)
 	linearVel.MaxAxesForce = Vector3.new(1e5, 0, 1e5)
 	linearVel.VectorVelocity = Vector3.new(baseRun + extraMomentum, 0, -rootPart.Position.Z * 30)
 	rootPart.AssemblyLinearVelocity = Vector3.new(vel.X, vel.Y, 0)
@@ -181,8 +333,11 @@ end
 
 local function detachWire(applyBoost: boolean)
 	if not swinging then
+		stopWireSwingSound(true)
 		return
 	end
+	stopWireSwingSound(not applyBoost)
+
 	local wasPerfect = inSweetSpot or (swingCharge >= 0.62 and swingVel.Y > 4)
 	local launchRefVel = swingVel
 	lastReleasedAnchor = wireAnchorPart
@@ -212,11 +367,11 @@ local function detachWire(applyBoost: boolean)
 		local baseRun = getBaseRunSpeed()
 		local pb = Config.Wire.PerfectBoost
 		local rb = Config.Wire.ReleaseBoost
-		local boostX = wasPerfect and pb.X or rb.X
+		local boostX = wasPerfect and (Config.Wire.PerfectBoostImpulse or pb.X) or (Config.Wire.ReleaseBoostImpulse or rb.X)
 		local boostY = wasPerfect and pb.Y or rb.Y
-		local maxExitVx = math.min(baseRun * (Config.Wire.SpeedMultiplier or 1.18) + boostX, Config.Wire.MaxSwingSpeed)
-		local nextVx = math.clamp(math.max(launchRefVel.X, baseRun) + boostX, baseRun, maxExitVx)
-		local nextVy = math.clamp(math.max(launchRefVel.Y, 6) + boostY, 24, 44)
+		local maxExitVx = math.min(baseRun + (Config.Wire.BoostMaxMomentum or 30), Config.Wire.MaxSwingSpeed)
+		local nextVx = math.clamp(math.max(launchRefVel.X, baseRun) + boostX, baseRun + boostX * 0.6, maxExitVx)
+		local nextVy = math.clamp(math.max(launchRefVel.Y, 10) + boostY, Config.Wire.ReleaseMinVy or 46, Config.Wire.ReleaseMaxVy or 70)
 		local launchVec = Vector3.new(nextVx, nextVy, 0)
 
 		applyLaunchVelocity(launchVec)
@@ -225,10 +380,7 @@ local function detachWire(applyBoost: boolean)
 			animator.TriggerFlip()
 		end
 
-		UIKit.PlaySound(Config.Sounds.Release, wasPerfect and 0.62 or 0.48, wasPerfect and 1.16 or 1.02)
-		if wasPerfect then
-			UIKit.PlaySound(Config.Sounds.Go, 0.34, 1.3)
-		end
+		playWireReleaseSound(wasPerfect)
 
 		ClientBus.Fire("WireReleased", rootPart.Position, wasPerfect, swingChain)
 		ClientBus.Fire("CameraShake", wasPerfect and 0.45 or 0.24)
@@ -336,8 +488,8 @@ local function tryAttachWire(playMissFx: boolean?): boolean
 	if isRoofEdge then
 		local toAnchor = wireAnchorPos - pos
 		local pullDir = toAnchor.Magnitude > 0.5 and toAnchor.Unit or Vector3.new(0.7, 0.7, 0)
-		local vx = math.clamp(math.max(curVel.X, baseRun) + 2, baseRun, maxAllowed)
-		local vy = math.clamp(math.max(curVel.Y * 0.5, 4) + pullDir.Y * 18, 6, 34)
+		local vx = math.clamp(math.max(curVel.X, baseRun) + 3, baseRun, maxAllowed)
+		local vy = math.clamp(math.max(curVel.Y * 0.5, 8) + pullDir.Y * 26, 10, 48)
 		swingVel = Vector3.new(vx, vy, 0)
 	else
 		local rel = Vector3.new(pos.X - wireAnchorPos.X, pos.Y - wireAnchorPos.Y, 0)
@@ -358,9 +510,8 @@ local function tryAttachWire(playMissFx: boolean?): boolean
 
 	createWireVisual()
 	Remotes.WireAction:FireServer("Attach", wireAnchorPos)
-	UIKit.PlaySound(Config.Sounds.Wire, 0.48, isRoofEdge and 1.24 or 1.14)
-	UIKit.PlaySound(Config.Sounds.WireClink or Config.Sounds.Stumble, 0.36, isRoofEdge and 2.35 or 2.15)
-	UIKit.PlaySound(Config.Sounds.WireLatch or Config.Sounds.Countdown, 0.34, 1.85)
+	playWireAttachSound(isRoofEdge)
+	startWireSwingSound()
 	ClientBus.Fire("WireAttached", wireAnchorPos, true)
 	ClientBus.Fire("CameraShake", 0.18)
 	return true
@@ -516,6 +667,7 @@ end)
 ------------------------------------------------------------------------
 local function setupCharacter(char: Model)
 	detachWire(false)
+	stopWireSwingSound(true)
 	hitStopTimer = 0
 	pendingLaunchVel = nil
 	if animator then
@@ -529,6 +681,8 @@ local function setupCharacter(char: Model)
 		return
 	end
 
+	humanoid.UseJumpPower = true
+	humanoid.JumpPower = Config.Movement.JumpPower
 	humanoid.AutoRotate = true
 	humanoid:SetStateEnabled(Enum.HumanoidStateType.FallingDown, false)
 	humanoid:SetStateEnabled(Enum.HumanoidStateType.Ragdoll, false)
@@ -580,6 +734,7 @@ end
 ------------------------------------------------------------------------
 local function resetRunVars()
 	detachWire(false)
+	stopWireSwingSound(true)
 	wireIsRoofEdge = false
 	lastReleasedAnchor = nil
 	lastReleasedAt = 0
@@ -829,10 +984,10 @@ RunService.Heartbeat:Connect(function(dt: number)
 				local landPitch = 1.06 + math.random() * 0.1
 				UIKit.PlaySound(Config.Sounds.Land, landVol, landPitch)
 				ClientBus.Fire("Landed", math.abs(lastAirVy), rootPart.Position)
-				if lastAirVy < -45 then
+				if lastAirVy < -(Config.Movement.JumpPower + 12) then
 					ClientBus.Fire("CameraShake", 0.32)
 				end
-				if lastAirVy < -38 then
+				if lastAirVy < -(Config.Movement.JumpPower + 18) then
 					ClientBus.Fire("CloseCall", rootPart.Position)
 				end
 			end
@@ -952,6 +1107,7 @@ RunService.Heartbeat:Connect(function(dt: number)
 
 				ClientBus.State.SwingCharge = swingCharge
 				ClientBus.State.InSweetSpot = inSweetSpot
+				updateWireSwingSound(swingVel.Magnitude, baseRun, dt)
 
 				-- 갈고리 비행 및 줄 이펙트 갱신
 				if wireTargetAtt and handAtt then
@@ -1009,7 +1165,7 @@ RunService.Heartbeat:Connect(function(dt: number)
 			animator.SetState("Run", ratio)
 		elseif rootPart.AssemblyLinearVelocity.Y > 2 then
 			animator.SetState("Jump", ratio)
-		elseif rootPart.AssemblyLinearVelocity.Y < -28 then
+		elseif rootPart.AssemblyLinearVelocity.Y < -(Config.Movement.JumpPower * 0.72) then
 			animator.SetState("PanicFall", ratio)
 		else
 			animator.SetState("Fall", ratio)

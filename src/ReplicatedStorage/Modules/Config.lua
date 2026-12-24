@@ -21,32 +21,46 @@ Config.Version = "2.0.0"
 -- ★ 최상단 핵심 손맛 튜닝 (원하는 감각에 맞게 여기만 조절하세요!)
 ------------------------------------------------------------------------
 Config.Tuning = {
-	-- [고군분투 속도 패턴] 급가속·급정지 없음 — 초반 안정적인 일정 속도에서 거리에 따라 아주 완만하게 상승
-	BaseSpeed = 30,              -- 초반 안정적인 달리기 속도 (studs/s)
-	SpeedRampPer100m = 0.65,     -- 100m당 속도 증가량 (아주 완만한 난이도 상승)
-	MaxSpeed = 48,               -- 최대 달리기 속도 상한선 (studs/s)
+	-- [고군분투 속도 패턴] 기본 대비 약 1.35배 상향된 템포 + 거리에 따른 완만한 상승
+	BaseSpeed = 40.5,            -- 초반 달리기 속도 (studs/s, 기존 30 × 1.35)
+	SpeedRampPer100m = 0.90,     -- 100m당 속도 증가량
+	MaxSpeed = 65,               -- 최대 달리기 속도 상한선 (studs/s, 기존 48 × 1.354)
 
-	-- [점프 & 중력]
-	JumpPower = 58,              -- 일반 점프 높이 힘
-	WorldGravity = 168,          -- 지붕 점프 중력
+	-- [점프 & 중력] 둥둥 뜨는 느낌 제거 + 답답하지 않은 점프 높이 보정 (~10.8 studs)
+	JumpPower = 75,              -- 일반 점프 높이 힘 (75^2 / (2*260) ≈ 10.82 studs)
+	WorldGravity = 260,          -- 지붕 점프 중력 (기존 168 대비 상향, 기본 196.2 대비 ~1.33배)
 	CoyoteTime = 0.12,           -- 지붕 끝에서 발이 떨어진 직후 점프 허용 시간 (초)
 	JumpBuffer = 0.12,           -- 착지 직전 미리 누른 점프 선입력 유지 시간 (초)
 
 	-- [와이어 자동 해제 수치] 손맛을 보고 여기만 바로 조절하세요!
-	WireMaxRange = 64,           -- 최대 사거리 (이 거리를 초과하면 강제 해제)
+	WireMaxRange = 68,           -- 최대 사거리 (이 거리를 초과하면 강제 해제)
 	WirePassDistance = 12,       -- 앵커 X좌표를 앞으로 이 거리 이상 통과 시 자동 해제
 	WireMaxForwardDeg = 52,      -- 스윙 최고점 전방 각도 한계(도) — 도달 시 자동 해제
 
-	-- [와이어 당김 물리 & 해제 추진력] 처마 끝/앵커를 낚아채 앞·위로 당겨 올리는 보조 도구
-	WirePullAccel = 42,          -- 높은 지붕 처마 끝(RoofEdge) 당겨 올리는 가속 힘
-	WireSpeedMultiplier = 1.18,  -- 현재 달리기 속도 대비 와이어 최고 속도 배율 (급가속 폭주 방지)
-	WireAutoReleaseBoostX = 4,   -- 자동/수동 해제 시 전방 관성 추진력
-	WireAutoReleaseBoostY = 22,  -- 자동/수동 해제 시 상단 도약 추진력 (툭 떨어지지 않는 관성 점프)
-	WirePerfectBoostX = 6,       -- 최적 타이밍 해제 시 소폭 추가 전방 추진력
-	WirePerfectBoostY = 26,      -- 최적 타이밍 해제 시 경쾌한 상단 도약 추진력
-	WireGravity = 96,            -- 스윙 중 진자 중력
-	WireSwingAccel = 16,         -- 스윙 중 완만한 전방 가속 힘
-	WireMaxSpeed = 56,           -- 와이어 절대 최대 속도 상한선 (studs/s)
+	-- [와이어 당김 물리 & 해제 추진력] 처마 끝/앵커를 낚아채 앞·위로 당겨 올리고 시원하게 도약
+	WirePullAccel = 60,          -- 높은 지붕 처마 끝(RoofEdge) 당겨 올리는 가속 힘
+	WireSpeedMultiplier = 1.24,  -- 현재 달리기 속도 대비 와이어 최고 속도 배율
+	WireReleaseBoostImpulse = 20, -- 일반/자동 해제 시 전방 가속 부스트 (Impulse)
+	WirePerfectBoostImpulse = 28, -- 최적 타이밍 해제 시 전방 가속 부스트 (Impulse)
+	WireBoostMaxMomentum = 30,   -- 해제 후 유지되는 추가 전방 관성 상한
+	WireAutoReleaseBoostX = 20,  -- 자동/수동 해제 시 전방 관성 추진력
+	WireAutoReleaseBoostY = 38,  -- 자동/수동 해제 시 상단 도약 추진력
+	WirePerfectBoostX = 28,      -- 최적 타이밍 해제 시 추가 전방 추진력
+	WirePerfectBoostY = 46,      -- 최적 타이밍 해제 시 경쾌한 상단 도약 추진력
+	WireReleaseMinVy = 46,       -- 중력 260 기준 도약 최소 수직 속도
+	WireReleaseMaxVy = 70,       -- 중력 260 기준 도약 최대 수직 속도
+	WireGravity = 138,           -- 스윙 중 진자 중력
+	WireSwingAccel = 26,         -- 스윙 중 전방 가속 힘
+	WireMaxSpeed = 88,           -- 와이어 절대 최대 속도 상한선 (studs/s)
+
+	-- [카메라 FOV & 스피드라인]
+	CameraDistance = 38,         -- FOV 70에서도 기존 2.5D 프레이밍·좌측 30% 비율 유지
+	BaseFOV = 70,                -- 기본 카메라 FOV
+	MaxFOV = 82,                 -- 고속/와이어 부스트 최대 FOV
+	WireBoostFOV = 6.5,          -- 와이어 해제 부스트 순간 FOV 확장 폭
+	SpeedLinesEnabled = true,    -- 화면 가장자리 바람 선(스피드라인) 활성화
+	SpeedLinesMaxOpacity = 0.42, -- 스피드라인 최대 불투명도
+	SpeedLinesStartRatio = 0.22, -- 스피드라인이 나타나기 시작하는 속도 비율
 }
 
 local T = Config.Tuning
@@ -57,14 +71,14 @@ local T = Config.Tuning
 Config.Movement = {
 	BaseSpeed = T.BaseSpeed,
 	MaxSpeed = T.MaxSpeed,
-	SpeedRampPerMeter = T.SpeedRampPer100m / 100, -- 거리(m)당 아주 완만한 속도 증가량
+	SpeedRampPerMeter = T.SpeedRampPer100m / 100, -- 거리(m)당 완만한 속도 증가량
 	SpeedRampPerSecond = 0, -- 시간 기반 급가속 제거
 	JumpPower = T.JumpPower,
 	WorldGravity = T.WorldGravity,
 	CoyoteTime = T.CoyoteTime, -- 지붕 끝을 막 벗어난 직후에도 점프 허용
 	JumpBuffer = T.JumpBuffer, -- 착지 직전 미리 누른 점프 입력 예약
-	MomentumDecay = 12.0, -- 지상 감속률 (해제 후 안정적인 기본 속도로 빠르게 복귀)
-	AirMomentumDecay = 6.0, -- 공중 감속률 (studs/s^2)
+	MomentumDecay = 16.0, -- 지상 감속률 (착지 후 자연스럽게 기본 속도로 복귀)
+	AirMomentumDecay = 8.5, -- 공중 감속률 (와이어 부스트가 공중에서 시원하게 이어짐)
 	StumbleSpeedMult = 0.58,
 	StumbleTime = 0.55,
 	BoostRingSpeed = 0, -- 급가속 아이템 제거
@@ -81,6 +95,11 @@ Config.Wire = {
 	MaxForwardDeg = T.WireMaxForwardDeg, -- 전방 각도 한계 자동 해제 각도
 	PullAccel = T.WirePullAccel, -- 처마 끝 앞·위 당김 가속
 	SpeedMultiplier = T.WireSpeedMultiplier, -- baseRun 대비 와이어 속도 상한 배율
+	ReleaseBoostImpulse = T.WireReleaseBoostImpulse, -- 일반/자동 해제 전방 가속 부스트
+	PerfectBoostImpulse = T.WirePerfectBoostImpulse, -- 최적 해제 전방 가속 부스트
+	BoostMaxMomentum = T.WireBoostMaxMomentum, -- 해제 후 유지 추가 전방 관성 상한
+	ReleaseMinVy = T.WireReleaseMinVy, -- 해제 도약 최소 수직 속도
+	ReleaseMaxVy = T.WireReleaseMaxVy, -- 해제 도약 최대 수직 속도
 	MinHeightAbove = 2.0, -- 앵커가 캐릭터보다 최소 이 높이만큼 위에 있어야 함
 	RoofEdgeMinHeight = -2.0, -- 비슷하거나 높은 지붕 처마 끝을 넓게 포착
 	MinForward = 0, -- 뒤쪽 앵커 재체결 방지
@@ -105,8 +124,8 @@ Config.Wire = {
 	SweetSpotMaxDeg = 50, -- 최적 해제 구간 종료 각도 (MaxForwardDeg 직전)
 	PerfectMinHold = 0.14, -- 최소 스윙 유지 시간
 	HitStopDuration = 0, -- 해제 시 0km/h 급정지 현상 제거
-	ReleaseBoost = Vector3.new(T.WireAutoReleaseBoostX, T.WireAutoReleaseBoostY, 0),
-	PerfectBoost = Vector3.new(T.WirePerfectBoostX, T.WirePerfectBoostY, 0),
+	ReleaseBoost = Vector3.new(T.WireReleaseBoostImpulse, T.WireAutoReleaseBoostY, 0),
+	PerfectBoost = Vector3.new(T.WirePerfectBoostImpulse, T.WirePerfectBoostY, 0),
 	AnchorBonusSpeed = 2, -- 앵커 스냅 시 소폭 추진력
 	AutoReleaseOverAnchor = 2.0, -- 앵커 위로 일정 높이 올라가면 자동 해제
 	CooldownAfterRelease = 0.14,
@@ -116,15 +135,28 @@ Config.Wire = {
 -- Camera (client: Camera25D)
 ------------------------------------------------------------------------
 Config.Camera = {
-	Distance = 48, -- 2.5D 측면 시야 거리
+	Distance = T.CameraDistance, -- 2.5D 측면 시야 거리
 	Height = 6.5,
 	LeftOffsetRatio = 0.30, -- 캐릭터를 화면 좌측 약 30~35% 지점에 배치하는 가로 오프셋 비율
 	LookAhead = 0.08, -- 속도에 따른 미세한 추가 전방 리드
-	MaxLead = 6,
-	FOV = 54,
-	FOVBoost = 12, -- 최대 속도 시 은은한 FOV 확장
+	MaxLead = 8,
+	FOV = T.BaseFOV,
+	MaxFOV = T.MaxFOV,
+	FOVBoost = T.MaxFOV - T.BaseFOV, -- 최대 속도/부스트 시 FOV 확장 폭
+	WireBoostFOV = T.WireBoostFOV, -- 와이어 해제 부스트 FOV 스파이크
 	PositionSmooth = 8.5,
 	ShakeDecay = 5.2,
+}
+
+------------------------------------------------------------------------
+-- Speed lines (client: EffectsController)
+------------------------------------------------------------------------
+Config.SpeedLines = {
+	Enabled = T.SpeedLinesEnabled,
+	MaxOpacity = T.SpeedLinesMaxOpacity,
+	StartRatio = T.SpeedLinesStartRatio,
+	LineCount = 26,
+	BoostPulseDecay = 2.6,
 }
 
 ------------------------------------------------------------------------
@@ -312,6 +344,43 @@ Config.Sounds = {
 	Countdown = "rbxasset://sounds/clickfast.wav",
 	Go = "rbxasset://sounds/electronicpingshort.wav",
 	Stumble = "rbxasset://sounds/collide.wav",
+}
+
+------------------------------------------------------------------------
+-- Wire 3-stage sounds (SoundId / Volume / PlaybackSpeed 쉽게 교체 가능)
+------------------------------------------------------------------------
+Config.WireSounds = {
+	-- 1) 걸림(Attach): 짧고 경쾌한 금속 갈고리 걸림음 (피치 랜덤 변동)
+	Attach = {
+		SoundId = "rbxasset://sounds/collide.wav",
+		SecondarySoundId = "rbxasset://sounds/clickfast.wav",
+		Volume = 0.46,
+		SecondaryVolume = 0.34,
+		PlaybackSpeed = 2.25,
+		SecondaryPlaybackSpeed = 1.92,
+		PitchRandomMin = -0.14,
+		PitchRandomMax = 0.14,
+	},
+	-- 2) 스윙 중(Swing): 매달린 동안만 재생되는 바람 가르는 소리 (속도 비례 볼륨/피치 상승, 해제 시 즉시 페이드아웃)
+	Swing = {
+		SoundId = "rbxasset://sounds/action_falling.mp3",
+		Volume = 0.18,
+		MaxVolume = 0.54,
+		PlaybackSpeed = 0.90,
+		MaxPlaybackSpeed = 1.55,
+		FadeInTime = 0.08,
+		FadeOutTime = 0.14,
+	},
+	-- 3) 해제(Release): 와이어가 풀리며 도약할 때 나는 가벼운 '슉' 소리
+	Release = {
+		SoundId = "rbxasset://sounds/swoosh.wav",
+		Volume = 0.56,
+		PerfectVolume = 0.68,
+		PlaybackSpeed = 1.18,
+		PerfectPlaybackSpeed = 1.34,
+		PitchRandomMin = -0.05,
+		PitchRandomMax = 0.06,
+	},
 }
 
 ------------------------------------------------------------------------

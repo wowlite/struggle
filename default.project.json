@@ -54,7 +54,7 @@
     "StarterPlayer": {
       "$properties": {
         "CharacterUseJumpPower": true,
-        "CharacterJumpPower": 58,
+        "CharacterJumpPower": 75,
         "CharacterWalkSpeed": 20,
         "CameraMaxZoomDistance": 60
       },
@@ -72,7 +72,7 @@
     "Workspace": {
       "$properties": {
         "StreamingEnabled": false,
-        "Gravity": 168
+        "Gravity": 260
       },
       "ActiveTrack": { "$className": "Folder" },
       "WireAnchors": { "$className": "Folder" }
@@ -81,11 +81,11 @@
     "Lighting": {
       "$properties": {
         "Technology": "Future",
-        "ClockTime": 0.2,
-        "Brightness": 1.45,
+        "ClockTime": 21.2,
+        "Brightness": 2.35,
         "GlobalShadows": true,
-        "EnvironmentDiffuseScale": 0.40,
-        "EnvironmentSpecularScale": 0.18
+        "EnvironmentDiffuseScale": 0.65,
+        "EnvironmentSpecularScale": 0.35
       }
     },
 
