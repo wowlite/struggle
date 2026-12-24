@@ -27,6 +27,7 @@ local lookPos = Vector3.new(8, 6, 0)
 local curFov = Config.Camera.FOV
 local curRoll = 0
 local fovPunch = 0
+local wireBoostFov = 0
 local zoomPunch = 0
 local shakePower = 0
 local shakeTime = 0
@@ -40,21 +41,21 @@ ClientBus.On("CameraShake", function(amount: number)
 end)
 
 ClientBus.On("WireAttached", function()
-	-- Coiled-spring tension pull-in when grappling!
-	fovPunch = -4.5
-	zoomPunch = -3.2
+	-- Coiled-spring tension pull-in when grappling
+	fovPunch = -2.2
+	zoomPunch = -2.0
 end)
 
 ClientBus.On("SweetSpotReady", function()
 	-- Subtle taut pinch right as you hit the sweet spot
-	fovPunch = math.min(fovPunch, -2.5)
+	fovPunch = math.min(fovPunch, -1.5)
 end)
 
 ClientBus.On("WireReleased", function(_pos: Vector3, isPerfect: boolean?, chain: number?)
-	-- Explosive cannon-kick FOV widen on release!
-	local bonus = math.min(((chain or 1) - 1) * 1.5, 5)
-	fovPunch = (isPerfect and 12.5 or 6.5) + bonus
-	zoomPunch = isPerfect and 5.5 or 2.5
+	-- Smooth speed-boost FOV widen on wire release (70 -> 82)
+	local bonus = math.min(((chain or 1) - 1) * 1.0, 2.5)
+	wireBoostFov = (Config.Camera.WireBoostFOV or 6.5) + (isPerfect and 2.5 or 0) + bonus
+	zoomPunch = isPerfect and 3.5 or 1.8
 end)
 
 local function getTargetRoot(): BasePart?
@@ -102,6 +103,7 @@ RunService:BindToRenderStep("Camera25D", Enum.RenderPriority.Camera.Value + 1, f
 			inSideView = false
 			forceSnap = false
 			fovPunch = 0
+			wireBoostFov = 0
 			zoomPunch = 0
 			camera.CameraType = Enum.CameraType.Custom
 			camera.FieldOfView = 70
@@ -126,8 +128,9 @@ RunService:BindToRenderStep("Camera25D", Enum.RenderPriority.Camera.Value + 1, f
 	UserInputService.MouseBehavior = Enum.MouseBehavior.Default
 
 	-- Decay spring punches smoothly
-	fovPunch *= math.exp(-5.5 * dt)
-	zoomPunch *= math.exp(-4.8 * dt)
+	fovPunch *= math.exp(-6.0 * dt)
+	wireBoostFov *= math.exp(-2.8 * dt)
+	zoomPunch *= math.exp(-4.5 * dt)
 
 	local pos = root.Position
 	local vel = root.AssemblyLinearVelocity
@@ -161,6 +164,7 @@ RunService:BindToRenderStep("Camera25D", Enum.RenderPriority.Camera.Value + 1, f
 		camPos = targetCam
 		lookPos = targetLook
 		curFov = Config.Camera.FOV
+		wireBoostFov = 0
 		curRoll = 0
 	elseif forceSnap or (targetCam - camPos).Magnitude > 120 then
 		forceSnap = false
@@ -181,10 +185,14 @@ RunService:BindToRenderStep("Camera25D", Enum.RenderPriority.Camera.Value + 1, f
 		)
 	end
 
-	-- Dynamic FOV & expressive swing roll
-	local speedRatio = math.clamp(ClientBus.State.SpeedRatio or 0, 0, 1.5)
-	local targetFov = math.clamp(Config.Camera.FOV + speedRatio * Config.Camera.FOVBoost + fovPunch, 44, 88)
-	curFov += (targetFov - curFov) * (1 - math.exp(-11 * dt))
+	-- Dynamic FOV (Config.Camera.FOV -> Config.Camera.MaxFOV) & expressive swing roll
+	local baseFov = Config.Camera.FOV or 70
+	local maxFov = Config.Camera.MaxFOV or (baseFov + (Config.Camera.FOVBoost or 12))
+	local fovSpan = math.max(maxFov - baseFov, 1)
+	local speedT = math.clamp(ClientBus.State.SpeedRatio or 0, 0, 1.35)
+	local speedFov = baseFov + math.min(speedT, 1) * (fovSpan * 0.75) + math.max(0, speedT - 1) * (fovSpan * 0.35)
+	local targetFov = math.clamp(speedFov + wireBoostFov + fovPunch, baseFov - 6, maxFov)
+	curFov += (targetFov - curFov) * (1 - math.exp(-7.5 * dt))
 
 	local targetRoll = swinging and math.clamp(-vel.Y * 0.065, -4.2, 4.2) or math.clamp(-vel.Y * 0.018, -1.4, 1.4)
 	curRoll += (targetRoll - curRoll) * (1 - math.exp(-8 * dt))

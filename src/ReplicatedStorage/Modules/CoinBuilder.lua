@@ -55,17 +55,17 @@ local function buildYeopjeonTemplate(): Model
 	}, m)
 	m.PrimaryPart = core
 
-	local brass = Color3.fromRGB(255, 204, 52)
-	local brassRim = Color3.fromRGB(255, 236, 128)
-	local brassDark = Color3.fromRGB(152, 96, 14)
+	local brass = Color3.fromRGB(248, 194, 24)
+	local brassRim = Color3.fromRGB(255, 224, 68)
+	local brassDark = Color3.fromRGB(148, 92, 12)
 
-	-- 가운데 실제 네모 구멍을 둘러싼 두툼한 상·하·좌·우 몸체 (약 1.12배 확대 + 선명한 금빛)
-	makePart({ Name = "BodyTop", Size = V3(2.32, 0.80, 0.48), CFrame = CF(0, 0.90, 0), Color = brass, Material = Enum.Material.Metal, Reflectance = 0.46 }, m)
-	makePart({ Name = "BodyBot", Size = V3(2.32, 0.80, 0.48), CFrame = CF(0, -0.90, 0), Color = brass, Material = Enum.Material.Metal, Reflectance = 0.46 }, m)
-	makePart({ Name = "BodyLeft", Size = V3(0.80, 1.08, 0.48), CFrame = CF(-0.90, 0, 0), Color = brass, Material = Enum.Material.Metal, Reflectance = 0.46 }, m)
-	makePart({ Name = "BodyRight", Size = V3(0.80, 1.08, 0.48), CFrame = CF(0.90, 0, 0), Color = brass, Material = Enum.Material.Metal, Reflectance = 0.46 }, m)
+	-- 가운데 실제 네모 구멍을 둘러싼 두툼한 상·하·좌·우 몸체 (푸른 달빛 반사 차단 + 은은한 황금 자체 발광)
+	makePart({ Name = "BodyTop", Size = V3(2.32, 0.80, 0.48), CFrame = CF(0, 0.90, 0), Color = brass, Material = Enum.Material.Neon, Reflectance = 0 }, m)
+	makePart({ Name = "BodyBot", Size = V3(2.32, 0.80, 0.48), CFrame = CF(0, -0.90, 0), Color = brass, Material = Enum.Material.Neon, Reflectance = 0 }, m)
+	makePart({ Name = "BodyLeft", Size = V3(0.80, 1.08, 0.48), CFrame = CF(-0.90, 0, 0), Color = brass, Material = Enum.Material.Neon, Reflectance = 0 }, m)
+	makePart({ Name = "BodyRight", Size = V3(0.80, 1.08, 0.48), CFrame = CF(0.90, 0, 0), Color = brass, Material = Enum.Material.Neon, Reflectance = 0 }, m)
 
-	-- 팔각·원형 양각 바깥 테두리 (12각 두툼한 테두리 링)
+	-- 팔각·원형 양각 바깥 테두리 (12각 두툼한 테두리 링, 반사 없는 밝은 황금색)
 	local rimSegs = 12
 	local r = 1.48
 	for i = 1, rimSegs do
@@ -75,29 +75,29 @@ local function buildYeopjeonTemplate(): Model
 			Size = V3(0.92, 0.34, 0.62),
 			CFrame = CF(math.cos(a) * r, math.sin(a) * r, 0) * CFrame.Angles(0, 0, a + math.pi / 2),
 			Color = brassRim,
-			Material = Enum.Material.Metal,
-			Reflectance = 0.52,
+			Material = Enum.Material.SmoothPlastic,
+			Reflectance = 0,
 		}, m)
 	end
 
 	-- 중앙 네모 구멍 양각 내곽
-	makePart({ Name = "HoleRimT", Size = V3(1.24, 0.18, 0.58), CFrame = CF(0, 0.55, 0), Color = brassDark, Material = Enum.Material.Metal }, m)
-	makePart({ Name = "HoleRimB", Size = V3(1.24, 0.18, 0.58), CFrame = CF(0, -0.55, 0), Color = brassDark, Material = Enum.Material.Metal }, m)
-	makePart({ Name = "HoleRimL", Size = V3(0.18, 1.24, 0.58), CFrame = CF(-0.55, 0, 0), Color = brassDark, Material = Enum.Material.Metal }, m)
-	makePart({ Name = "HoleRimR", Size = V3(0.18, 1.24, 0.58), CFrame = CF(0.55, 0, 0), Color = brassDark, Material = Enum.Material.Metal }, m)
+	makePart({ Name = "HoleRimT", Size = V3(1.24, 0.18, 0.58), CFrame = CF(0, 0.55, 0), Color = brassDark, Material = Enum.Material.SmoothPlastic, Reflectance = 0 }, m)
+	makePart({ Name = "HoleRimB", Size = V3(1.24, 0.18, 0.58), CFrame = CF(0, -0.55, 0), Color = brassDark, Material = Enum.Material.SmoothPlastic, Reflectance = 0 }, m)
+	makePart({ Name = "HoleRimL", Size = V3(0.18, 1.24, 0.58), CFrame = CF(-0.55, 0, 0), Color = brassDark, Material = Enum.Material.SmoothPlastic, Reflectance = 0 }, m)
+	makePart({ Name = "HoleRimR", Size = V3(0.18, 1.24, 0.58), CFrame = CF(0.55, 0, 0), Color = brassDark, Material = Enum.Material.SmoothPlastic, Reflectance = 0 }, m)
 
 	-- 앞/뒷면 전통 사각 장식 양각 돌기 (乾通寶財 문양 느낌)
 	for _, ox in ipairs({ -0.92, 0.92 }) do
-		makePart({ Name = "EmbossX", Size = V3(0.28, 0.54, 0.56), CFrame = CF(ox, 0, 0), Color = brassRim, Material = Enum.Material.Metal, Reflectance = 0.48 }, m)
+		makePart({ Name = "EmbossX", Size = V3(0.28, 0.54, 0.56), CFrame = CF(ox, 0, 0), Color = brassRim, Material = Enum.Material.SmoothPlastic, Reflectance = 0 }, m)
 	end
 	for _, oy in ipairs({ -0.92, 0.92 }) do
-		makePart({ Name = "EmbossY", Size = V3(0.54, 0.28, 0.56), CFrame = CF(0, oy, 0), Color = brassRim, Material = Enum.Material.Metal, Reflectance = 0.48 }, m)
+		makePart({ Name = "EmbossY", Size = V3(0.54, 0.28, 0.56), CFrame = CF(0, oy, 0), Color = brassRim, Material = Enum.Material.SmoothPlastic, Reflectance = 0 }, m)
 	end
 
 	local pl = Instance.new("PointLight")
-	pl.Color = Color3.fromRGB(255, 218, 86)
-	pl.Range = 7.5
-	pl.Brightness = 0.95
+	pl.Color = Color3.fromRGB(255, 212, 56)
+	pl.Range = 8.5
+	pl.Brightness = 1.35
 	pl.Shadows = false
 	pl.Parent = core
 
@@ -128,11 +128,11 @@ local function buildSilverDragonCoinTemplate(): Model
 
 	local silver = Color3.fromRGB(236, 244, 255)
 	local silverEdge = Color3.fromRGB(186, 198, 218)
-	local goldDragon = Color3.fromRGB(255, 214, 68)
-	local goldBright = Color3.fromRGB(255, 238, 134)
+	local goldDragon = Color3.fromRGB(246, 194, 30)
+	local goldBright = Color3.fromRGB(255, 224, 72)
 	local jadeSpark = Color3.fromRGB(140, 224, 188)
 
-	-- 두툼한 은빛 주화 원반 + 각진 은빛 테두리
+	-- 두툼한 은빛 주화 원반 + 각진 은빛 테두리 (반사광을 낮춰 푸른 조명 물듬 방지)
 	makePart({
 		Name = "SilverDisc",
 		Shape = Enum.PartType.Cylinder,
@@ -140,7 +140,7 @@ local function buildSilverDragonCoinTemplate(): Model
 		CFrame = CF(0, 0, 0) * CFrame.Angles(0, RAD(90), 0),
 		Color = silver,
 		Material = Enum.Material.Metal,
-		Reflectance = 0.52,
+		Reflectance = 0.15,
 	}, m)
 	local rimSegs = 12
 	local rr = 1.62
@@ -152,7 +152,7 @@ local function buildSilverDragonCoinTemplate(): Model
 			CFrame = CF(math.cos(a) * rr, math.sin(a) * rr, 0) * CFrame.Angles(0, 0, a + math.pi / 2),
 			Color = silverEdge,
 			Material = Enum.Material.Metal,
-			Reflectance = 0.52,
+			Reflectance = 0.15,
 		}, m)
 	end
 
@@ -163,8 +163,8 @@ local function buildSilverDragonCoinTemplate(): Model
 		Size = V3(0.74, 1.12, 1.12),
 		CFrame = CF(0, 0, 0) * CFrame.Angles(0, RAD(90), 0),
 		Color = goldDragon,
-		Material = Enum.Material.Metal,
-		Reflectance = 0.5,
+		Material = Enum.Material.Neon,
+		Reflectance = 0,
 	}, m)
 	for i = 0, 7 do
 		local a = (i / 8) * math.pi * 2 + 0.25
@@ -174,8 +174,8 @@ local function buildSilverDragonCoinTemplate(): Model
 			Size = V3(0.36, 0.4, 0.78),
 			CFrame = CF(math.cos(a) * rad, math.sin(a) * rad, 0) * CFrame.Angles(0, 0, a + math.pi / 2),
 			Color = (i == 0 or i == 4) and goldBright or goldDragon,
-			Material = Enum.Material.Metal,
-			Reflectance = 0.48,
+			Material = Enum.Material.Neon,
+			Reflectance = 0,
 		}, m)
 	end
 
@@ -335,9 +335,9 @@ function CoinBuilder.Clone(kind: string, pos: Vector3, parent: Instance): (Model
 
 	if not model:FindFirstChildWhichIsA("PointLight", true) then
 		local pl = Instance.new("PointLight")
-		pl.Color = kind == "Boost" and Color3.fromRGB(118, 224, 184) or (kind == "Bonus" and Color3.fromRGB(140, 224, 188) or Color3.fromRGB(255, 206, 92))
-		pl.Range = 7.5
-		pl.Brightness = 0.9
+		pl.Color = kind == "Boost" and Color3.fromRGB(118, 224, 184) or (kind == "Bonus" and Color3.fromRGB(140, 224, 188) or Color3.fromRGB(255, 212, 56))
+		pl.Range = kind == "Normal" and 8.5 or 7.5
+		pl.Brightness = kind == "Normal" and 1.35 or 0.9
 		pl.Shadows = false
 		pl.Parent = core
 	end

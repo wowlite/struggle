@@ -57,24 +57,41 @@ for _, child in ipairs(Lighting:GetChildren()) do
 		child:Destroy()
 	end
 end
+Lighting.ChildAdded:Connect(function(child)
+	if child:IsA("Sky") and child ~= sky then
+		task.defer(function()
+			if child.Parent then
+				child:Destroy()
+			end
+		end)
+	end
+end)
 sky.StarCount = 3400
 sky.CelestialBodiesShown = false
 sky.MoonAngularSize = 0
 sky.SunAngularSize = 0
-Lighting.EnvironmentDiffuseScale = 0.40
-Lighting.EnvironmentSpecularScale = 0.18
+sky.MoonTextureId = ""
+sky.SunTextureId = ""
+Lighting.EnvironmentDiffuseScale = 0.65
+Lighting.EnvironmentSpecularScale = 0.35
 
 local fxFolder = Instance.new("Folder")
 fxFolder.Name = "ClientFX"
 fxFolder.Parent = workspace
 
 ------------------------------------------------------------------------
--- 깔끔한 단일 보름달 + 은은한 밤구름 (2.5D 패럴랙스)
+-- 깔끔한 단일 보름달 + 은은한 밤구름 (2.5D 패럴랙스, 중복 달 완전 제거)
 ------------------------------------------------------------------------
+for _, desc in ipairs(workspace:GetDescendants()) do
+	if desc:IsA("BasePart") and (desc.Name == "BackdropMoon" or desc.Name == "FullMoon" or desc.Name == "MoonHalo") then
+		desc:Destroy()
+	end
+end
+
 local moonPart = Instance.new("Part")
 moonPart.Name = "BackdropMoon"
 moonPart.Shape = Enum.PartType.Ball
-moonPart.Size = Vector3.new(210, 210, 210)
+moonPart.Size = Vector3.new(225, 225, 225)
 moonPart.Anchored = true
 moonPart.CanCollide = false
 moonPart.CanQuery = false
@@ -227,12 +244,21 @@ end
 applyTheme("OrientalNight", true)
 
 ------------------------------------------------------------------------
--- 배경 건물·실루엣 외곽선(Highlight/SelectionBox/SelectionSphere/Beam) 방어 제거
+-- 배경 건물·실루엣 외곽선(Highlight/SelectionBox/SelectionSphere/Beam/Adornment) 방어 제거
 ------------------------------------------------------------------------
-local function scrubBackgroundInstance(inst: Instance)
-	if inst:IsA("Highlight") or inst:IsA("SelectionBox") or inst:IsA("SelectionSphere") or inst:IsA("Beam") then
+local function scrubOutlineOnly(inst: Instance)
+	if inst:IsA("Highlight") or inst:IsA("SelectionBox") or inst:IsA("SelectionSphere") or inst:IsA("SurfaceSelection") or inst:IsA("LineHandleAdornment") or inst:IsA("BoxHandleAdornment") then
 		inst:Destroy()
-	elseif inst:IsA("BasePart") and not CollectionService:HasTag(inst, "SkyLantern") then
+	end
+end
+
+local function scrubBackgroundInstance(inst: Instance)
+	if inst:IsA("Beam") then
+		inst:Destroy()
+		return
+	end
+	scrubOutlineOnly(inst)
+	if inst.Parent and inst:IsA("BasePart") and not CollectionService:HasTag(inst, "SkyLantern") then
 		inst.CastShadow = false
 		inst.Reflectance = 0
 		if inst.Material == Enum.Material.Neon then
@@ -249,6 +275,10 @@ local function watchBackgroundFolder(bg: Instance)
 end
 
 local function watchActiveTrack(track: Instance)
+	for _, d in ipairs(track:GetDescendants()) do
+		scrubOutlineOnly(d)
+	end
+	track.DescendantAdded:Connect(scrubOutlineOnly)
 	local bg = track:FindFirstChild("Background")
 	if bg then
 		watchBackgroundFolder(bg)
@@ -334,8 +364,9 @@ local function spawnAfterimages(count: number, color: Color3)
 					clone.Size = p.Size
 					clone.CFrame = p.CFrame
 					clone.Color = color
-					clone.Material = Enum.Material.Neon
-					clone.Transparency = 0.5 + (i - 1) * 0.08
+					clone.Material = Enum.Material.SmoothPlastic
+					clone.Reflectance = 0
+					clone.Transparency = math.clamp(0.66 + (i - 1) * 0.05, 0.65, 0.85)
 					clone.Anchored = true
 					clone.CanCollide = false
 					clone.CanQuery = false
@@ -344,7 +375,7 @@ local function spawnAfterimages(count: number, color: Color3)
 					clone.Parent = ghost
 					TweenService:Create(clone, TweenInfo.new(0.28, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
 						Transparency = 1,
-						Size = p.Size * 0.85,
+						Size = p.Size * 0.9,
 					}):Play()
 				end
 			end
@@ -515,7 +546,104 @@ ClientBus.On("SweetSpotReady", function(anchorPos: Vector3)
 	})
 end)
 
+------------------------------------------------------------------------
+-- 화면 가장자리 반투명 스피드라인 (바람 선 — 중앙 75% 시야 확보, HUDController 무수정)
+------------------------------------------------------------------------
+type EdgeSpeedLine = {
+	Frame: Frame,
+	Edge: number, -- 1=좌, 2=우, 3=상, 4=하
+	BasePos: number,
+	BaseLen: number,
+	Thickness: number,
+	Speed: number,
+	Phase: number,
+	Drift: number,
+}
+local speedLineBoostPulse = 0
+local speedLinesGui = Instance.new("ScreenGui")
+speedLinesGui.Name = "WireSpeedLines"
+speedLinesGui.DisplayOrder = 1
+speedLinesGui.IgnoreGuiInset = true
+speedLinesGui.ResetOnSpawn = false
+speedLinesGui.Enabled = false
+speedLinesGui.Parent = LocalPlayer:WaitForChild("PlayerGui")
+
+local speedLinesLayer = Instance.new("Frame")
+speedLinesLayer.Name = "SpeedLinesLayer"
+speedLinesLayer.BackgroundTransparency = 1
+speedLinesLayer.Size = UDim2.fromScale(1, 1)
+speedLinesLayer.Parent = speedLinesGui
+
+local edgeSpeedLines: { EdgeSpeedLine } = {}
+do
+	local slCfg = Config.SpeedLines
+	local count = (slCfg and slCfg.LineCount) or 26
+	for i = 1, count do
+		local edge = ((i - 1) % 4) + 1
+		local frame = Instance.new("Frame")
+		frame.Name = "SpeedLine_" .. i
+		frame.BorderSizePixel = 0
+		frame.BackgroundColor3 = (i % 3 == 0) and Color3.fromRGB(220, 238, 255) or Color3.fromRGB(244, 248, 255)
+		frame.BackgroundTransparency = 1
+
+		local grad = Instance.new("UIGradient")
+		if edge == 1 then
+			-- 좌측 가장자리: 왼쪽 불투명 -> 중앙 투명
+			frame.AnchorPoint = Vector2.new(0, 0.5)
+			grad.Rotation = 0
+			grad.Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 0.12),
+				NumberSequenceKeypoint.new(0.65, 0.52),
+				NumberSequenceKeypoint.new(1, 1),
+			})
+		elseif edge == 2 then
+			-- 우측 가장자리: 오른쪽 불투명 -> 중앙 투명
+			frame.AnchorPoint = Vector2.new(1, 0.5)
+			grad.Rotation = 180
+			grad.Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 0.12),
+				NumberSequenceKeypoint.new(0.65, 0.52),
+				NumberSequenceKeypoint.new(1, 1),
+			})
+		elseif edge == 3 then
+			-- 상단 가장자리: 위쪽 불투명 -> 아래쪽 투명
+			frame.AnchorPoint = Vector2.new(0.5, 0)
+			grad.Rotation = 90
+			grad.Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 0.18),
+				NumberSequenceKeypoint.new(0.65, 0.58),
+				NumberSequenceKeypoint.new(1, 1),
+			})
+		else
+			-- 하단 가장자리: 아래쪽 불투명 -> 위쪽 투명
+			frame.AnchorPoint = Vector2.new(0.5, 1)
+			grad.Rotation = 270
+			grad.Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 0.18),
+				NumberSequenceKeypoint.new(0.65, 0.58),
+				NumberSequenceKeypoint.new(1, 1),
+			})
+		end
+		grad.Parent = frame
+		frame.Parent = speedLinesLayer
+
+		local baseLen = (edge <= 2) and (0.075 + math.random() * 0.055) or (0.055 + math.random() * 0.045)
+		local thickness = (i % 3 == 0) and 3 or 2
+		table.insert(edgeSpeedLines, {
+			Frame = frame,
+			Edge = edge,
+			BasePos = 0.04 + math.random() * 0.92,
+			BaseLen = baseLen,
+			Thickness = thickness,
+			Speed = 2.4 + math.random() * 2.8,
+			Phase = math.random() * math.pi * 2,
+			Drift = math.random(),
+		})
+	end
+end
+
 ClientBus.On("WireReleased", function(pos: Vector3, isPerfect: boolean?, chain: number?)
+	speedLineBoostPulse = isPerfect and 1.0 or 0.78
 	local col = isPerfect and Color3.fromRGB(255, 220, 96) or getWireColor()
 	spawnShockwave(pos, col, isPerfect and 9.5 or 5.5)
 	if isPerfect then
@@ -1151,6 +1279,46 @@ RunService.RenderStepped:Connect(function(dt: number)
 		end
 	end
 
+	-- 화면 가장자리 반투명 스피드라인(바람 선) 갱신
+	local slCfg = Config.SpeedLines
+	local slEnabled = not slCfg or slCfg.Enabled ~= false
+	local decayRate = (slCfg and slCfg.BoostPulseDecay) or 2.6
+	speedLineBoostPulse *= math.exp(-decayRate * dt)
+	local startRatio = (slCfg and slCfg.StartRatio) or 0.22
+	local maxOpacity = (slCfg and slCfg.MaxOpacity) or 0.42
+	local speedIntensity = math.clamp((runRatio - startRatio) / math.max(1 - startRatio, 0.01), 0, 1)
+	local intensity = (slEnabled and myState == States.Racing) and math.clamp(math.max(speedIntensity * 0.82, speedLineBoostPulse), 0, 1) or 0
+
+	if intensity > 0.01 then
+		speedLinesGui.Enabled = true
+		for _, line in ipairs(edgeSpeedLines) do
+			local flicker = 0.55 + 0.45 * math.sin(elapsed * (line.Speed * 4.2) + line.Phase)
+			local drift = (line.Drift + elapsed * line.Speed * 0.09) % 1
+			local pos = 0.04 + ((line.BasePos + drift * 0.14) % 0.92)
+			local alpha = math.clamp(intensity * maxOpacity * (0.45 + 0.55 * flicker), 0, maxOpacity)
+			line.Frame.BackgroundTransparency = 1 - alpha
+			if line.Edge == 1 then
+				local len = math.min(line.BaseLen * (0.72 + 0.36 * intensity) * (0.85 + 0.25 * flicker), 0.125)
+				line.Frame.Position = UDim2.fromScale(0, pos)
+				line.Frame.Size = UDim2.new(len, 0, 0, line.Thickness)
+			elseif line.Edge == 2 then
+				local len = math.min(line.BaseLen * (0.72 + 0.36 * intensity) * (0.85 + 0.25 * flicker), 0.125)
+				line.Frame.Position = UDim2.fromScale(1, pos)
+				line.Frame.Size = UDim2.new(len, 0, 0, line.Thickness)
+			elseif line.Edge == 3 then
+				local len = math.min(line.BaseLen * (0.72 + 0.36 * intensity) * (0.85 + 0.25 * flicker), 0.11)
+				line.Frame.Position = UDim2.fromScale(pos, 0)
+				line.Frame.Size = UDim2.new(0, line.Thickness, len, 0)
+			else
+				local len = math.min(line.BaseLen * (0.72 + 0.36 * intensity) * (0.85 + 0.25 * flicker), 0.11)
+				line.Frame.Position = UDim2.fromScale(pos, 1)
+				line.Frame.Size = UDim2.new(0, line.Thickness, len, 0)
+			end
+		end
+	else
+		speedLinesGui.Enabled = false
+	end
+
 	-- 처마 청사초롱 밤바람 살랑거림 + 닌자 통과 시 바람 반동
 	for _, inst in ipairs(CollectionService:GetTagged("SwayLantern")) do
 		if inst:IsA("Model") and inst.Parent then
@@ -1199,18 +1367,20 @@ local GLITCH_COLORS = {
 local afterimageTimers: { [Player]: number } = {}
 local afterimageCycle: { [Player]: number } = {}
 
-local function clonePoseGhost(character: Model, color: Color3, material: Enum.Material, startAlpha: number, fadeDur: number, offset: Vector3)
+local function clonePoseGhost(character: Model, color: Color3, startAlpha: number, fadeDur: number, offset: Vector3)
 	local ghost = Instance.new("Model")
 	ghost.Name = "PoseAfterimage"
 	ghost.Parent = fxFolder
+	local clampedAlpha = math.clamp(startAlpha, 0.65, 0.85)
 	for _, p in ipairs(character:GetChildren()) do
 		if p:IsA("BasePart") and p.Name ~= "HumanoidRootPart" and p.Transparency < 0.9 then
 			local clone = Instance.new("Part")
 			clone.Size = p.Size
 			clone.CFrame = p.CFrame + offset
 			clone.Color = color
-			clone.Material = material
-			clone.Transparency = startAlpha
+			clone.Material = Enum.Material.SmoothPlastic
+			clone.Reflectance = 0
+			clone.Transparency = clampedAlpha
 			clone.Anchored = true
 			clone.CanCollide = false
 			clone.CanQuery = false
@@ -1221,6 +1391,9 @@ local function clonePoseGhost(character: Model, color: Color3, material: Enum.Ma
 				Transparency = 1,
 			}):Play()
 		end
+	end
+	for _, d in ipairs(ghost:GetDescendants()) do
+		scrubOutlineOnly(d)
 	end
 	Debris:AddItem(ghost, fadeDur + 0.05)
 end
@@ -1240,15 +1413,14 @@ RunService.Heartbeat:Connect(function(dt: number)
 					afterimageCycle[plr] = idx
 					if auraId == "aura_sandevistan" then
 						local col = SANDEVISTAN_COLORS[((idx - 1) % #SANDEVISTAN_COLORS) + 1]
-						local mat = (idx % 2 == 0) and Enum.Material.Neon or Enum.Material.ForceField
-						clonePoseGhost(char, col, mat, 0.2, 0.42, Vector3.zero)
+						clonePoseGhost(char, col, 0.68, 0.36, Vector3.zero)
 					elseif auraId == "aura_cyber_glitch" then
 						local col = GLITCH_COLORS[((idx - 1) % #GLITCH_COLORS) + 1]
 						local ox = (math.random() * 2 - 1) * 0.28
 						local oy = (math.random() * 2 - 1) * 0.28
-						clonePoseGhost(char, col, Enum.Material.Neon, 0.28, 0.28, Vector3.new(ox, oy, 0))
+						clonePoseGhost(char, col, 0.72, 0.26, Vector3.new(ox, oy, 0))
 					elseif auraId == "aura_sumi_ink" then
-						clonePoseGhost(char, Color3.fromRGB(16, 16, 22), Enum.Material.SmoothPlastic, 0.45, 0.34, Vector3.new(-0.08, 0, 0))
+						clonePoseGhost(char, Color3.fromRGB(16, 16, 22), 0.74, 0.34, Vector3.new(-0.08, 0, 0))
 					end
 				else
 					afterimageTimers[plr] = acc
