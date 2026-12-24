@@ -382,6 +382,9 @@ local function doJump()
 	jumpedThisPress = true
 
 	UIKit.PlaySound(Config.Sounds.Jump, 0.45, 1.0 + math.random() * 0.08)
+	if animator then
+		animator.TriggerJump()
+	end
 	ClientBus.Fire("Jumped", rootPart.Position)
 end
 
@@ -829,6 +832,9 @@ RunService.Heartbeat:Connect(function(dt: number)
 				if lastAirVy < -45 then
 					ClientBus.Fire("CameraShake", 0.32)
 				end
+				if lastAirVy < -38 then
+					ClientBus.Fire("CloseCall", rootPart.Position)
+				end
 			end
 		end
 		if jumpBuffer > 0 then
@@ -1003,6 +1009,8 @@ RunService.Heartbeat:Connect(function(dt: number)
 			animator.SetState("Run", ratio)
 		elseif rootPart.AssemblyLinearVelocity.Y > 2 then
 			animator.SetState("Jump", ratio)
+		elseif rootPart.AssemblyLinearVelocity.Y < -28 then
+			animator.SetState("PanicFall", ratio)
 		else
 			animator.SetState("Fall", ratio)
 		end

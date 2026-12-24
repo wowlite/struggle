@@ -1006,21 +1006,28 @@ local function spawnWorldPopup(worldPos: Vector3, text: string, color: Color3, s
 	local normX = screenPt.X / math.max(vp.X, 1)
 	local normY = screenPt.Y / math.max(vp.Y, 1)
 
+	local jitterX = (math.random() - 0.5) * 0.024
 	local pop = UIKit.Text({
 		Text = text,
 		Font = UIKit.Fonts.Title,
 		TextColor3 = color,
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(normX, normY),
+		Position = UDim2.fromScale(normX + jitterX, normY),
+		Rotation = math.random(-6, 6),
 		Size = UDim2.fromOffset(220, size or 42),
 		MaxTextSize = size or 34,
 		StrokeThickness = 3,
 		ZIndex = 24,
 		Parent = popupsFolder,
 	})
-	UIKit.Pop(pop, 0.4, 1.05, 0.22)
+	UIKit.Pop(pop, 0.32, 1.18, 0.18)
+	task.delay(0.18, function()
+		if pop.Parent then
+			UIKit.Tween(UIKit.GetScale(pop), 0.14, { Scale = 1 }, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+		end
+	end)
 	local tw = UIKit.Tween(pop, 0.72, {
-		Position = UDim2.fromScale(normX, normY - 0.085),
+		Position = UDim2.fromScale(normX + jitterX * 1.4, normY - 0.095),
 		TextTransparency = 1,
 	}, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
 	local st = pop:FindFirstChildOfClass("UIStroke")
@@ -1031,6 +1038,11 @@ local function spawnWorldPopup(worldPos: Vector3, text: string, color: Color3, s
 		pop:Destroy()
 	end)
 end
+
+ClientBus.On("CloseCall", function(worldPos: Vector3)
+	spawnWorldPopup(worldPos + Vector3.new(0, 4.2, 0), "아슬아슬!!", P.Gold, 44)
+	UIKit.PlaySound(Config.Sounds.Coin, 0.42, 1.44)
+end)
 
 ClientBus.On("CoinCollected", function(combo: number, worldPos: Vector3, kind: string?)
 	currentCombo = combo

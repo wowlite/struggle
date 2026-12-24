@@ -159,15 +159,24 @@ function Context:Cheongsachorong(pos: Vector3, parent: Instance, scale: number?,
 	local redSilk = t.CheongsaRed or Color3.fromRGB(186, 62, 54)
 	local warmHanji = t.LanternColor or Color3.fromRGB(242, 168, 86)
 
+	local pivotPos = pos + V3(0, 2.75 * s, 0)
+	local lanternModel = Instance.new("Model")
+	lanternModel.Name = "SwayLantern"
+	lanternModel:SetAttribute("Phase", self.Rng:NextNumber() * math.pi * 2)
+	local pivotPart = part({ Name = "LanternPivot", Size = V3(0.2, 0.2, 0.2), CFrame = CF(pivotPos), Transparency = 1, CastShadow = false }, lanternModel)
+	lanternModel.PrimaryPart = pivotPart
+	lanternModel.Parent = parent
+	CollectionService:AddTag(lanternModel, "SwayLantern")
+
 	-- 끈 & 나무 등불 틀
-	part({ Name = "LanternCord", Size = V3(0.14 * s, 1.8 * s, 0.14 * s), CFrame = CF(pos + V3(0, 1.85 * s, 0)), Color = timber, Material = Enum.Material.Wood }, parent)
-	part({ Name = "LanternCapT", Shape = Enum.PartType.Cylinder, Size = V3(0.28 * s, 1.48 * s, 1.48 * s), CFrame = CF(pos + V3(0, 0.96 * s, 0)) * CFrame.Angles(0, 0, RAD(90)), Color = timber, Material = Enum.Material.Wood }, parent)
-	part({ Name = "LanternCapB", Shape = Enum.PartType.Cylinder, Size = V3(0.28 * s, 1.48 * s, 1.48 * s), CFrame = CF(pos + V3(0, -0.96 * s, 0)) * CFrame.Angles(0, 0, RAD(90)), Color = timber, Material = Enum.Material.Wood }, parent)
+	part({ Name = "LanternCord", Size = V3(0.14 * s, 1.8 * s, 0.14 * s), CFrame = CF(pos + V3(0, 1.85 * s, 0)), Color = timber, Material = Enum.Material.Wood, CastShadow = false }, lanternModel)
+	part({ Name = "LanternCapT", Shape = Enum.PartType.Cylinder, Size = V3(0.28 * s, 1.48 * s, 1.48 * s), CFrame = CF(pos + V3(0, 0.96 * s, 0)) * CFrame.Angles(0, 0, RAD(90)), Color = timber, Material = Enum.Material.Wood, CastShadow = false }, lanternModel)
+	part({ Name = "LanternCapB", Shape = Enum.PartType.Cylinder, Size = V3(0.28 * s, 1.48 * s, 1.48 * s), CFrame = CF(pos + V3(0, -0.96 * s, 0)) * CFrame.Angles(0, 0, RAD(90)), Color = timber, Material = Enum.Material.Wood, CastShadow = false }, lanternModel)
 	-- 은은한 주황 한지 등불 몸통 (눈부신 Neon 제거)
-	local midBand = part({ Name = "LanternCore", Shape = Enum.PartType.Cylinder, Size = V3(1.68 * s, 1.38 * s, 1.38 * s), CFrame = CF(pos) * CFrame.Angles(0, 0, RAD(90)), Color = warmHanji, Material = Enum.Material.SmoothPlastic, Transparency = 0.06 }, parent)
-	local trimBand = part({ Name = "LanternTrim", Shape = Enum.PartType.Cylinder, Size = V3(0.22 * s, 1.46 * s, 1.46 * s), CFrame = CF(pos) * CFrame.Angles(0, 0, RAD(90)), Color = redSilk, Material = Enum.Material.Fabric }, parent)
+	local midBand = part({ Name = "LanternCore", Shape = Enum.PartType.Cylinder, Size = V3(1.68 * s, 1.38 * s, 1.38 * s), CFrame = CF(pos) * CFrame.Angles(0, 0, RAD(90)), Color = warmHanji, Material = Enum.Material.SmoothPlastic, Transparency = 0.06, CastShadow = false }, lanternModel)
+	local trimBand = part({ Name = "LanternTrim", Shape = Enum.PartType.Cylinder, Size = V3(0.22 * s, 1.46 * s, 1.46 * s), CFrame = CF(pos) * CFrame.Angles(0, 0, RAD(90)), Color = redSilk, Material = Enum.Material.Fabric, CastShadow = false }, lanternModel)
 	-- 붉은 실 술
-	part({ Name = "LanternTassel", Size = V3(0.18 * s, 0.72 * s, 0.18 * s), CFrame = CF(pos + V3(0, -1.38 * s, 0)), Color = redSilk, Material = Enum.Material.Fabric }, parent)
+	part({ Name = "LanternTassel", Size = V3(0.18 * s, 0.72 * s, 0.18 * s), CFrame = CF(pos + V3(0, -1.38 * s, 0)), Color = redSilk, Material = Enum.Material.Fabric, CastShadow = false }, lanternModel)
 
 	if anchorPos then
 		tagAnchorGlow(midBand, warmHanji, anchorPos)

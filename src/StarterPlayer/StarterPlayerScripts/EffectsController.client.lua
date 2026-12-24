@@ -141,6 +141,43 @@ ambientEmitter.Acceleration = Vector3.new(-2.4, -1.6, 0)
 ambientEmitter.RotSpeed = NumberRange.new(-110, 110)
 ambientEmitter.Parent = ambientCarrier
 
+-- 밤바람에 흩날리는 낙엽/벚꽃잎
+CosmeticBuilder.Emitter("petal", Color3.fromRGB(238, 136, 150), ambientCarrier, {
+	Rate = 6,
+	Speed = NumberRange.new(2, 5),
+	Size = NumberSequence.new(0.28, 0.14),
+	LightEmission = 0.2,
+	Lifetime = NumberRange.new(3.5, 6),
+	Acceleration = Vector3.new(-8.5, -2.6, 0),
+})
+
+-- 질주 시 화면을 스치는 은은한 바람줄기 풀 (10개)
+type WindStreak = { Part: Part, Ox: number, Oy: number, Oz: number, Speed: number, Len: number }
+local windStreaks: { WindStreak } = {}
+for i = 1, 10 do
+	local ws = Instance.new("Part")
+	ws.Name = "WindStreak_" .. i
+	ws.Size = Vector3.new(9, 0.06, 0.06)
+	ws.Material = Enum.Material.SmoothPlastic
+	ws.Color = Color3.fromRGB(224, 234, 250)
+	ws.Transparency = 1
+	ws.Anchored = true
+	ws.CanCollide = false
+	ws.CanQuery = false
+	ws.CanTouch = false
+	ws.CastShadow = false
+	ws.Reflectance = 0
+	ws.Parent = fxFolder
+	table.insert(windStreaks, {
+		Part = ws,
+		Ox = (math.random() - 0.5) * 70,
+		Oy = -5 + math.random() * 22,
+		Oz = -10 + math.random() * 22,
+		Speed = 65 + math.random() * 45,
+		Len = 7 + math.random() * 6,
+	})
+end
+
 local currentThemeId = ""
 
 local function applyTheme(themeId: string, instant: boolean?)
@@ -372,12 +409,56 @@ ClientBus.On("WireMissed", function(originAtt: Attachment?, missPos: Vector3)
 	playWireMissAnimation(originAtt, missPos)
 end)
 
-ClientBus.On("Jumped", function(pos: Vector3)
-	burstAt(pos - Vector3.new(0, 2.2, 0), "sparkle", Color3.fromRGB(230, 236, 250), 10, {
-		Speed = NumberRange.new(4, 9),
-		Size = NumberSequence.new(0.42, 0),
-		Lifetime = NumberRange.new(0.24, 0.42),
+ClientBus.On("Footstep", function(footPos: Vector3, _speedRatio: number?)
+	burstAt(footPos, "smoke", Color3.fromRGB(205, 198, 186), 3, {
+		Color = ColorSequence.new(Color3.fromRGB(208, 202, 190), Color3.fromRGB(132, 128, 122)),
+		LightEmission = 0,
+		LightInfluence = 0.4,
+		Size = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0.18),
+			NumberSequenceKeypoint.new(1, 0.48),
+		}),
+		Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0.56),
+			NumberSequenceKeypoint.new(1, 1),
+		}),
+		Speed = NumberRange.new(1.5, 4),
+		Drag = 6,
+		Lifetime = NumberRange.new(0.16, 0.28),
+		Acceleration = Vector3.new(-4, 2, 0),
 	})
+	UIKit.PlaySound(Config.Sounds.Land, 0.09, 1.62 + math.random() * 0.24)
+end)
+
+ClientBus.On("Jumped", function(pos: Vector3)
+	local footPos = pos - Vector3.new(0, 2.4, 0)
+	burstAt(footPos, "smoke", Color3.fromRGB(205, 198, 186), 5, {
+		Color = ColorSequence.new(Color3.fromRGB(212, 206, 196), Color3.fromRGB(136, 132, 126)),
+		LightEmission = 0,
+		LightInfluence = 0.4,
+		Size = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0.24),
+			NumberSequenceKeypoint.new(1, 0.68),
+		}),
+		Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0.5),
+			NumberSequenceKeypoint.new(1, 1),
+		}),
+		Speed = NumberRange.new(2, 5.5),
+		Drag = 5,
+		Lifetime = NumberRange.new(0.2, 0.36),
+		Acceleration = Vector3.new(-3, 2, 0),
+	})
+	burstAt(pos - Vector3.new(0, 2.2, 0), "sparkle", Color3.fromRGB(230, 236, 250), 8, {
+		Speed = NumberRange.new(4, 9),
+		Size = NumberSequence.new(0.36, 0),
+		Lifetime = NumberRange.new(0.22, 0.38),
+	})
+end)
+
+ClientBus.On("FellOff", function()
+	UIKit.PlaySound(Config.Sounds.Fall, 0.36, 1.04)
+	ClientBus.Fire("CameraShake", 0.4)
 end)
 
 ClientBus.On("Landed", function(impact: number, pos: Vector3)
@@ -812,6 +893,8 @@ end)
 ------------------------------------------------------------------------
 local elapsed = 0
 local floatyHomes: { [BasePart]: Vector3 } = {}
+local lanternHomes: { [Instance]: CFrame } = {}
+local lanternWake: { [Instance]: number } = {}
 
 RunService.RenderStepped:Connect(function(dt: number)
 	dt = math.min(dt, 0.05)
@@ -1038,6 +1121,60 @@ RunService.RenderStepped:Connect(function(dt: number)
 			if inst.Position.Y > 145 then
 				inst.Position = Vector3.new(inst.Position.X, 18, inst.Position.Z)
 			end
+		end
+	end
+
+	-- 질주 바람줄기 애니메이션 (달리는 중에만 은은하게 표시)
+	local runSpeed = ClientBus.State.Speed or 0
+	local runRatio = math.clamp(ClientBus.State.SpeedRatio or 0, 0, 1.4)
+	if myState == States.Racing and localRoot and runSpeed > 18 then
+		local rp = localRoot.Position
+		local alpha = math.clamp(0.86 - runRatio * 0.14, 0.70, 0.86)
+		for _, ws in ipairs(windStreaks) do
+			ws.Ox -= ws.Speed * (0.75 + runRatio * 0.65) * dt
+			if ws.Ox < -40 then
+				ws.Ox = 42 + math.random() * 28
+				ws.Oy = -5 + math.random() * 22
+				ws.Oz = -10 + math.random() * 22
+			end
+			ws.Part.Size = Vector3.new(ws.Len * (0.85 + runRatio * 0.45), 0.06, 0.06)
+			ws.Part.Transparency = alpha
+			ws.Part.Position = Vector3.new(rp.X + ws.Ox, rp.Y + ws.Oy, ws.Oz)
+		end
+	else
+		for _, ws in ipairs(windStreaks) do
+			ws.Part.Transparency = 1
+		end
+	end
+
+	-- 처마 청사초롱 밤바람 살랑거림 + 닌자 통과 시 바람 반동
+	for _, inst in ipairs(CollectionService:GetTagged("SwayLantern")) do
+		if inst:IsA("Model") and inst.Parent then
+			local baseCF = lanternHomes[inst]
+			if not baseCF then
+				baseCF = inst:GetPivot()
+				lanternHomes[inst] = baseCF
+			end
+			local basePos = baseCF.Position
+			if math.abs(basePos.X - camX) < 160 then
+				local wake = lanternWake[inst] or 0
+				if localRoot and myState == States.Racing then
+					local dx = localRoot.Position.X - basePos.X
+					local dy = localRoot.Position.Y - basePos.Y
+					if math.abs(dx) < 8 and math.abs(dy) < 18 then
+						wake = math.max(wake, 0.28 + runRatio * 0.16)
+					end
+				end
+				wake *= math.exp(-3.4 * dt)
+				lanternWake[inst] = wake
+				local phase = (inst:GetAttribute("Phase") :: number?) or 0
+				local breeze = math.sin(elapsed * 2.1 + phase) * 0.06
+				local gust = math.sin(elapsed * 8.5 + phase) * wake
+				inst:PivotTo(baseCF * CFrame.Angles(0, 0, breeze + gust + wake * 0.45))
+			end
+		else
+			lanternHomes[inst] = nil
+			lanternWake[inst] = nil
 		end
 	end
 end)

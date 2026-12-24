@@ -11,18 +11,36 @@
 ]]
 
 local RunService = game:GetService("RunService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local ClientBus = require(ReplicatedStorage:WaitForChild("Modules"):WaitForChild("ClientBus"))
 
 local CharacterAnimator = {}
 
 type JointMap = { [string]: Motor6D }
 
+type ClothEntry = {
+	Weld: Weld,
+	BaseC0: CFrame,
+	PhaseOffset: number,
+	Amp: number,
+}
+
 export type AnimatorHandle = {
 	SetState: (state: string, speedRatio: number?, anchorPos: Vector3?) -> (),
+	TriggerJump: () -> (),
 	TriggerFlip: () -> (),
 	TriggerLand: () -> (),
 	TriggerStumble: () -> (),
 	SetEnabled: (enabled: boolean) -> (),
 	Destroy: () -> (),
+}
+
+local CLOTH_NAMES: { [string]: number } = {
+	Tail1 = 1.0,
+	Tail2 = 1.05,
+	ScarfTail = 1.2,
+	SoulRibbon = 1.15,
 }
 
 local function collectJoints(character: Model): (JointMap, boolean)
@@ -53,6 +71,7 @@ local CF = CFrame.new
 function CharacterAnimator.Attach(character: Model): AnimatorHandle
 	local joints, isR15 = collectJoints(character)
 	local poseCache: { [string]: CFrame } = {}
+	local clothEntries: { ClothEntry } = {}
 	local root = character:WaitForChild("HumanoidRootPart", 5) :: BasePart?
 	local enabled = false
 	local state = "Idle"
@@ -60,11 +79,103 @@ function CharacterAnimator.Attach(character: Model): AnimatorHandle
 	local anchorWorld: Vector3? = nil
 
 	local phase = 0
+	local jumpTime = 0
 	local flipTime = 0
 	local landTime = 0
 	local stumbleTime = 0
+	local prevStrideSign = 0
 
 	local conn: RBXScriptConnection? = nil
+	local childAddedConn: RBXScriptConnection? = nil
+
+	local function collectClothParts()
+		table.clear(clothEntries)
+		local skin = character:FindFirstChild("CosmeticSkin")
+		if not skin then
+			return
+		end
+		local idx = 0
+		for _, d in ipairs(skin:GetDescendants()) do
+			if d:IsA("BasePart") then
+				local amp = CLOTH_NAMES[d.Name]
+				if amp then
+					local existingWeld = d:FindFirstChildOfClass("Weld")
+					if existingWeld and existingWeld.Part0 and existingWeld.Part1 == d then
+						idx += 1
+						table.insert(clothEntries, {
+							Weld = existingWeld,
+							BaseC0 = existingWeld.C0,
+							PhaseOffset = idx * 1.15,
+							Amp = amp,
+						})
+					else
+						local wc = d:FindFirstChildOfClass("WeldConstraint")
+						if wc and wc.Part0 and wc.Part1 then
+							local anchorPart = (wc.Part1 == d) and wc.Part0 or wc.Part1
+							local relC0 = anchorPart.CFrame:ToObjectSpace(d.CFrame)
+							wc:Destroy()
+							local w = Instance.new("Weld")
+							w.Name = "ClothFlutterWeld"
+							w.Part0 = anchorPart
+							w.Part1 = d
+							w.C0 = relC0
+							w.C1 = CFrame.identity
+							w.Parent = d
+							idx += 1
+							table.insert(clothEntries, {
+								Weld = w,
+								BaseC0 = relC0,
+								PhaseOffset = idx * 1.15,
+								Amp = amp,
+							})
+						end
+					end
+				end
+			end
+		end
+	end
+
+	collectClothParts()
+	childAddedConn = character.ChildAdded:Connect(function(child)
+		if child.Name == "CosmeticSkin" then
+			task.defer(collectClothParts)
+		end
+	end)
+
+	local function updateClothFlutter()
+		if #clothEntries == 0 then
+			return
+		end
+		local spd = math.clamp(speedRatio, 0, 1.4)
+		for _, entry in ipairs(clothEntries) do
+			if entry.Weld.Parent then
+				local p = entry.PhaseOffset
+				local pitch = 0
+				local yaw = 0
+				local roll = 0
+				if state == "Run" then
+					local f = 16 + spd * 10
+					pitch = RAD(-14 - spd * 18) + math.sin(phase * f + p) * RAD(12 * entry.Amp)
+					yaw = math.cos(phase * (f * 0.72) + p) * RAD(16 * entry.Amp)
+					roll = math.sin(phase * (f * 0.5) + p) * RAD(8 * entry.Amp)
+				elseif state == "Swing" then
+					pitch = RAD(-24 - spd * 14) + math.sin(phase * 14 + p) * RAD(11 * entry.Amp)
+					yaw = math.cos(phase * 10 + p) * RAD(14 * entry.Amp)
+				elseif state == "Jump" then
+					pitch = RAD(-26) + math.sin(phase * 14 + p) * RAD(10 * entry.Amp)
+					yaw = math.sin(phase * 9 + p) * RAD(10 * entry.Amp)
+				elseif state == "Fall" or state == "PanicFall" then
+					local wild = (state == "PanicFall") and 1.7 or 1.0
+					pitch = RAD(34 * wild) + math.sin(phase * (24 * wild) + p) * RAD(18 * entry.Amp)
+					yaw = math.cos(phase * (18 * wild) + p) * RAD(16 * entry.Amp)
+				else
+					pitch = math.sin(phase * 3.8 + p) * RAD(7 * entry.Amp)
+					yaw = math.cos(phase * 2.6 + p) * RAD(8 * entry.Amp)
+				end
+				entry.Weld.C0 = entry.BaseC0 * ANG(pitch, yaw, roll)
+			end
+		end
+	end
 
 	local function pose(joint: Motor6D?, target: CFrame, alpha: number)
 		setLerp(poseCache, joint, target, alpha)
@@ -157,18 +268,34 @@ function CharacterAnimator.Attach(character: Model): AnimatorHandle
 			pose(lHip, ANG(RAD(-48 * gSweep + whipKick * 0.75), 0, RAD(-6)), blend)
 			pose(rKn, ANG(RAD(-52 - gSweep * 24), 0, 0), blend)
 			pose(lKn, ANG(RAD(-68 - gSweep * 24), 0, 0), blend)
+		elseif state == "PanicFall" then
+			-- 원작 고군분투 감성 깊은 추락 허우적 모션!
+			local flail = math.sin(phase * 28)
+			local flailCos = math.cos(phase * 24)
+			pose(rootJ, CF(0, 0, 0) * ANG(RAD(10) + flailCos * RAD(8), flail * RAD(6), 0), blend)
+			pose(waist, ANG(RAD(14), -flail * RAD(8), 0), blend)
+			pose(neck, ANG(RAD(-24), 0, 0), blend)
+			pose(rHip, ANG(RAD(34) + flail * RAD(42), 0, RAD(8)), 0.55)
+			pose(lHip, ANG(RAD(34) - flail * RAD(42), 0, RAD(-8)), 0.55)
+			pose(rKn, ANG(RAD(-58) - math.max(0, flail) * RAD(32), 0, 0), 0.55)
+			pose(lKn, ANG(RAD(-58) - math.max(0, -flail) * RAD(32), 0, 0), 0.55)
+			pose(rSh, ANG(RAD(138) + flail * RAD(26), 0, RAD(36)), 0.55)
+			pose(lSh, ANG(RAD(138) - flail * RAD(26), 0, RAD(-36)), 0.55)
+			pose(rEl, ANG(RAD(28), 0, 0), 0.55)
+			pose(lEl, ANG(RAD(28), 0, 0), 0.55)
 		elseif state == "Jump" or state == "Fall" then
 			local rising = state == "Jump"
-			pose(rootJ, ANG(RAD(rising and -20 or -8), 0, 0), blend)
-			pose(waist, ANG(RAD(rising and -12 or 8), 0, 0), blend)
+			local jumpKick = (rising and jumpTime > 0) and (jumpTime / 0.20) or 0
+			pose(rootJ, ANG(RAD(rising and (-20 + jumpKick * 12) or -8), 0, 0), blend)
+			pose(waist, ANG(RAD(rising and (-12 + jumpKick * 8) or 8), 0, 0), blend)
 			pose(neck, ANG(RAD(rising and 18 or -10), 0, 0), blend)
 			if rising then
-				pose(rHip, ANG(RAD(78), 0, 0), blend)
-				pose(lHip, ANG(RAD(-30), 0, 0), blend)
-				pose(rKn, ANG(RAD(-106), 0, 0), blend)
+				pose(rHip, ANG(RAD(78 + jumpKick * 18), 0, 0), blend)
+				pose(lHip, ANG(RAD(-30 - jumpKick * 16), 0, 0), blend)
+				pose(rKn, ANG(RAD(-106 - jumpKick * 16), 0, 0), blend)
 				pose(lKn, ANG(RAD(-46), 0, 0), blend)
-				pose(rSh, ANG(RAD(76), 0, RAD(18)), blend)
-				pose(lSh, ANG(RAD(-54), 0, RAD(-18)), blend)
+				pose(rSh, ANG(RAD(76 + jumpKick * 28), 0, RAD(18)), blend)
+				pose(lSh, ANG(RAD(-54 - jumpKick * 16), 0, RAD(-18)), blend)
 			else
 				pose(rHip, ANG(RAD(28), 0, RAD(8)), blend)
 				pose(lHip, ANG(RAD(-22), 0, RAD(-8)), blend)
@@ -184,20 +311,28 @@ function CharacterAnimator.Attach(character: Model): AnimatorHandle
 			local freq = 14.5 + speedRatio * 8.0
 			local s = math.sin(phase * freq)
 			local c = math.cos(phase * freq)
+			local strideSign = s >= 0 and 1 or -1
+			if prevStrideSign ~= 0 and strideSign ~= prevStrideSign and root then
+				ClientBus.Fire("Footstep", root.Position - Vector3.new(0, 2.5, 0), speedRatio)
+			end
+			prevStrideSign = strideSign
+
 			local bounce = math.abs(s) * 0.26 - 0.12
-			local landDip = landTime > 0 and (-0.48 * (landTime / 0.18)) or 0
+			local landCurve = landTime > 0 and math.sin((1 - (landTime / 0.22)) * math.pi) or 0
+			local landDip = -landCurve * 0.54
+			local landLean = -landCurve * RAD(12)
 			local lean = RAD(-24 - math.clamp(speedRatio, 0, 1.2) * 14)
 
-			pose(rootJ, CF(0, bounce + landDip, 0) * ANG(lean, s * 0.14, -s * 0.06), blend)
-			pose(waist, ANG(RAD(-12 - math.clamp(speedRatio, 0, 1.2) * 8), -s * 0.18, 0), blend)
+			pose(rootJ, CF(0, bounce + landDip, 0) * ANG(lean + landLean, s * 0.14, -s * 0.06), blend)
+			pose(waist, ANG(RAD(-12 - math.clamp(speedRatio, 0, 1.2) * 8) + landLean * 0.4, -s * 0.18, 0), blend)
 			pose(neck, ANG(-lean * 0.78, 0, 0), blend)
 
 			-- Exaggerated side-profile leg drive
 			local stride = 1.08 + math.clamp(speedRatio, 0, 1.2) * 0.32
 			pose(rHip, ANG(s * stride + 0.12, 0, 0), blend)
 			pose(lHip, ANG(-s * stride + 0.12, 0, 0), blend)
-			pose(rKn, ANG(-math.max(0, -c) * 1.48 - 0.22, 0, 0), blend)
-			pose(lKn, ANG(-math.max(0, c) * 1.48 - 0.22, 0, 0), blend)
+			pose(rKn, ANG(-math.max(0, -c) * 1.48 - 0.22 - landCurve * 0.25, 0, 0), blend)
+			pose(lKn, ANG(-math.max(0, c) * 1.48 - 0.22 - landCurve * 0.25, 0, 0), blend)
 
 			-- Arms transition smoothly into full Ninja Run sweep as speed builds!
 			local ninja = math.clamp((speedRatio - 0.22) / 0.5, 0, 1)
@@ -208,13 +343,17 @@ function CharacterAnimator.Attach(character: Model): AnimatorHandle
 			pose(rEl, ANG(RAD(88 * (1 - ninja) + 14 * ninja), 0, 0), blend)
 			pose(lEl, ANG(RAD(88 * (1 - ninja) + 14 * ninja), 0, 0), blend)
 		elseif state == "Finish" then
-			local cheer = math.abs(math.sin(phase * 7)) * 0.35
-			pose(rootJ, CF(0, cheer, 0), blend)
-			pose(waist, ANG(RAD(6), 0, 0), blend)
-			pose(rSh, ANG(RAD(155), 0, RAD(22)), blend)
-			pose(lSh, ANG(RAD(155), 0, RAD(-22)), blend)
+			local cheer = math.abs(math.sin(phase * 8.5)) * 0.44
+			local wave = math.sin(phase * 10) * RAD(18)
+			pose(rootJ, CF(0, cheer, 0) * ANG(math.sin(phase * 8.5) * RAD(5), 0, 0), blend)
+			pose(waist, ANG(RAD(8), math.sin(phase * 5) * RAD(8), 0), blend)
+			pose(neck, ANG(RAD(6) + math.sin(phase * 8.5) * RAD(6), 0, 0), blend)
+			pose(rSh, ANG(RAD(155) + wave, 0, RAD(24)), blend)
+			pose(lSh, ANG(RAD(155) - wave, 0, RAD(-24)), blend)
 			pose(rEl, ANG(RAD(18), 0, 0), blend)
 			pose(lEl, ANG(RAD(18), 0, 0), blend)
+			pose(rHip, ANG(cheer * 0.4, 0, 0), blend)
+			pose(lHip, ANG(cheer * 0.4, 0, 0), blend)
 		end
 	end
 
@@ -240,27 +379,42 @@ function CharacterAnimator.Attach(character: Model): AnimatorHandle
 			pose(lSh, ANG(0, 0, RAD(45)), blend)
 			pose(rHip, ANG(0, 0, RAD(40)), blend)
 			pose(lHip, ANG(0, 0, RAD(-20)), blend)
+		elseif state == "PanicFall" then
+			local flail = math.sin(phase * 28)
+			pose(rootJ, ANG(RAD(12) + flail * RAD(6), 0, 0), blend)
+			pose(rHip, ANG(0, 0, RAD(36) + flail * RAD(34)), 0.55)
+			pose(lHip, ANG(0, 0, -RAD(36) + flail * RAD(34)), 0.55)
+			pose(rSh, ANG(0, 0, RAD(140) + flail * RAD(24)), 0.55)
+			pose(lSh, ANG(0, 0, -RAD(140) + flail * RAD(24)), 0.55)
 		elseif state == "Run" then
 			local freq = 13 + speedRatio * 7.5
 			local s = math.sin(phase * freq)
-			local lean = RAD(-18 - speedRatio * 14)
-			pose(rootJ, CF(0, math.abs(s) * 0.22, 0) * ANG(lean, 0, 0), blend)
+			local strideSign = s >= 0 and 1 or -1
+			if prevStrideSign ~= 0 and strideSign ~= prevStrideSign and root then
+				ClientBus.Fire("Footstep", root.Position - Vector3.new(0, 2.5, 0), speedRatio)
+			end
+			prevStrideSign = strideSign
+			local landCurve = landTime > 0 and math.sin((1 - (landTime / 0.22)) * math.pi) or 0
+			local lean = RAD(-18 - speedRatio * 14) - landCurve * RAD(10)
+			pose(rootJ, CF(0, math.abs(s) * 0.22 - landCurve * 0.45, 0) * ANG(lean, 0, 0), blend)
 			pose(rHip, ANG(0, 0, s * 0.9), blend)
 			pose(lHip, ANG(0, 0, s * 0.9), blend)
 			pose(rSh, ANG(0, 0, -RAD(55)), blend)
 			pose(lSh, ANG(0, 0, RAD(55)), blend)
 		elseif state == "Jump" or state == "Fall" then
-			pose(rootJ, ANG(RAD(-14), 0, 0), blend)
-			pose(rHip, ANG(0, 0, RAD(42)), blend)
+			local jumpKick = (state == "Jump" and jumpTime > 0) and (jumpTime / 0.20) or 0
+			pose(rootJ, ANG(RAD(-14 + jumpKick * 10), 0, 0), blend)
+			pose(rHip, ANG(0, 0, RAD(42 + jumpKick * 18)), blend)
 			pose(lHip, ANG(0, 0, RAD(18)), blend)
-			pose(rSh, ANG(0, 0, RAD(85)), blend)
+			pose(rSh, ANG(0, 0, RAD(85 + jumpKick * 24)), blend)
 			pose(lSh, ANG(0, 0, RAD(-85)), blend)
 		elseif state == "Countdown" then
 			pose(rootJ, CF(0, -0.5, 0) * ANG(RAD(-28), 0, 0), blend)
 		elseif state == "Finish" then
-			pose(rootJ, CF(0, math.abs(math.sin(phase * 7)) * 0.35, 0), blend)
-			pose(rSh, ANG(0, 0, RAD(155)), blend)
-			pose(lSh, ANG(0, 0, RAD(-155)), blend)
+			local wave = math.sin(phase * 10) * RAD(18)
+			pose(rootJ, CF(0, math.abs(math.sin(phase * 8.5)) * 0.44, 0), blend)
+			pose(rSh, ANG(0, 0, RAD(155) + wave), blend)
+			pose(lSh, ANG(0, 0, RAD(-155) + wave), blend)
 		end
 	end
 
@@ -269,12 +423,18 @@ function CharacterAnimator.Attach(character: Model): AnimatorHandle
 			if conn then
 				conn:Disconnect()
 			end
+			if childAddedConn then
+				childAddedConn:Disconnect()
+			end
 			return
 		end
 		if not enabled then
 			return
 		end
 		phase += dt
+		if jumpTime > 0 then
+			jumpTime = math.max(0, jumpTime - dt)
+		end
 		if flipTime > 0 then
 			flipTime = math.max(0, flipTime - dt)
 		end
@@ -290,6 +450,7 @@ function CharacterAnimator.Attach(character: Model): AnimatorHandle
 		else
 			stepR6(dt, blend)
 		end
+		updateClothFlutter()
 	end)
 
 	local handle: AnimatorHandle = {
@@ -300,11 +461,14 @@ function CharacterAnimator.Attach(character: Model): AnimatorHandle
 			end
 			anchorWorld = anchorPos
 		end,
+		TriggerJump = function()
+			jumpTime = 0.20
+		end,
 		TriggerFlip = function()
 			flipTime = 0.42
 		end,
 		TriggerLand = function()
-			landTime = 0.18
+			landTime = 0.22
 		end,
 		TriggerStumble = function()
 			stumbleTime = 0.45
@@ -312,6 +476,7 @@ function CharacterAnimator.Attach(character: Model): AnimatorHandle
 		SetEnabled = function(v: boolean)
 			if not v and enabled then
 				table.clear(poseCache)
+				prevStrideSign = 0
 			end
 			enabled = v
 		end,
@@ -319,6 +484,10 @@ function CharacterAnimator.Attach(character: Model): AnimatorHandle
 			if conn then
 				conn:Disconnect()
 				conn = nil
+			end
+			if childAddedConn then
+				childAddedConn:Disconnect()
+				childAddedConn = nil
 			end
 		end,
 	}
