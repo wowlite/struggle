@@ -590,11 +590,7 @@ Chunks.WireGap = {
 		local top2 = ctx:NextTop(top, -4, 3)
 		-- 와이어 스윙 곡선을 따라 배치된 은전/금괴!
 		ctx:CoinArc(V3(gx + 5, top + 4, 0), V3(gx + gap - 4, top2 + 5, 0), -6, 6, "Bonus")
-		if rng:NextNumber() < 0.5 then
-			ctx:BoostRing(V3(ax + 16, ay - 11, 0))
-		else
-			ctx:Coin(V3(ax + 14, ay - 12, 0), "Boost")
-		end
+		ctx:Coin(V3(ax + 14, ay - 12, 0), "Boost")
 		-- 중후반(30%~): 안전 스윙 호 아래쪽 허공에 유혹(낚시) 보석 배치
 		if (progress or 0) >= (Config.Track.GuidePhaseEnd or 0.30) then
 			local baitY = math.min(top, top2) - rng:NextNumber(5.5, 8.5)

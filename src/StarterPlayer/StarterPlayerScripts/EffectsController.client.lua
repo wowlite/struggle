@@ -193,7 +193,7 @@ local function applyTheme(themeId: string, instant: boolean?)
 	ambientEmitter.LightEmission = 0.65
 end
 
-applyTheme("Lobby", true)
+applyTheme("OrientalNight", true)
 
 ------------------------------------------------------------------------
 -- Burst particle & shockwave helpers
@@ -519,7 +519,7 @@ local function collectCoin(entry: CoinEntry)
 			Acceleration = Vector3.new(0, -14, 0),
 		})
 	elseif kind == "Boost" then
-		-- 비취 / 루비 보석: 옥빛 + 금가루 스파크 + 짧은 가속!
+		-- 비취 / 루비 보석 결정: 옥빛 + 금가루 스파크 (급가속 없음, 고득점 보너스)
 		UIKit.PlaySound(Config.Sounds.Go, 0.58, 1.48)
 		UIKit.PlaySound(Config.Sounds.Release, 0.42, 1.22)
 		spawnShockwave(pos, Color3.fromRGB(82, 236, 178), 7.5)
@@ -534,9 +534,7 @@ local function collectCoin(entry: CoinEntry)
 			Lifetime = NumberRange.new(0.35, 0.6),
 			Acceleration = Vector3.new(0, -12, 0),
 		})
-		spawnAfterimages(3, Color3.fromRGB(82, 236, 178))
-		ClientBus.Fire("BoostCoin", pos)
-		ClientBus.Fire("CameraShake", 0.36)
+		ClientBus.Fire("CameraShake", 0.24)
 	else
 		-- 일반 엽전: 금가루가 흩어지는 파티클 + 경쾌한 엽전 효과음
 		local pitch = math.min(1.0 + (localCombo - 1) * 0.032, 1.82)
@@ -565,6 +563,13 @@ Remotes.MatchState.OnClientEvent:Connect(function(payload)
 	if payload.Phase == "Lobby" then
 		applyTheme("Lobby")
 		clearCoins()
+	elseif payload.Phase == "Ready" then
+		applyTheme(payload.ThemeId or "OrientalNight")
+		if payload.Coins then
+			spawnCoins(payload.Coins)
+		else
+			clearCoins()
+		end
 	else
 		applyTheme(payload.ThemeId or "OrientalNight")
 		if payload.Coins then
@@ -854,6 +859,7 @@ RunService.RenderStepped:Connect(function(dt: number)
 		local char = LocalPlayer.Character
 		local root = char and (char:FindFirstChild("HumanoidRootPart") :: BasePart?)
 		local racing = myState == States.Racing and root ~= nil
+		local animateNearby = (myState == States.Racing or myState == States.Ready) and root ~= nil
 		local hasMagnet = LocalPlayer:GetAttribute("Pass_CoinMagnet") == true
 		local pullRadius = hasMagnet and Config.Coin.MagnetRadius or 0
 		local pickupR = Config.Coin.PickupRadius
@@ -878,8 +884,10 @@ RunService.RenderStepped:Connect(function(dt: number)
 						end
 						continue
 					end
+				end
 
-					if math.abs(entry.HomePos.X - rootPos.X) < 160 then
+				if animateNearby and root then
+					if math.abs(entry.HomePos.X - root.Position.X) < 160 then
 						local bob = math.sin(elapsed * 3.0 + entry.Id * 0.45) * 0.45
 						entry.Model:PivotTo(CFrame.new(entry.HomePos + Vector3.new(0, bob, 0)) * spinCF)
 					end

@@ -41,13 +41,16 @@ ClientBus.State = {
 	SwingChain = 0, -- consecutive airborne wire swings without touching ground
 	Combo = 0,
 	RaceCoins = 0,
-	Phase = "Lobby",
+	Phase = "Ready",
 	Theme = "OrientalNight",
 	TrackStartX = 0,
-	TrackFinishX = 3000,
+	TrackFinishX = 7200,
 	SpectateTarget = nil :: Player?,
 	TargetAnchor = nil :: BasePart?,
 	ActiveAnchorPos = nil :: Vector3?,
+	ActivePanel = nil :: string?,
+	IsRolling = false,
+	PanelClosedAt = 0,
 }
 
 return ClientBus

@@ -330,6 +330,7 @@ function DataService.RecordRace(player: Player, distanceMeters: number, won: boo
 	local profile = DataService.Profiles[player]
 	if not profile then
 		return {
+			IsNewDistanceRecord = false,
 			IsNewTimeRecord = false,
 			IsNewScoreRecord = false,
 			BestTimeMs = 0,
@@ -339,11 +340,12 @@ function DataService.RecordRace(player: Player, distanceMeters: number, won: boo
 	end
 	local distInt = math.max(0, math.floor(distanceMeters))
 	local scoreInt = math.max(0, math.floor(finalScore or 0))
+	local isNewDist = distInt > (profile.BestDistance or 0)
 	local isNewTime = false
 	local isNewScore = false
 
 	profile.Races += 1
-	if distInt > (profile.BestDistance or 0) then
+	if isNewDist then
 		profile.BestDistance = distInt
 	end
 	if won then
@@ -379,7 +381,7 @@ function DataService.RecordRace(player: Player, distanceMeters: number, won: boo
 				end)
 			end)
 		end
-		if bestDistStore and distInt > 0 then
+		if isNewDist and bestDistStore and (profile.BestDistance or 0) > 0 then
 			task.spawn(function()
 				pcall(function()
 					bestDistStore:SetAsync(key, profile.BestDistance)
@@ -390,6 +392,7 @@ function DataService.RecordRace(player: Player, distanceMeters: number, won: boo
 
 	DataService.Push(player)
 	return {
+		IsNewDistanceRecord = isNewDist,
 		IsNewTimeRecord = isNewTime,
 		IsNewScoreRecord = isNewScore,
 		BestTimeMs = profile.BestTimeMs or 0,

@@ -105,16 +105,8 @@ local function grantProduct(player: Player, key: string): boolean
 	end
 
 	if key == "Revive" then
-		local fn = ServerScriptService:FindFirstChild("RevivePlayer") :: BindableFunction?
-		if not fn then
-			return false
-		end
-		local ok = fn:Invoke(player)
-		if not ok then
-			return false
-		end
-		DataService.AddRobuxSpent(player, info.Price or 0)
-		return true
+		-- 이어달리기 기능 제거됨 (즉시 결과창 + 무료 재도전 방식)
+		return false
 	elseif key == "ServerBoost" then
 		DataService.AddRobuxSpent(player, info.Price or 0)
 		announceServerBoost(player)
