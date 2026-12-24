@@ -547,11 +547,11 @@ ClientBus.On("Stumbled", function(pos: Vector3)
 end)
 
 ------------------------------------------------------------------------
--- 유효 와이어 지점 타겟 표시 (사거리가 닿으면 작고 선명한 타겟 표식 출력)
+-- 유효 와이어 지점 타겟 표시 (전방 사거리 내 처마 끝에만 뜨는 작고 깔끔한 원형 마커)
 ------------------------------------------------------------------------
 local reticleGui = Instance.new("BillboardGui")
 reticleGui.Name = "WireReticle"
-reticleGui.Size = UDim2.fromOffset(68, 68)
+reticleGui.Size = UDim2.fromOffset(36, 36)
 reticleGui.AlwaysOnTop = true
 reticleGui.Enabled = false
 reticleGui.Parent = LocalPlayer:WaitForChild("PlayerGui")
@@ -560,31 +560,19 @@ local reticleRing = Instance.new("Frame")
 reticleRing.BackgroundTransparency = 1
 reticleRing.AnchorPoint = Vector2.new(0.5, 0.5)
 reticleRing.Position = UDim2.fromScale(0.5, 0.5)
-reticleRing.Size = UDim2.fromScale(0.76, 0.76)
+reticleRing.Size = UDim2.fromScale(0.84, 0.84)
 reticleRing.Parent = reticleGui
 UIKit.Round(reticleRing)
-local reticleStroke = UIKit.Stroke(reticleRing, Color3.fromRGB(255, 218, 92), 3.5)
+local reticleStroke = UIKit.Stroke(reticleRing, Color3.fromRGB(246, 248, 255), 2.4)
 
-local reticleInner = Instance.new("Frame")
-reticleInner.BackgroundTransparency = 1
-reticleInner.AnchorPoint = Vector2.new(0.5, 0.5)
-reticleInner.Position = UDim2.fromScale(0.5, 0.5)
-reticleInner.Size = UDim2.fromScale(0.42, 0.42)
-reticleInner.Rotation = 45
-reticleInner.Parent = reticleGui
-UIKit.Corner(reticleInner, 3)
-local reticleInnerStroke = UIKit.Stroke(reticleInner, Color3.fromRGB(236, 76, 66), 2.5)
-
-local reticleLabel = UIKit.Text({
-	Text = "처마!",
-	Font = UIKit.Fonts.Title,
-	TextColor3 = Color3.fromRGB(255, 234, 136),
-	Size = UDim2.fromOffset(78, 20),
-	AnchorPoint = Vector2.new(0.5, 0),
-	Position = UDim2.new(0.5, 0, 1, -2),
-	StrokeThickness = 2,
-	Parent = reticleGui,
-})
+local reticleDot = Instance.new("Frame")
+reticleDot.BackgroundColor3 = Color3.fromRGB(255, 226, 128)
+reticleDot.BorderSizePixel = 0
+reticleDot.AnchorPoint = Vector2.new(0.5, 0.5)
+reticleDot.Position = UDim2.fromScale(0.5, 0.5)
+reticleDot.Size = UDim2.fromScale(0.24, 0.24)
+reticleDot.Parent = reticleGui
+UIKit.Round(reticleDot)
 
 ------------------------------------------------------------------------
 -- 전통 입체 3D 코인 (ReplicatedStorage.CoinTemplates에서 로드) + 금가루 파티클
@@ -895,11 +883,13 @@ local elapsed = 0
 local floatyHomes: { [BasePart]: Vector3 } = {}
 local lanternHomes: { [Instance]: CFrame } = {}
 local lanternWake: { [Instance]: number } = {}
+local parallaxHomes: { [Instance]: CFrame } = {}
 
 RunService.RenderStepped:Connect(function(dt: number)
 	dt = math.min(dt, 0.05)
 	elapsed += dt
 
+	local myState = LocalPlayer:GetAttribute("State") or States.Lobby
 	local camera = workspace.CurrentCamera
 	if camera then
 		local camPos = camera.CFrame.Position
@@ -911,11 +901,27 @@ RunService.RenderStepped:Connect(function(dt: number)
 			cl.Part.Position = Vector3.new(camPos.X + cl.OffsetX + drift, math.max(camPos.Y * 0.2 + cl.OffsetY, 62), cl.Z)
 		end
 		ambientCarrier.Position = camPos + Vector3.new(18, 14, -22)
+
+		-- 3겹 패럴랙스 배경 스크롤 (멀수록 더 천천히 따라옴)
+		for _, inst in ipairs(CollectionService:GetTagged("ParallaxLayer")) do
+			if inst:IsA("Model") and inst.Parent then
+				local baseCF = parallaxHomes[inst]
+				if not baseCF then
+					baseCF = inst:GetPivot()
+					parallaxHomes[inst] = baseCF
+				end
+				local factor = (inst:GetAttribute("ParallaxFactor") :: number?) or 0.5
+				local shiftX = (myState == States.Lobby) and 0 or (camPos.X * factor)
+				local shiftY = (myState == States.Lobby) and 0 or ((camPos.Y - 6) * factor * 0.14)
+				inst:PivotTo(baseCF + Vector3.new(shiftX, shiftY, 0))
+			else
+				parallaxHomes[inst] = nil
+			end
+		end
 	end
 
-	-- 유효 와이어 지점(누각 처마 / 지붕 처마 끝) 타겟 표시 및 사거리 조명 반응
+	-- 유효 와이어 지점(누각 처마 / 지붕 처마 끝) 타겟 표시 및 절제된 등불 반응
 	local targetAnchor = ClientBus.State.TargetAnchor
-	local myState = LocalPlayer:GetAttribute("State") or States.Lobby
 	local localChar = LocalPlayer.Character
 	local localRoot = localChar and (localChar:FindFirstChild("HumanoidRootPart") :: BasePart?)
 
@@ -929,15 +935,15 @@ RunService.RenderStepped:Connect(function(dt: number)
 				local aPos = inst:GetAttribute("AnchorPos")
 				if typeof(aPos) == "Vector3" then
 					local d = (pPos - aPos).Magnitude
-					local baseB = (inst:GetAttribute("BaseBrightness") :: number?) or 1.6
+					local baseB = (inst:GetAttribute("BaseBrightness") :: number?) or 0.36
 					if d <= maxR then
 						local prox = 1 - (d / maxR)
 						local locked = targetPos ~= nil and (aPos - targetPos).Magnitude < 1.5
-						inst.Brightness = baseB + prox * 2.0 + (locked and (1.2 + math.sin(elapsed * 14) * 0.45) or 0)
-						inst.Range = 20 + prox * 12 + (locked and 6 or 0)
+						inst.Brightness = baseB + prox * 0.25 + (locked and 0.2 or 0)
+						inst.Range = 9 + prox * 3
 					else
 						inst.Brightness = baseB
-						inst.Range = 20
+						inst.Range = 8
 					end
 				end
 			end
@@ -952,8 +958,8 @@ RunService.RenderStepped:Connect(function(dt: number)
 					if d <= maxR then
 						local prox = 1 - (d / maxR)
 						local locked = targetPos ~= nil and (aPos - targetPos).Magnitude < 1.5
-						local hot = locked and (0.42 + math.sin(elapsed * 16) * 0.16) or (prox * 0.28)
-						inst.Color = baseCol:Lerp(Color3.fromRGB(255, 248, 224), math.clamp(hot, 0, 0.65))
+						local hot = locked and (0.28 + math.sin(elapsed * 14) * 0.08) or (prox * 0.14)
+						inst.Color = baseCol:Lerp(Color3.fromRGB(240, 232, 212), math.clamp(hot, 0, 0.38))
 					else
 						inst.Color = baseCol
 					end
@@ -972,27 +978,25 @@ RunService.RenderStepped:Connect(function(dt: number)
 		reticleGui.Enabled = true
 		local inSweet = ClientBus.State.InSweetSpot
 		local charge = ClientBus.State.SwingCharge or 0
-		local pulse = 1 + math.sin(elapsed * (inSweet and 22 or 11)) * (inSweet and 0.12 or 0.07)
-		reticleRing.Size = UDim2.fromScale((0.76 + charge * 0.16) * pulse, (0.76 + charge * 0.16) * pulse)
-		reticleInner.Rotation = (elapsed * (inSweet and 280 or 120)) % 360
+		local pulse = 1 + math.sin(elapsed * (inSweet and 18 or 9)) * (inSweet and 0.10 or 0.06)
+		reticleRing.Size = UDim2.fromScale((0.78 + charge * 0.10) * pulse, (0.78 + charge * 0.10) * pulse)
 		if ClientBus.State.Swinging then
 			if inSweet then
-				reticleStroke.Color = Color3.fromRGB(255, 224, 72)
-				reticleInnerStroke.Color = Color3.fromRGB(255, 255, 255)
-				reticleLabel.Text = "지금 떼기!"
-				reticleLabel.TextColor3 = Color3.fromRGB(255, 236, 98)
+				reticleStroke.Color = Color3.fromRGB(255, 232, 132)
+				reticleStroke.Transparency = 0.05
+				reticleDot.BackgroundColor3 = Color3.fromRGB(255, 248, 214)
+				reticleDot.BackgroundTransparency = 0.05
 			else
-				reticleStroke.Color = Color3.fromRGB(108, 224, 186)
-				reticleInnerStroke.Color = Color3.fromRGB(255, 248, 224)
-				reticleLabel.Text = "스윙 중"
-				reticleLabel.TextColor3 = Color3.fromRGB(168, 244, 218)
+				reticleStroke.Color = Color3.fromRGB(224, 234, 248)
+				reticleStroke.Transparency = 0.42
+				reticleDot.BackgroundColor3 = Color3.fromRGB(238, 244, 255)
+				reticleDot.BackgroundTransparency = 0.35
 			end
 		else
-			local isEdge = CollectionService:HasTag(adornee, "RoofEdge")
-			reticleStroke.Color = Color3.fromRGB(255, 214, 88)
-			reticleInnerStroke.Color = Color3.fromRGB(230, 72, 62)
-			reticleLabel.Text = isEdge and "지붕 처마!" or "누각 처마!"
-			reticleLabel.TextColor3 = Color3.fromRGB(255, 234, 140)
+			reticleStroke.Color = Color3.fromRGB(246, 248, 255)
+			reticleStroke.Transparency = 0.12
+			reticleDot.BackgroundColor3 = Color3.fromRGB(255, 226, 128)
+			reticleDot.BackgroundTransparency = 0.08
 		end
 	else
 		reticleGui.Enabled = false

@@ -55,55 +55,55 @@ local function buildYeopjeonTemplate(): Model
 	}, m)
 	m.PrimaryPart = core
 
-	local brass = Color3.fromRGB(228, 176, 52)
-	local brassRim = Color3.fromRGB(255, 220, 96)
-	local brassDark = Color3.fromRGB(164, 112, 22)
+	local brass = Color3.fromRGB(255, 204, 52)
+	local brassRim = Color3.fromRGB(255, 236, 128)
+	local brassDark = Color3.fromRGB(152, 96, 14)
 
-	-- 가운데 실제 네모 구멍을 둘러싼 두툼한 상·하·좌·우 몸체
-	makePart({ Name = "BodyTop", Size = V3(2.08, 0.72, 0.42), CFrame = CF(0, 0.80, 0), Color = brass, Material = Enum.Material.Metal, Reflectance = 0.28 }, m)
-	makePart({ Name = "BodyBot", Size = V3(2.08, 0.72, 0.42), CFrame = CF(0, -0.80, 0), Color = brass, Material = Enum.Material.Metal, Reflectance = 0.28 }, m)
-	makePart({ Name = "BodyLeft", Size = V3(0.72, 0.96, 0.42), CFrame = CF(-0.80, 0, 0), Color = brass, Material = Enum.Material.Metal, Reflectance = 0.28 }, m)
-	makePart({ Name = "BodyRight", Size = V3(0.72, 0.96, 0.42), CFrame = CF(0.80, 0, 0), Color = brass, Material = Enum.Material.Metal, Reflectance = 0.28 }, m)
+	-- 가운데 실제 네모 구멍을 둘러싼 두툼한 상·하·좌·우 몸체 (약 1.12배 확대 + 선명한 금빛)
+	makePart({ Name = "BodyTop", Size = V3(2.32, 0.80, 0.48), CFrame = CF(0, 0.90, 0), Color = brass, Material = Enum.Material.Metal, Reflectance = 0.46 }, m)
+	makePart({ Name = "BodyBot", Size = V3(2.32, 0.80, 0.48), CFrame = CF(0, -0.90, 0), Color = brass, Material = Enum.Material.Metal, Reflectance = 0.46 }, m)
+	makePart({ Name = "BodyLeft", Size = V3(0.80, 1.08, 0.48), CFrame = CF(-0.90, 0, 0), Color = brass, Material = Enum.Material.Metal, Reflectance = 0.46 }, m)
+	makePart({ Name = "BodyRight", Size = V3(0.80, 1.08, 0.48), CFrame = CF(0.90, 0, 0), Color = brass, Material = Enum.Material.Metal, Reflectance = 0.46 }, m)
 
 	-- 팔각·원형 양각 바깥 테두리 (12각 두툼한 테두리 링)
 	local rimSegs = 12
-	local r = 1.32
+	local r = 1.48
 	for i = 1, rimSegs do
 		local a = (i / rimSegs) * math.pi * 2
 		makePart({
 			Name = "OuterRim",
-			Size = V3(0.82, 0.30, 0.56),
+			Size = V3(0.92, 0.34, 0.62),
 			CFrame = CF(math.cos(a) * r, math.sin(a) * r, 0) * CFrame.Angles(0, 0, a + math.pi / 2),
 			Color = brassRim,
 			Material = Enum.Material.Metal,
-			Reflectance = 0.36,
+			Reflectance = 0.52,
 		}, m)
 	end
 
 	-- 중앙 네모 구멍 양각 내곽
-	makePart({ Name = "HoleRimT", Size = V3(1.12, 0.16, 0.52), CFrame = CF(0, 0.49, 0), Color = brassDark, Material = Enum.Material.Metal }, m)
-	makePart({ Name = "HoleRimB", Size = V3(1.12, 0.16, 0.52), CFrame = CF(0, -0.49, 0), Color = brassDark, Material = Enum.Material.Metal }, m)
-	makePart({ Name = "HoleRimL", Size = V3(0.16, 1.12, 0.52), CFrame = CF(-0.49, 0, 0), Color = brassDark, Material = Enum.Material.Metal }, m)
-	makePart({ Name = "HoleRimR", Size = V3(0.16, 1.12, 0.52), CFrame = CF(0.49, 0, 0), Color = brassDark, Material = Enum.Material.Metal }, m)
+	makePart({ Name = "HoleRimT", Size = V3(1.24, 0.18, 0.58), CFrame = CF(0, 0.55, 0), Color = brassDark, Material = Enum.Material.Metal }, m)
+	makePart({ Name = "HoleRimB", Size = V3(1.24, 0.18, 0.58), CFrame = CF(0, -0.55, 0), Color = brassDark, Material = Enum.Material.Metal }, m)
+	makePart({ Name = "HoleRimL", Size = V3(0.18, 1.24, 0.58), CFrame = CF(-0.55, 0, 0), Color = brassDark, Material = Enum.Material.Metal }, m)
+	makePart({ Name = "HoleRimR", Size = V3(0.18, 1.24, 0.58), CFrame = CF(0.55, 0, 0), Color = brassDark, Material = Enum.Material.Metal }, m)
 
 	-- 앞/뒷면 전통 사각 장식 양각 돌기 (乾通寶財 문양 느낌)
-	for _, ox in ipairs({ -0.82, 0.82 }) do
-		makePart({ Name = "EmbossX", Size = V3(0.24, 0.48, 0.50), CFrame = CF(ox, 0, 0), Color = brassRim, Material = Enum.Material.Metal }, m)
+	for _, ox in ipairs({ -0.92, 0.92 }) do
+		makePart({ Name = "EmbossX", Size = V3(0.28, 0.54, 0.56), CFrame = CF(ox, 0, 0), Color = brassRim, Material = Enum.Material.Metal, Reflectance = 0.48 }, m)
 	end
-	for _, oy in ipairs({ -0.82, 0.82 }) do
-		makePart({ Name = "EmbossY", Size = V3(0.48, 0.24, 0.50), CFrame = CF(0, oy, 0), Color = brassRim, Material = Enum.Material.Metal }, m)
+	for _, oy in ipairs({ -0.92, 0.92 }) do
+		makePart({ Name = "EmbossY", Size = V3(0.54, 0.28, 0.56), CFrame = CF(0, oy, 0), Color = brassRim, Material = Enum.Material.Metal, Reflectance = 0.48 }, m)
 	end
 
 	local pl = Instance.new("PointLight")
-	pl.Color = Color3.fromRGB(255, 206, 92)
-	pl.Range = 5
-	pl.Brightness = 0.42
+	pl.Color = Color3.fromRGB(255, 218, 86)
+	pl.Range = 7.5
+	pl.Brightness = 0.95
 	pl.Shadows = false
 	pl.Parent = core
 
-	CosmeticBuilder.Emitter("sparkle", Color3.fromRGB(255, 224, 120), core, {
-		Rate = 3,
-		Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.16), NumberSequenceKeypoint.new(1, 0) }),
+	CosmeticBuilder.Emitter("sparkle", Color3.fromRGB(255, 232, 128), core, {
+		Rate = 4,
+		Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(1, 0) }),
 		Speed = NumberRange.new(0.3, 1.2),
 		Lifetime = NumberRange.new(0.3, 0.6),
 	})
@@ -126,33 +126,33 @@ local function buildSilverDragonCoinTemplate(): Model
 	}, m)
 	m.PrimaryPart = core
 
-	local silver = Color3.fromRGB(216, 224, 234)
-	local silverEdge = Color3.fromRGB(168, 178, 194)
-	local goldDragon = Color3.fromRGB(246, 198, 66)
-	local goldBright = Color3.fromRGB(255, 228, 118)
+	local silver = Color3.fromRGB(236, 244, 255)
+	local silverEdge = Color3.fromRGB(186, 198, 218)
+	local goldDragon = Color3.fromRGB(255, 214, 68)
+	local goldBright = Color3.fromRGB(255, 238, 134)
 	local jadeSpark = Color3.fromRGB(140, 224, 188)
 
 	-- 두툼한 은빛 주화 원반 + 각진 은빛 테두리
 	makePart({
 		Name = "SilverDisc",
 		Shape = Enum.PartType.Cylinder,
-		Size = V3(0.56, 2.75, 2.75),
+		Size = V3(0.62, 3.05, 3.05),
 		CFrame = CF(0, 0, 0) * CFrame.Angles(0, RAD(90), 0),
 		Color = silver,
 		Material = Enum.Material.Metal,
-		Reflectance = 0.42,
+		Reflectance = 0.52,
 	}, m)
 	local rimSegs = 12
-	local rr = 1.46
+	local rr = 1.62
 	for i = 1, rimSegs do
 		local a = (i / rimSegs) * math.pi * 2
 		makePart({
 			Name = "SilverRim",
-			Size = V3(0.84, 0.24, 0.66),
+			Size = V3(0.92, 0.26, 0.72),
 			CFrame = CF(math.cos(a) * rr, math.sin(a) * rr, 0) * CFrame.Angles(0, 0, a + math.pi / 2),
 			Color = silverEdge,
 			Material = Enum.Material.Metal,
-			Reflectance = 0.45,
+			Reflectance = 0.52,
 		}, m)
 	end
 
@@ -160,35 +160,35 @@ local function buildSilverDragonCoinTemplate(): Model
 	makePart({
 		Name = "DragonCenter",
 		Shape = Enum.PartType.Cylinder,
-		Size = V3(0.68, 1.02, 1.02),
+		Size = V3(0.74, 1.12, 1.12),
 		CFrame = CF(0, 0, 0) * CFrame.Angles(0, RAD(90), 0),
 		Color = goldDragon,
 		Material = Enum.Material.Metal,
-		Reflectance = 0.42,
+		Reflectance = 0.5,
 	}, m)
 	for i = 0, 7 do
 		local a = (i / 8) * math.pi * 2 + 0.25
-		local rad = (i % 2 == 0) and 0.86 or 0.96
+		local rad = (i % 2 == 0) and 0.94 or 1.05
 		makePart({
 			Name = "DragonCoil",
-			Size = V3(0.32, 0.36, 0.72),
+			Size = V3(0.36, 0.4, 0.78),
 			CFrame = CF(math.cos(a) * rad, math.sin(a) * rad, 0) * CFrame.Angles(0, 0, a + math.pi / 2),
 			Color = (i == 0 or i == 4) and goldBright or goldDragon,
 			Material = Enum.Material.Metal,
-			Reflectance = 0.4,
+			Reflectance = 0.48,
 		}, m)
 	end
 
 	local pl = Instance.new("PointLight")
 	pl.Color = jadeSpark
-	pl.Range = 6
-	pl.Brightness = 0.5
+	pl.Range = 7.5
+	pl.Brightness = 0.9
 	pl.Shadows = false
 	pl.Parent = core
 
 	CosmeticBuilder.Emitter("sparkle", jadeSpark, core, {
 		Rate = 4,
-		Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.18), NumberSequenceKeypoint.new(1, 0) }),
+		Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(1, 0) }),
 		Speed = NumberRange.new(0.4, 1.5),
 		Lifetime = NumberRange.new(0.3, 0.65),
 	})
@@ -250,8 +250,8 @@ local function buildGemClusterTemplate(): Model
 
 	local pl = Instance.new("PointLight")
 	pl.Color = Color3.fromRGB(244, 212, 146)
-	pl.Range = 7
-	pl.Brightness = 0.55
+	pl.Range = 8
+	pl.Brightness = 0.95
 	pl.Shadows = false
 	pl.Parent = core
 
@@ -336,8 +336,8 @@ function CoinBuilder.Clone(kind: string, pos: Vector3, parent: Instance): (Model
 	if not model:FindFirstChildWhichIsA("PointLight", true) then
 		local pl = Instance.new("PointLight")
 		pl.Color = kind == "Boost" and Color3.fromRGB(118, 224, 184) or (kind == "Bonus" and Color3.fromRGB(140, 224, 188) or Color3.fromRGB(255, 206, 92))
-		pl.Range = 7
-		pl.Brightness = 0.55
+		pl.Range = 7.5
+		pl.Brightness = 0.9
 		pl.Shadows = false
 		pl.Parent = core
 	end

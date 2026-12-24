@@ -879,7 +879,17 @@ end
 function CosmeticBuilder.CreateWire(def: any, att0: Attachment, att1: Attachment, parent: Instance)
 	local style = def.Style
 	local folder = new("Folder", { Name = "Wire_" .. def.Id }, parent)
-	local seq = colorSeq(def.Colors)
+	local silverWhite = Color3.fromRGB(234, 240, 250)
+	local baseWidth = math.clamp((style.Width or 0.36) * 0.24, 0.07, 0.14)
+	local wireColors: { Color3 } = {}
+	if def.Id == "wire_classic_rope" then
+		wireColors = { Color3.fromRGB(224, 232, 244), Color3.fromRGB(248, 250, 255) }
+	else
+		for i, c in ipairs(def.Colors) do
+			wireColors[i] = c:Lerp(silverWhite, 0.55)
+		end
+	end
+	local seq = colorSeq(wireColors)
 	local beams = {}
 
 	local main = new("Beam", {
@@ -887,13 +897,15 @@ function CosmeticBuilder.CreateWire(def: any, att0: Attachment, att1: Attachment
 		Attachment0 = att0,
 		Attachment1 = att1,
 		Color = seq,
-		Width0 = style.Width,
-		Width1 = style.Width,
-		LightEmission = style.Emission,
-		LightInfluence = 1 - style.Emission,
+		Width0 = baseWidth,
+		Width1 = baseWidth,
+		LightEmission = 0.45,
+		LightInfluence = 0.55,
 		FaceCamera = true,
-		Segments = 16,
-		Transparency = NumberSequence.new(0),
+		Segments = 4,
+		CurveSize0 = 0,
+		CurveSize1 = 0,
+		Transparency = NumberSequence.new(0.06),
 	}, folder)
 	table.insert(beams, main)
 
@@ -902,13 +914,15 @@ function CosmeticBuilder.CreateWire(def: any, att0: Attachment, att1: Attachment
 		Attachment0 = att0,
 		Attachment1 = att1,
 		Color = seq,
-		Width0 = style.Width * 4,
-		Width1 = style.Width * 4,
-		LightEmission = 1,
-		LightInfluence = 0,
+		Width0 = baseWidth * 1.9,
+		Width1 = baseWidth * 1.9,
+		LightEmission = 0.65,
+		LightInfluence = 0.35,
 		FaceCamera = true,
-		Segments = 16,
-		Transparency = NumberSequence.new(style.Glow and 0.78 or 0.94),
+		Segments = 4,
+		CurveSize0 = 0,
+		CurveSize1 = 0,
+		Transparency = NumberSequence.new(0.86),
 		ZOffset = -1,
 	}, folder)
 
@@ -918,13 +932,15 @@ function CosmeticBuilder.CreateWire(def: any, att0: Attachment, att1: Attachment
 			Attachment0 = att0,
 			Attachment1 = att1,
 			Color = ColorSequence.new(Color3.new(1, 1, 1)),
-			Width0 = style.Width * 0.35,
-			Width1 = style.Width * 0.35,
-			LightEmission = 1,
-			LightInfluence = 0,
+			Width0 = baseWidth * 0.42,
+			Width1 = baseWidth * 0.42,
+			LightEmission = 0.85,
+			LightInfluence = 0.15,
 			FaceCamera = true,
-			Segments = 16,
-			Transparency = NumberSequence.new(0.1),
+			Segments = 4,
+			CurveSize0 = 0,
+			CurveSize1 = 0,
+			Transparency = NumberSequence.new(0.25),
 			ZOffset = 1,
 		}, folder)
 	end
@@ -937,13 +953,13 @@ function CosmeticBuilder.CreateWire(def: any, att0: Attachment, att1: Attachment
 				Attachment0 = att0,
 				Attachment1 = att1,
 				Color = seq,
-				Width0 = style.Width * 0.5,
-				Width1 = style.Width * 0.3,
-				LightEmission = 1,
-				LightInfluence = 0,
+				Width0 = baseWidth * 0.6,
+				Width1 = baseWidth * 0.35,
+				LightEmission = 0.8,
+				LightInfluence = 0.2,
 				FaceCamera = true,
 				Segments = 10,
-				Transparency = NumberSequence.new(0.2),
+				Transparency = NumberSequence.new(0.35),
 			}, folder)
 		end
 	end
@@ -971,11 +987,11 @@ function CosmeticBuilder.CreateWire(def: any, att0: Attachment, att1: Attachment
 
 	-- hook flash at the anchor
 	local flashAtt = new("Attachment", { Name = "HookFlash" }, workspace.Terrain)
-	local flash = CosmeticBuilder.Emitter("sparkle", def.Colors[1], flashAtt, {
+	local flash = CosmeticBuilder.Emitter("sparkle", silverWhite, flashAtt, {
 		Rate = 0,
-		Size = numSeq({ { 0, 1.4 }, { 1, 0 } }),
-		Lifetime = NumberRange.new(0.25, 0.4),
-		Speed = NumberRange.new(6, 12),
+		Size = numSeq({ { 0, 1.0 }, { 1, 0 } }),
+		Lifetime = NumberRange.new(0.2, 0.32),
+		Speed = NumberRange.new(5, 10),
 	})
 
 	local handle = {}
@@ -998,32 +1014,28 @@ function CosmeticBuilder.CreateWire(def: any, att0: Attachment, att1: Attachment
 			hookModel:PivotTo(aimCF)
 			for _, hp in ipairs(hookAccent) do
 				local baseCol = hookBaseColors[hp]
-				hp.Color = tensionSweet and Color3.fromRGB(255, 244, 150) or (baseCol or def.Colors[1])
+				hp.Color = tensionSweet and Color3.fromRGB(255, 248, 200) or (baseCol or silverWhite)
 			end
 		end
-		local widthMult = 1 + tensionCharge * 0.65 + (tensionSweet and (0.28 + math.sin(t * 28) * 0.18) or 0)
-		if style.Pulse then
-			widthMult *= 1 + math.sin(t * 14) * 0.22
-		end
-		main.Width0 = style.Width * widthMult
-		main.Width1 = style.Width * widthMult
-		main.LightEmission = math.clamp((style.Emission or 0) + tensionCharge * 0.6 + (tensionSweet and 0.4 or 0), 0, 1)
+		local widthMult = 1 + tensionCharge * 0.18 + (tensionSweet and 0.12 or 0)
+		main.Width0 = baseWidth * widthMult
+		main.Width1 = baseWidth * widthMult
+		main.LightEmission = math.clamp(0.42 + tensionCharge * 0.22 + (tensionSweet and 0.18 or 0), 0, 0.85)
 
 		if glow then
-			local baseAlpha = tensionSweet and 0.42 or (0.76 - tensionCharge * 0.22)
-			glow.Width0 = style.Width * (4 + tensionCharge * 2.5)
-			glow.Width1 = style.Width * (4 + tensionCharge * 2.5)
-			glow.Transparency = NumberSequence.new(math.clamp(baseAlpha + math.sin(t * 22) * 0.08, 0.2, 0.88))
+			glow.Width0 = baseWidth * (1.8 + tensionCharge * 0.6)
+			glow.Width1 = baseWidth * (1.8 + tensionCharge * 0.6)
+			glow.Transparency = NumberSequence.new(tensionSweet and 0.72 or 0.86)
 		end
 
 		if style.Rainbow then
-			local cs = hueShift(def.Colors, t * (0.35 + tensionCharge * 0.5))
+			local cs = hueShift(wireColors, t * (0.35 + tensionCharge * 0.5))
 			main.Color = cs
 			if glow then
 				glow.Color = cs
 			end
 		elseif tensionSweet then
-			local hot = ColorSequence.new(Color3.fromRGB(255, 245, 160), def.Colors[1], Color3.fromRGB(130, 245, 255))
+			local hot = ColorSequence.new(Color3.fromRGB(255, 252, 230), Color3.new(1, 1, 1))
 			main.Color = hot
 			if glow then
 				glow.Color = hot

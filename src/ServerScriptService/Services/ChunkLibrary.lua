@@ -156,8 +156,8 @@ function Context:Cheongsachorong(pos: Vector3, parent: Instance, scale: number?,
 	local t = self.Theme
 	local s = scale or 1.0
 	local timber = t.TimberColor or Color3.fromRGB(68, 42, 28)
-	local redSilk = t.CheongsaRed or Color3.fromRGB(186, 62, 54)
-	local warmHanji = t.LanternColor or Color3.fromRGB(242, 168, 86)
+	local redSilk = Color3.fromRGB(118, 56, 52)
+	local warmHanji = Color3.fromRGB(152, 114, 78)
 
 	local pivotPos = pos + V3(0, 2.75 * s, 0)
 	local lanternModel = Instance.new("Model")
@@ -172,10 +172,10 @@ function Context:Cheongsachorong(pos: Vector3, parent: Instance, scale: number?,
 	part({ Name = "LanternCord", Size = V3(0.14 * s, 1.8 * s, 0.14 * s), CFrame = CF(pos + V3(0, 1.85 * s, 0)), Color = timber, Material = Enum.Material.Wood, CastShadow = false }, lanternModel)
 	part({ Name = "LanternCapT", Shape = Enum.PartType.Cylinder, Size = V3(0.28 * s, 1.48 * s, 1.48 * s), CFrame = CF(pos + V3(0, 0.96 * s, 0)) * CFrame.Angles(0, 0, RAD(90)), Color = timber, Material = Enum.Material.Wood, CastShadow = false }, lanternModel)
 	part({ Name = "LanternCapB", Shape = Enum.PartType.Cylinder, Size = V3(0.28 * s, 1.48 * s, 1.48 * s), CFrame = CF(pos + V3(0, -0.96 * s, 0)) * CFrame.Angles(0, 0, RAD(90)), Color = timber, Material = Enum.Material.Wood, CastShadow = false }, lanternModel)
-	-- 은은한 주황 한지 등불 몸통 (눈부신 Neon 제거)
-	local midBand = part({ Name = "LanternCore", Shape = Enum.PartType.Cylinder, Size = V3(1.68 * s, 1.38 * s, 1.38 * s), CFrame = CF(pos) * CFrame.Angles(0, 0, RAD(90)), Color = warmHanji, Material = Enum.Material.SmoothPlastic, Transparency = 0.06, CastShadow = false }, lanternModel)
+	-- 채도·밝기를 낮춘 은은한 배경 등불 몸통 (코인 시인성 방해 방지)
+	local midBand = part({ Name = "LanternCore", Shape = Enum.PartType.Cylinder, Size = V3(1.68 * s, 1.38 * s, 1.38 * s), CFrame = CF(pos) * CFrame.Angles(0, 0, RAD(90)), Color = warmHanji, Material = Enum.Material.SmoothPlastic, Transparency = 0.18, CastShadow = false }, lanternModel)
 	local trimBand = part({ Name = "LanternTrim", Shape = Enum.PartType.Cylinder, Size = V3(0.22 * s, 1.46 * s, 1.46 * s), CFrame = CF(pos) * CFrame.Angles(0, 0, RAD(90)), Color = redSilk, Material = Enum.Material.Fabric, CastShadow = false }, lanternModel)
-	-- 붉은 실 술
+	-- 차분한 실 술
 	part({ Name = "LanternTassel", Size = V3(0.18 * s, 0.72 * s, 0.18 * s), CFrame = CF(pos + V3(0, -1.38 * s, 0)), Color = redSilk, Material = Enum.Material.Fabric, CastShadow = false }, lanternModel)
 
 	if anchorPos then
@@ -184,9 +184,9 @@ function Context:Cheongsachorong(pos: Vector3, parent: Instance, scale: number?,
 	end
 
 	if withLight then
-		local l = self:Light(midBand, Color3.fromRGB(255, 178, 96), 14 * s, 1.05)
+		local l = self:Light(midBand, Color3.fromRGB(224, 158, 96), 8 * s, 0.36)
 		if anchorPos then
-			l:SetAttribute("BaseBrightness", 1.05)
+			l:SetAttribute("BaseBrightness", 0.36)
 			l:SetAttribute("AnchorPos", anchorPos)
 			CollectionService:AddTag(l, "AnchorLight")
 		end
@@ -298,15 +298,48 @@ function Context:Building(x0: number, len: number, top: number, _opts: { [string
 		}, m)
 	end
 
-	-- 양쪽 처마 끝단: 곡선 기와(WedgePart) + 차분한 망와 + 은은한 주황빛 초롱불
+	-- 양쪽 처마 끝단: 위로 치켜올라간 곡선 처마(귀솟음/추녀) + 차분한 망와 + 은은한 등불
 	for _, side in ipairs({ -1, 1 }) do
 		local ex = xc + side * (len / 2 + 1.8)
+		-- 상단 용마루 끝단 위로 들림 (비충돌)
+		part({
+			ClassName = "WedgePart",
+			Name = "UpturnedRidge",
+			Size = V3(2.8, 1.5, 1.6),
+			CFrame = CF(xc + side * (len / 2 + 1.1), top + 0.85, -3.75) * CFrame.Angles(0, RAD(side * 90), RAD(side * -18)),
+			Color = ridgeCap,
+			Material = Enum.Material.Slate,
+		}, m)
+		-- 상단 기와 처마 끝 살짝 들림 (2.5D 옆면 네모 판자 느낌 제거, 충돌면 Roof 무변경)
+		part({
+			Name = "UpturnedTopEave",
+			Size = V3(3.4, 0.55, 9.2),
+			CFrame = CF(xc + side * (len / 2 + 1.25), top + 0.32, 0.2) * CFrame.Angles(0, 0, RAD(side * 19)),
+			Color = darkGiwa,
+			Material = Enum.Material.Slate,
+		}, m)
+		-- 하단 처마 추녀 서까래 + 크게 말려 올라간 기와 날개
+		part({
+			Name = "ChunyeoBeam",
+			Size = V3(3.6, 0.55, 1.1),
+			CFrame = CF(ex + side * 0.6, top - 7.3, 15.3) * CFrame.Angles(0, 0, RAD(side * 22)),
+			Color = rafterCol,
+			Material = Enum.Material.WoodPlanks,
+		}, m)
 		part({
 			ClassName = "WedgePart",
 			Name = "EaveSweep",
-			Size = V3(2.4, 3.4, 4.2),
-			CFrame = CF(ex + side * 0.9, top - 6.3, 15.3) * CFrame.Angles(0, RAD(side * 90), RAD(side * -14)),
+			Size = V3(2.6, 3.6, 4.4),
+			CFrame = CF(ex + side * 1.1, top - 5.9, 15.2) * CFrame.Angles(0, RAD(side * 90), RAD(side * -24)),
 			Color = darkGiwa,
+			Material = Enum.Material.Slate,
+		}, m)
+		part({
+			ClassName = "WedgePart",
+			Name = "UpturnedEaveTip",
+			Size = V3(1.8, 2.2, 3.0),
+			CFrame = CF(ex + side * 2.2, top - 4.7, 15.3) * CFrame.Angles(0, RAD(side * 90), RAD(side * -30)),
+			Color = ridgeCap,
 			Material = Enum.Material.Slate,
 		}, m)
 		-- 점프 타이밍 구분을 위한 차분한 기와 끝단 마감
@@ -334,42 +367,63 @@ function Context:Building(x0: number, len: number, top: number, _opts: { [string
 	local edgePin = part({ Name = "RoofEdgePin", Shape = Enum.PartType.Cylinder, Size = V3(1.8, 0.85, 0.85), CFrame = CF(x0 + 0.3, top - 0.1, 4.4) * CFrame.Angles(0, RAD(90), 0), Color = Color3.fromRGB(196, 154, 78), Material = Enum.Material.Metal }, m)
 	tagAnchorGlow(edgePin, Color3.fromRGB(196, 154, 78), leadEdgePos)
 
-	-- 4. 따뜻한 한옥 회벽 + 나무 기둥 + 차분한 창호지 격자창 (눈부신 Neon 제거)
+	-- 4. 어두운 밤 한옥 벽면 + 짙은 먹목재 기둥 + 간헐적 따뜻한 주황빛 창호지 문
+	local darkWallCol = Color3.fromRGB(48, 42, 40)
+	local darkTimberCol = Color3.fromRGB(38, 25, 18)
 	local wallTop = top - 8.2
 	local wallH = 22
-	part({ Name = "PlasterWall", Size = V3(len - 2.6, wallH, 17.6), CFrame = CF(xc, wallTop - wallH / 2, 0), Color = t.WallColor, Material = t.WallMaterial }, m)
+	part({ Name = "PlasterWall", Size = V3(len - 2.6, wallH, 17.6), CFrame = CF(xc, wallTop - wallH / 2, 0), Color = darkWallCol, Material = Enum.Material.SmoothPlastic, Reflectance = 0 }, m)
 	for _, wy in ipairs({ wallTop - 0.8, wallTop - 7.5, wallTop - wallH + 0.8 }) do
-		part({ Name = "Beam", Size = V3(len - 2.2, 1.1, 18.2), CFrame = CF(xc, wy, 0), Color = timber, Material = Enum.Material.WoodPlanks }, m)
+		part({ Name = "Beam", Size = V3(len - 2.2, 1.1, 18.2), CFrame = CF(xc, wy, 0), Color = darkTimberCol, Material = Enum.Material.WoodPlanks }, m)
 	end
 
 	local bays = math.max(1, math.floor((len - 3) / 13))
 	local bayW = (len - 3) / bays
 	for b = 0, bays do
 		local px = x0 + 1.5 + b * bayW
-		part({ Name = "Pillar", Size = V3(1.3, wallH + 0.5, 1.3), CFrame = CF(px, wallTop - wallH / 2, 9.0), Color = t.PillarColor, Material = Enum.Material.Wood }, m)
-		part({ Name = "Plinth", Size = V3(1.8, 1.4, 1.8), CFrame = CF(px, wallTop - wallH + 0.3, 9.0), Color = Color3.fromRGB(148, 144, 138), Material = Enum.Material.Cobblestone }, m)
+		part({ Name = "Pillar", Size = V3(1.3, wallH + 0.5, 1.3), CFrame = CF(px, wallTop - wallH / 2, 9.0), Color = darkTimberCol, Material = Enum.Material.Wood }, m)
+		part({ Name = "Plinth", Size = V3(1.8, 1.4, 1.8), CFrame = CF(px, wallTop - wallH + 0.3, 9.0), Color = Color3.fromRGB(96, 92, 88), Material = Enum.Material.Cobblestone }, m)
 	end
+	local litPlaced = 0
+	local forceLitBay = (len >= 40) and rng:NextInteger(0, bays - 1) or -1
 	for b = 0, bays - 1 do
-		local bx = x0 + 1.5 + (b + 0.5) * bayW
-		local lit = rng:NextNumber() > 0.28
-		local col = lit and Color3.fromRGB(224, 158, 86) or Color3.fromRGB(64, 56, 48)
-		local dw = bayW * 0.62
-		local dh = 12.0
-		local dy = wallTop - 14.4
-		part({ Name = "DoorFrame", Size = V3(dw + 1.0, dh + 1.0, 0.5), CFrame = CF(bx, dy, 8.95), Color = timber, Material = Enum.Material.Wood }, m)
-		part({
-			Name = "Changhoji",
-			Size = V3(dw, dh, 0.35),
-			CFrame = CF(bx, dy, 9.1),
-			Color = col,
-			Material = Enum.Material.SmoothPlastic,
-			Transparency = lit and 0.08 or 0,
-		}, m)
-		for _, ox in ipairs({ -dw * 0.25, 0, dw * 0.25 }) do
-			part({ Name = "LatticeV", Size = V3(0.22, dh, 0.25), CFrame = CF(bx + ox, dy, 9.3), Color = timber, Material = Enum.Material.Wood }, m)
-		end
-		for _, oy in ipairs({ -dh * 0.28, 0, dh * 0.28 }) do
-			part({ Name = "LatticeH", Size = V3(dw, 0.22, 0.25), CFrame = CF(bx, dy + oy, 9.3), Color = timber, Material = Enum.Material.Wood }, m)
+		local isForced = (b == forceLitBay)
+		local hasDoor = isForced or (bays == 1) or (rng:NextNumber() < 0.65)
+		if hasDoor then
+			local bx = x0 + 1.5 + (b + 0.5) * bayW
+			local lit = isForced or (rng:NextNumber() < 0.55)
+			if lit then
+				litPlaced += 1
+			end
+			local dw = bayW * 0.62
+			local dh = 12.0
+			local dy = wallTop - 14.4
+			part({ Name = "DoorFrame", Size = V3(dw + 1.0, dh + 1.0, 0.5), CFrame = CF(bx, dy, 8.95), Color = darkTimberCol, Material = Enum.Material.Wood }, m)
+			local paper = part({
+				Name = "Changhoji",
+				Size = V3(dw, dh, 0.35),
+				CFrame = CF(bx, dy, 9.1),
+				Color = lit and Color3.fromRGB(168, 102, 48) or Color3.fromRGB(34, 30, 28),
+				Material = lit and Enum.Material.Neon or Enum.Material.SmoothPlastic,
+				Transparency = lit and 0.06 or 0,
+				CastShadow = false,
+				Reflectance = 0,
+			}, m)
+			if lit and litPlaced <= 2 then
+				local sl = Instance.new("SurfaceLight")
+				sl.Face = Enum.NormalId.Back
+				sl.Color = Color3.fromRGB(255, 172, 92)
+				sl.Brightness = 0.45
+				sl.Range = 8
+				sl.Shadows = false
+				sl.Parent = paper
+			end
+			for _, ox in ipairs({ -dw * 0.25, 0, dw * 0.25 }) do
+				part({ Name = "LatticeV", Size = V3(0.22, dh, 0.25), CFrame = CF(bx + ox, dy, 9.3), Color = darkTimberCol, Material = Enum.Material.Wood }, m)
+			end
+			for _, oy in ipairs({ -dh * 0.28, 0, dh * 0.28 }) do
+				part({ Name = "LatticeH", Size = V3(dw, 0.22, 0.25), CFrame = CF(bx, dy + oy, 9.3), Color = darkTimberCol, Material = Enum.Material.Wood }, m)
+			end
 		end
 	end
 
@@ -1009,100 +1063,133 @@ function ChunkLibrary.BuildBackground(ctx, x0: number, x1: number)
 		Reflectance = 0,
 	}, bg)
 
-	-- 중경 (z -58..-135): 어두운 한옥 기와지붕 실루엣 + 은은한 주황 창문 (파란 외곽선/반사 제거)
-	local midRoofCol = Color3.fromRGB(20, 21, 28)
-	local x = x0
-	local bgIter = 0
-	while x < x1 do
-		bgIter += 1
-		if bgIter % 30 == 0 then
-			task.wait()
-		end
-		local w = rng:NextInteger(22, 42)
-		local z = -rng:NextInteger(58, 132)
-		local h = rng:NextInteger(-16, 24)
-		local bodyCol = t.MidColor:Lerp(Color3.new(0, 0, 0), rng:NextNumber() * 0.22)
-		part({ Name = "MidHanok", Size = V3(w, 130, 16), CFrame = CF(x, h - 65, z), Color = bodyCol, Material = Enum.Material.SmoothPlastic, CastShadow = false, Reflectance = 0 }, bg)
-		part({ ClassName = "WedgePart", Name = "MidRoofF", Size = V3(w + 6, 5.5, 9.5), CFrame = CF(x, h + 2.75, z + 4.75) * CFrame.Angles(0, math.pi, 0), Color = midRoofCol, Material = Enum.Material.SmoothPlastic, CastShadow = false, Reflectance = 0 }, bg)
-		part({ ClassName = "WedgePart", Name = "MidRoofB", Size = V3(w + 6, 5.5, 9.5), CFrame = CF(x, h + 2.75, z - 4.75), Color = midRoofCol, Material = Enum.Material.SmoothPlastic, CastShadow = false, Reflectance = 0 }, bg)
-		for _, side in ipairs({ -1, 1 }) do
-			part({ ClassName = "WedgePart", Name = "MidTip", Size = V3(1.8, 2.2, 2.6), CFrame = CF(x + side * (w / 2 + 3.4), h + 1.2, z + 8.6) * CFrame.Angles(0, RAD(side * 90), 0), Color = midRoofCol, Material = Enum.Material.SmoothPlastic, CastShadow = false, Reflectance = 0 }, bg)
-		end
-		if rng:NextNumber() < 0.72 then
-			local winCount = rng:NextInteger(1, 3)
-			for wi = 1, winCount do
-				local wx = x + (wi - (winCount + 1) / 2) * (w * 0.28)
-				part({ Name = "MidWindow", Size = V3(w * 0.16, 3.4, 0.35), CFrame = CF(wx, h - 5.5, z + 8.2), Color = Color3.fromRGB(218, 152, 82), Material = Enum.Material.SmoothPlastic, Transparency = 0.22, CastShadow = false, Reflectance = 0 }, bg)
-			end
-		end
-		if rng:NextNumber() < 0.5 then
-			part({ Name = "MidLantern", Shape = Enum.PartType.Ball, Size = V3(1.3, 1.5, 1.3), CFrame = CF(x + w * 0.45, h - 1.5, z + 9.2), Color = Color3.fromRGB(232, 160, 82), Material = Enum.Material.SmoothPlastic, CastShadow = false, Reflectance = 0 }, bg)
-		end
-		x += w + rng:NextInteger(10, 24)
+	-- 3겹 패럴랙스 배경 레이어 헬퍼 (멀수록 ParallaxFactor가 커서 카메라를 더 따라옴 = 천천히 이동)
+	local function makeParallaxLayer(name: string, factor: number, zRef: number): Model
+		local lm = Instance.new("Model")
+		lm.Name = name
+		lm:SetAttribute("ParallaxFactor", factor)
+		local root = part({ Name = "LayerRoot", Size = V3(1, 1, 1), CFrame = CF(0, 0, zRef), Transparency = 1, CastShadow = false, Reflectance = 0 }, lm)
+		lm.PrimaryPart = root
+		lm.Parent = bg
+		CollectionService:AddTag(lm, "ParallaxLayer")
+		return lm
 	end
 
-	-- 원경 누각 (z -220..-390): 밤하늘에 자연스럽게 녹아드는 무광 실루엣
+	-- [근경 레이어] 가까운 밤 한옥 기와지붕 실루엣 (z -56..-102, ParallaxFactor = 0.22)
+	local nearLayer = makeParallaxLayer("ParallaxNear", 0.22, -78)
+	local nearRoofCol = Color3.fromRGB(20, 21, 28)
+	local x = x0 - 120
+	local nearEnd = x0 + span * 0.86 + 600
+	local bgIter = 0
+	while x < nearEnd do
+		bgIter += 1
+		if bgIter % 25 == 0 then
+			task.wait()
+		end
+		local w = rng:NextInteger(34, 54)
+		local z = -rng:NextInteger(56, 102)
+		local h = rng:NextInteger(-16, 22)
+		local bodyCol = t.MidColor:Lerp(Color3.new(0, 0, 0), rng:NextNumber() * 0.22)
+		part({ Name = "MidHanok", Size = V3(w, 130, 16), CFrame = CF(x, h - 65, z), Color = bodyCol, Material = Enum.Material.SmoothPlastic, CastShadow = false, Reflectance = 0 }, nearLayer)
+		part({ ClassName = "WedgePart", Name = "MidRoofF", Size = V3(w + 6, 5.5, 9.5), CFrame = CF(x, h + 2.75, z + 4.75) * CFrame.Angles(0, math.pi, 0), Color = nearRoofCol, Material = Enum.Material.SmoothPlastic, CastShadow = false, Reflectance = 0 }, nearLayer)
+		part({ ClassName = "WedgePart", Name = "MidRoofB", Size = V3(w + 6, 5.5, 9.5), CFrame = CF(x, h + 2.75, z - 4.75), Color = nearRoofCol, Material = Enum.Material.SmoothPlastic, CastShadow = false, Reflectance = 0 }, nearLayer)
+		for _, side in ipairs({ -1, 1 }) do
+			part({ ClassName = "WedgePart", Name = "MidTip", Size = V3(2.4, 2.8, 3.2), CFrame = CF(x + side * (w / 2 + 3.6), h + 1.6, z + 8.6) * CFrame.Angles(0, RAD(side * 90), RAD(side * -18)), Color = nearRoofCol, Material = Enum.Material.SmoothPlastic, CastShadow = false, Reflectance = 0 }, nearLayer)
+		end
+		if rng:NextNumber() < 0.45 then
+			local winCount = rng:NextInteger(1, 2)
+			for wi = 1, winCount do
+				local wx = x + (wi - (winCount + 1) / 2) * (w * 0.3)
+				part({ Name = "MidWindow", Size = V3(w * 0.14, 3.0, 0.35), CFrame = CF(wx, h - 5.5, z + 8.2), Color = Color3.fromRGB(128, 96, 66), Material = Enum.Material.SmoothPlastic, Transparency = 0.42, CastShadow = false, Reflectance = 0 }, nearLayer)
+			end
+		end
+		if rng:NextNumber() < 0.35 then
+			part({ Name = "MidLantern", Shape = Enum.PartType.Ball, Size = V3(1.1, 1.3, 1.1), CFrame = CF(x + w * 0.45, h - 1.5, z + 9.2), Color = Color3.fromRGB(128, 96, 66), Material = Enum.Material.SmoothPlastic, Transparency = 0.42, CastShadow = false, Reflectance = 0 }, nearLayer)
+		end
+		x += w + rng:NextInteger(24, 46)
+	end
+
+	-- [중경 레이어] 다층 한옥 누각 실루엣 + 중경 능선 (z -190..-320, ParallaxFactor = 0.52)
+	local midLayer = makeParallaxLayer("ParallaxMid", 0.52, -250)
 	local farRoofCol = Color3.fromRGB(15, 16, 22)
-	x = x0 - 120
+	local midEnd = x0 + span * 0.56 + 1000
+	x = x0 - 300
 	bgIter = 0
-	while x < x1 + 240 do
+	while x < midEnd do
 		bgIter += 1
 		if bgIter % 15 == 0 then
 			task.wait()
 		end
-		local z = -rng:NextInteger(220, 390)
+		local z = -rng:NextInteger(190, 320)
 		local tiers = rng:NextInteger(3, 5)
 		local base = rng:NextInteger(26, 38)
 		local y = -74
 		for k = 0, tiers - 1 do
 			local w = base - k * 3.0
 			local th = (k == 0) and 56 or 10.5
-			part({ Name = "FarPagodaBody", Size = V3(w, th, w), CFrame = CF(x, y + th / 2, z), Color = t.FarColor, Material = Enum.Material.SmoothPlastic, CastShadow = false, Reflectance = 0 }, bg)
-			if k > 0 or rng:NextNumber() < 0.55 then
-				part({ Name = "FarPagodaGlow", Size = V3(w * 0.46, k == 0 and 4.2 or 3.0, 0.5), CFrame = CF(x, y + th - 5.0, z + w / 2 + 0.2), Color = Color3.fromRGB(204, 146, 82), Material = Enum.Material.SmoothPlastic, Transparency = 0.28, CastShadow = false, Reflectance = 0 }, bg)
+			part({ Name = "FarPagodaBody", Size = V3(w, th, w), CFrame = CF(x, y + th / 2, z), Color = t.FarColor, Material = Enum.Material.SmoothPlastic, CastShadow = false, Reflectance = 0 }, midLayer)
+			if k > 0 and rng:NextNumber() < 0.45 then
+				part({ Name = "FarPagodaGlow", Size = V3(w * 0.4, 2.8, 0.5), CFrame = CF(x, y + th - 5.0, z + w / 2 + 0.2), Color = Color3.fromRGB(122, 92, 64), Material = Enum.Material.SmoothPlastic, Transparency = 0.46, CastShadow = false, Reflectance = 0 }, midLayer)
 			end
 			y += th
-			part({ Name = "FarPagodaRoof", Size = V3(w + 12, 2.0, w + 12), CFrame = CF(x, y + 1.0, z), Color = farRoofCol, Material = Enum.Material.SmoothPlastic, CastShadow = false, Reflectance = 0 }, bg)
+			part({ Name = "FarPagodaRoof", Size = V3(w + 12, 2.0, w + 12), CFrame = CF(x, y + 1.0, z), Color = farRoofCol, Material = Enum.Material.SmoothPlastic, CastShadow = false, Reflectance = 0 }, midLayer)
 			for _, side in ipairs({ -1, 1 }) do
-				part({ ClassName = "WedgePart", Name = "FarPagodaTip", Size = V3(1.6, 2.8, 3.4), CFrame = CF(x + side * (w / 2 + 6.2), y + 1.8, z + w / 2 + 4.2) * CFrame.Angles(0, RAD(side * 90), 0), Color = farRoofCol, Material = Enum.Material.SmoothPlastic, CastShadow = false, Reflectance = 0 }, bg)
+				part({ ClassName = "WedgePart", Name = "FarPagodaTip", Size = V3(1.8, 3.0, 3.6), CFrame = CF(x + side * (w / 2 + 6.2), y + 1.9, z + w / 2 + 4.2) * CFrame.Angles(0, RAD(side * 90), RAD(side * -16)), Color = farRoofCol, Material = Enum.Material.SmoothPlastic, CastShadow = false, Reflectance = 0 }, midLayer)
 			end
 			y += 2.0
 		end
-		part({ Name = "FarSpire", Size = V3(1.0, 11, 1.0), CFrame = CF(x, y + 5.5, z), Color = Color3.fromRGB(68, 64, 58), Material = Enum.Material.SmoothPlastic, CastShadow = false, Reflectance = 0 }, bg)
-		x += base + rng:NextInteger(105, 185)
+		part({ Name = "FarSpire", Size = V3(1.0, 11, 1.0), CFrame = CF(x, y + 5.5, z), Color = Color3.fromRGB(56, 54, 52), Material = Enum.Material.SmoothPlastic, CastShadow = false, Reflectance = 0 }, midLayer)
+		x += base + rng:NextInteger(115, 195)
+	end
+	-- 중경 낮은 산 능선
+	x = x0 - 340
+	bgIter = 0
+	while x < midEnd + 200 do
+		bgIter += 1
+		if bgIter % 25 == 0 then
+			task.wait()
+		end
+		local z = -rng:NextInteger(280, 360)
+		local w = rng:NextInteger(160, 260)
+		local h = rng:NextInteger(110, 175)
+		part({ ClassName = "WedgePart", Name = "MidMountainL", Size = V3(w, h, 140), CFrame = CF(x - w / 4, h / 2 - 122, z) * CFrame.Angles(0, RAD(90), 0), Color = Color3.fromRGB(17, 18, 26), Material = Enum.Material.SmoothPlastic, CastShadow = false, Reflectance = 0 }, midLayer)
+		part({ ClassName = "WedgePart", Name = "MidMountainR", Size = V3(w, h, 140), CFrame = CF(x + w / 4, h / 2 - 122, z) * CFrame.Angles(0, RAD(-90), 0), Color = Color3.fromRGB(17, 18, 26), Material = Enum.Material.SmoothPlastic, CastShadow = false, Reflectance = 0 }, midLayer)
+		x += w * 0.78
 	end
 
-	-- 원경 산 능선 2겹 (무광 먹색 실루엣)
+	-- [원경 레이어] 웅장한 산맥 능선 2겹 (z -520..-840, ParallaxFactor = 0.80)
+	local farLayer = makeParallaxLayer("ParallaxFar", 0.80, -680)
+	local farEnd = x0 + span * 0.28 + 1400
 	for layerIdx, cfg in ipairs({
-		{ zMin = 500, zMax = 660, wMin = 180, wMax = 300, hMin = 140, hMax = 240, col = Color3.fromRGB(16, 17, 25), yOff = -125 },
-		{ zMin = 820, zMax = 1040, wMin = 240, wMax = 420, hMin = 220, hMax = 360, col = t.MountainColor, yOff = -140 },
+		{ zMin = 520, zMax = 650, wMin = 190, wMax = 310, hMin = 150, hMax = 240, col = Color3.fromRGB(16, 17, 25), yOff = -125 },
+		{ zMin = 740, zMax = 880, wMin = 250, wMax = 420, hMin = 220, hMax = 360, col = t.MountainColor, yOff = -140 },
 	}) do
-		x = x0 - 420
+		x = x0 - 500
 		bgIter = 0
-		while x < x1 + 640 do
+		while x < farEnd do
 			bgIter += 1
-			if bgIter % 30 == 0 then
+			if bgIter % 25 == 0 then
 				task.wait()
 			end
 			local z = -rng:NextInteger(cfg.zMin, cfg.zMax)
 			local w = rng:NextInteger(cfg.wMin, cfg.wMax)
 			local h = rng:NextInteger(cfg.hMin, cfg.hMax)
-			part({ ClassName = "WedgePart", Name = "MountainL_" .. layerIdx, Size = V3(w, h, 180), CFrame = CF(x - w / 4, h / 2 + cfg.yOff, z) * CFrame.Angles(0, RAD(90), 0), Color = cfg.col, Material = Enum.Material.SmoothPlastic, CastShadow = false, Reflectance = 0 }, bg)
-			part({ ClassName = "WedgePart", Name = "MountainR_" .. layerIdx, Size = V3(w, h, 180), CFrame = CF(x + w / 4, h / 2 + cfg.yOff, z) * CFrame.Angles(0, RAD(-90), 0), Color = cfg.col, Material = Enum.Material.SmoothPlastic, CastShadow = false, Reflectance = 0 }, bg)
-			x += w * 0.72
+			part({ ClassName = "WedgePart", Name = "MountainL_" .. layerIdx, Size = V3(w, h, 180), CFrame = CF(x - w / 4, h / 2 + cfg.yOff, z) * CFrame.Angles(0, RAD(90), 0), Color = cfg.col, Material = Enum.Material.SmoothPlastic, CastShadow = false, Reflectance = 0 }, farLayer)
+			part({ ClassName = "WedgePart", Name = "MountainR_" .. layerIdx, Size = V3(w, h, 180), CFrame = CF(x + w / 4, h / 2 + cfg.yOff, z) * CFrame.Angles(0, RAD(-90), 0), Color = cfg.col, Material = Enum.Material.SmoothPlastic, CastShadow = false, Reflectance = 0 }, farLayer)
+			x += w * 0.74
 		end
 	end
 
-	-- 은은한 주황빛 풍등 (비네온)
-	local lanternTotal = math.floor(span / 80)
+	-- 채도·밝기를 확 낮춘 원경 풍등 (코인 동선 방해 방지)
+	local lanternTotal = math.floor(span / 85)
 	for li = 1, lanternTotal do
 		if li % 40 == 0 then
 			task.wait()
 		end
 		local px = x0 + rng:NextNumber() * span
-		local pz = -rng:NextNumber(75, 310)
+		local pz = -rng:NextNumber(80, 320)
 		local py = rng:NextNumber(22, 120)
-		local l = part({ Name = "SkyLantern", Size = V3(1.1, 1.5, 1.1), CFrame = CF(px, py, pz), Color = Color3.fromRGB(238, 168, 86), Material = Enum.Material.SmoothPlastic, Transparency = 0.14 }, bg)
+		local l = part({ Name = "SkyLantern", Size = V3(1.0, 1.4, 1.0), CFrame = CF(px, py, pz), Color = Color3.fromRGB(148, 112, 74), Material = Enum.Material.SmoothPlastic, Transparency = 0.46, CastShadow = false, Reflectance = 0 }, bg)
 		l:SetAttribute("Phase", rng:NextNumber() * math.pi * 2)
 		CollectionService:AddTag(l, "SkyLantern")
 	end
