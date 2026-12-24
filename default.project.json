@@ -24,6 +24,14 @@
         "GetProfile": { "$className": "RemoteFunction" },
         "GetLeaderboard": { "$className": "RemoteFunction" }
       },
+      "Assets": {
+        "$className": "Folder",
+        "Roofs": { "$className": "Folder" },
+        "Obstacles": { "$className": "Folder" },
+        "Coins": { "$className": "Folder" },
+        "Skins": { "$className": "Folder" },
+        "Hooks": { "$className": "Folder" }
+      },
       "MapChunks": {
         "$className": "Folder"
       },

@@ -15,6 +15,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Modules = ReplicatedStorage:WaitForChild("Modules")
 local Config = require(Modules.Config)
 local Themes = require(Modules.Themes)
+local AssetConfig = require(Modules.AssetConfig)
+local AssetLoader = require(Modules.AssetLoader)
+AssetLoader.EnsureFolders()
 
 local V3 = Vector3.new
 local CF = CFrame.new
@@ -201,6 +204,47 @@ function Context:Building(x0: number, len: number, top: number, _opts: { [string
 	local darkGiwa = Color3.fromRGB(40, 44, 54)
 	local ribGiwa = Color3.fromRGB(66, 72, 86)
 
+	-- 1·2순위: ReplicatedStorage/Assets/Roofs 또는 AssetConfig.Roofs 커스텀 3D 모델 자동 적용
+	local tierKey = len <= 32 and "Short" or (len <= 60 and "Medium" or "Long")
+	local customRoof = AssetLoader.Resolve("Roofs", { tierKey, "Default" }, { AllowAny = true, Rng = rng })
+	if customRoof then
+		-- 삼각형 메시 단차로 발이 걸리지 않도록 정확한 Y = top 투명 충돌 발판 유지
+		solid({ Name = "Roof", Size = V3(len, 2, 8.6), CFrame = CF(xc, top - 1, 0), Transparency = 1 }, m)
+
+		local baseTile = AssetLoader.WrapAsModel(customRoof, "CustomRoofTile")
+		for _, d in ipairs(baseTile:GetDescendants()) do
+			if d:IsA("BasePart") then
+				d.Anchored = true
+				d.CanCollide = false
+				d.CanQuery = false
+				d.CanTouch = false
+			end
+		end
+		local bbCF, bbSize = baseTile:GetBoundingBox()
+		local dy = top - (bbCF.Position.Y + bbSize.Y * 0.5)
+		local autoTile = AssetConfig.Options and AssetConfig.Options.AutoTileRoofs ~= false
+		local count = 1
+		if autoTile and bbSize.X > 1 and len > bbSize.X * 1.35 then
+			count = math.max(1, math.round(len / bbSize.X))
+		end
+		local stepX = len / count
+		for i = 1, count do
+			local tile = (i == 1) and baseTile or baseTile:Clone()
+			local targetX = x0 + (i - 0.5) * stepX
+			local pivot = tile:GetPivot()
+			local offset = Vector3.new(targetX - bbCF.Position.X, dy, -bbCF.Position.Z)
+			tile:PivotTo(pivot + offset)
+			tile.Parent = m
+		end
+
+		local leadEdgePos = V3(x0 + 0.5, top + 0.15, 0)
+		local roofEdgeHook = part({ Name = "RoofEdgeHook", Size = V3(1, 1, 1), CFrame = CF(leadEdgePos), Transparency = 1 }, m)
+		CollectionService:AddTag(roofEdgeHook, "RoofEdge")
+		self:Safe(V3(x0 + math.min(8, len / 2), top + 3.5, 0))
+		return m
+	end
+
+	-- 3순위 폴백: 먹색 한옥 기와(Slate) + 나무 처마(WoodPlanks) + 은은한 초롱불
 	-- 1. 밟고 달리는 먹색 한옥 기와 상판 (충돌면 정확히 Y = top)
 	solid({ Name = "Roof", Size = V3(len, 2, 8.6), CFrame = CF(xc, top - 1, 0), Color = darkGiwa, Material = Enum.Material.Slate }, m)
 	-- 뒷면 전통 용마루 (어두운 밤하늘에서 지붕 실루엣을 차분하게 분리)
@@ -400,7 +444,24 @@ function Context:Anchor(pos: Vector3, _withTower: boolean?)
 	CollectionService:AddTag(hook, "WireAnchor")
 	m.PrimaryPart = hook
 
-	-- 어두운 황동 고리 (눈부신 Neon 제거, 사거리 접근 시 은은하게 강조)
+	-- 1·2순위: ReplicatedStorage/Assets/Roofs/WireAnchor 또는 AssetConfig.Roofs.WireAnchor
+	local customAnchor = AssetLoader.Resolve("Roofs", { "WireAnchor" }, { AllowAny = false })
+	if customAnchor then
+		local model = AssetLoader.WrapAsModel(customAnchor, "CustomWireAnchor")
+		for _, d in ipairs(model:GetDescendants()) do
+			if d:IsA("BasePart") then
+				d.Anchored = true
+				d.CanCollide = false
+				d.CanQuery = false
+				d.CanTouch = false
+			end
+		end
+		model:PivotTo(CF(pos))
+		model.Parent = m
+		return hook
+	end
+
+	-- 3순위 폴백: 어두운 황동 고리 (눈부신 Neon 제거, 사거리 접근 시 은은하게 강조)
 	for i = 1, 8 do
 		local a = (i / 8) * math.pi * 2
 		local seg = part({
@@ -442,9 +503,31 @@ function Context:Obstacle(x: number, top: number)
 	m.Parent = self.Folder
 	local hit = part({ Name = "Hitbox", Size = V3(3.6, 5.0, 6), CFrame = CF(x, top + 2.5, 0), Transparency = 1, CanQuery = true }, m)
 	CollectionService:AddTag(hit, "Obstacle")
+
+	-- 1·2순위: ReplicatedStorage/Assets/Obstacles 또는 AssetConfig.Obstacles 커스텀 모델
+	local customObs = AssetLoader.Resolve("Obstacles", { "Default", "Crate", "Jar" }, { AllowAny = true, Rng = self.Rng })
+	if customObs then
+		local obsModel = AssetLoader.WrapAsModel(customObs, "CustomObstacle")
+		for _, d in ipairs(obsModel:GetDescendants()) do
+			if d:IsA("BasePart") then
+				d.Anchored = true
+				d.CanCollide = false
+				d.CanQuery = false
+				d.CanTouch = false
+			end
+		end
+		local bbCF, bbSize = obsModel:GetBoundingBox()
+		local dy = top - (bbCF.Position.Y - bbSize.Y * 0.5)
+		local pivot = obsModel:GetPivot()
+		obsModel:PivotTo(pivot + Vector3.new(x - bbCF.Position.X, dy, -bbCF.Position.Z))
+		obsModel.Parent = m
+		return hit
+	end
+
+	-- 3순위 폴백: 목재 궤짝 (비네온 부적)
 	part({ Name = "Crate", Size = V3(3.6, 3.3, 4.4), CFrame = CF(x, top + 1.65, 0) * CFrame.Angles(0, RAD(self.Rng:NextNumber(-8, 8)), 0), Color = t.ObstacleColor, Material = Enum.Material.WoodPlanks }, m)
 	part({ Name = "CrateTop", Size = V3(2.5, 2.1, 3.0), CFrame = CF(x + 0.2, top + 4.35, 0) * CFrame.Angles(0, RAD(self.Rng:NextNumber(-18, 18)), 0), Color = t.ObstacleColor:Lerp(Color3.new(1, 1, 1), 0.14), Material = Enum.Material.WoodPlanks }, m)
-	part({ Name = "TalismanSeal", Size = V3(1.1, 1.5, 0.12), CFrame = CF(x, top + 1.8, 2.25), Color = Color3.fromRGB(235, 196, 62), Material = Enum.Material.Neon }, m)
+	part({ Name = "TalismanSeal", Size = V3(1.1, 1.5, 0.12), CFrame = CF(x, top + 1.8, 2.25), Color = Color3.fromRGB(224, 184, 72), Material = Enum.Material.SmoothPlastic }, m)
 	return hit
 end
 

@@ -71,7 +71,7 @@ Themes.OrientalNight = {
 			Saturation = 0.08,
 			TintColor = Color3.fromRGB(246, 246, 255),
 		},
-		Bloom = { Intensity = 0.14, Size = 14, Threshold = 1.45 }, -- 눈부신 네온 번짐 대폭 제거
+		Bloom = { Intensity = 0.08, Size = 10, Threshold = 1.6 }, -- 눈부신 네온 번짐 제거
 		SunRays = { Intensity = 0.02, Spread = 0.55 },
 	},
 }
@@ -107,7 +107,7 @@ Themes.Lobby = {
 			Saturation = 0.1,
 			TintColor = Color3.fromRGB(250, 248, 255),
 		},
-		Bloom = { Intensity = 0.14, Size = 14, Threshold = 1.45 },
+		Bloom = { Intensity = 0.08, Size = 10, Threshold = 1.6 },
 		SunRays = { Intensity = 0.02, Spread = 0.55 },
 	},
 }

@@ -11,6 +11,7 @@
 ]]
 
 local CollectionService = game:GetService("CollectionService")
+local AssetLoader = require(script.Parent.AssetLoader)
 
 local CosmeticBuilder = {}
 
@@ -584,42 +585,86 @@ function CosmeticBuilder.BuildSkin(def: any, character: Model): Instance?
 		end
 	end
 
-	-- 외부 .glb 등 장식 오버라이드 지원 (ReplicatedStorage.Cosmetics.Back_<SkinId>)
+	-- 1·2순위: ReplicatedStorage/Assets/Skins 또는 AssetConfig.Skins 커스텀 모델/액세서리 자동 적용 (기존 Cosmetics/Back_<Id> 호환)
 	local hasExternalBack = false
-	if torso and def.Id then
-		local rs = game:GetService("ReplicatedStorage")
-		local cosFolder = rs:FindFirstChild("Cosmetics")
-		local ext = cosFolder and cosFolder:FindFirstChild("Back_" .. def.Id)
-		if ext and (ext:IsA("Model") or ext:IsA("BasePart")) then
+	local ext = AssetLoader.Resolve("Skins", { def.Id or "", kind, "Default" }, {
+		LegacyFolder = "Cosmetics",
+		LegacyKeys = def.Id and { "Back_" .. def.Id } or nil,
+	})
+	if ext then
+		if ext:IsA("Accessory") then
+			ext:SetAttribute("CosmeticSkinAsset", true)
+			local hum = character:FindFirstChildOfClass("Humanoid")
+			if hum then
+				hum:AddAccessory(ext)
+			else
+				local handle = ext:FindFirstChild("Handle") :: BasePart?
+				if handle then
+					handle.Anchored = false
+					handle.CanCollide = false
+					handle.CanQuery = false
+					handle.CanTouch = false
+					handle.Massless = true
+					handle.CFrame = head.CFrame
+					local wld = new("WeldConstraint", nil, handle)
+					wld.Part0 = head
+					wld.Part1 = handle
+				end
+				ext.Parent = model
+			end
+			if ext:GetAttribute("ReplaceFullSkin") == true then
+				return model
+			end
 			hasExternalBack = true
-			local clone = ext:Clone()
-			clone.Name = "ExternalBack"
-			clone.Parent = model
-			if clone:IsA("Model") then
-				clone:PivotTo(torso.CFrame * CFrame.new(0, 0.1, torso.Size.Z * 0.55 + 0.35))
-				for _, d in ipairs(clone:GetDescendants()) do
-					if d:IsA("BasePart") then
-						d.Anchored = false
-						d.CanCollide = false
-						d.CanQuery = false
-						d.CanTouch = false
-						d.Massless = true
-						local wld = new("WeldConstraint", nil, d)
-						wld.Part0 = torso
-						wld.Part1 = d
+		elseif ext:IsA("Model") or ext:IsA("BasePart") then
+			local attachTo = ext:GetAttribute("AttachTo")
+			local targetPart: BasePart? = torso
+			local attachOffset = CFrame.new(0, 0.1, torso and (torso.Size.Z * 0.55 + 0.35) or 0.5)
+			if attachTo == "Head" then
+				targetPart = head
+				attachOffset = CFrame.new()
+			elseif attachTo == "HumanoidRootPart" then
+				targetPart = (character:FindFirstChild("HumanoidRootPart") :: BasePart?) or torso
+				attachOffset = CFrame.new()
+			end
+			if targetPart then
+				hasExternalBack = true
+				ext.Name = "ExternalSkinAsset"
+				ext.Parent = model
+				if ext:IsA("Model") then
+					local wrapped = AssetLoader.WrapAsModel(ext, "ExternalSkinAsset")
+					wrapped:PivotTo(targetPart.CFrame * attachOffset)
+					for _, d in ipairs(wrapped:GetDescendants()) do
+						if d:IsA("BasePart") then
+							d.Anchored = false
+							d.CanCollide = false
+							d.CanQuery = false
+							d.CanTouch = false
+							d.Massless = true
+							local wld = new("WeldConstraint", nil, d)
+							wld.Part0 = targetPart
+							wld.Part1 = d
+						end
 					end
+				else
+					ext.Anchored = false
+					ext.CanCollide = false
+					ext.CanQuery = false
+					ext.CanTouch = false
+					ext.Massless = true
+					ext.CFrame = targetPart.CFrame * attachOffset
+					local wld = new("WeldConstraint", nil, ext)
+					wld.Part0 = targetPart
+					wld.Part1 = ext
+				end
+				if ext:GetAttribute("ReplaceFullSkin") == true then
+					return model
 				end
 			else
-				clone.Anchored = false
-				clone.CanCollide = false
-				clone.CanQuery = false
-				clone.CanTouch = false
-				clone.Massless = true
-				clone.CFrame = torso.CFrame * CFrame.new(0, 0.1, torso.Size.Z * 0.55 + 0.35)
-				local wld = new("WeldConstraint", nil, clone)
-				wld.Part0 = torso
-				wld.Part1 = clone
+				ext:Destroy()
 			end
+		else
+			ext:Destroy()
 		end
 	end
 
@@ -1038,36 +1083,24 @@ function CosmeticBuilder.BuildHookModel(hookKind: string, colors: { Color3 }?, p
 	local c1 = (colors and colors[1]) or Color3.fromRGB(198, 154, 98)
 	local c2 = (colors and colors[2]) or c1
 
-	local rs = game:GetService("ReplicatedStorage")
-	local tplFolder = rs:FindFirstChild("HookTemplates")
-	local tpl = tplFolder and tplFolder:FindFirstChild(hookKind)
+	-- 1·2순위: ReplicatedStorage/Assets/Hooks 또는 AssetConfig.Hooks (기존 HookTemplates 호환)
+	local tpl = AssetLoader.Resolve("Hooks", { hookKind, "Default" }, { LegacyFolder = "HookTemplates" })
 	if tpl and (tpl:IsA("Model") or tpl:IsA("BasePart")) then
-		local clone: Model
-		if tpl:IsA("Model") then
-			clone = tpl:Clone()
-			clone.Name = "Hook_" .. hookKind
-			for _, d in ipairs(clone:GetDescendants()) do
-				if d:IsA("BasePart") then
-					d.Anchored = true
-					d.CanCollide = false
-					d.CanQuery = false
-					d.CanTouch = false
-					d.CastShadow = false
-				end
+		local clone = AssetLoader.WrapAsModel(tpl, "Hook_" .. hookKind)
+		clone.Name = "Hook_" .. hookKind
+		for _, d in ipairs(clone:GetDescendants()) do
+			if d:IsA("BasePart") then
+				d.Anchored = true
+				d.CanCollide = false
+				d.CanQuery = false
+				d.CanTouch = false
+				d.CastShadow = false
 			end
-		else
-			clone = new("Model", { Name = "Hook_" .. hookKind }, nil)
-			local partClone = tpl:Clone()
-			partClone.Anchored = true
-			partClone.CanCollide = false
-			partClone.CanQuery = false
-			partClone.CanTouch = false
-			partClone.CastShadow = false
-			partClone.Parent = clone
-			clone.PrimaryPart = partClone
 		end
 		clone.Parent = parent
 		return clone, accents
+	elseif tpl then
+		tpl:Destroy()
 	end
 
 	local m = new("Model", { Name = "Hook_" .. hookKind }, parent)
@@ -1162,6 +1195,11 @@ function CosmeticBuilder.ClearCharacter(character: Model)
 		local f = character:FindFirstChild(name)
 		if f then
 			f:Destroy()
+		end
+	end
+	for _, child in ipairs(character:GetChildren()) do
+		if child:IsA("Accessory") and child:GetAttribute("CosmeticSkinAsset") == true then
+			child:Destroy()
 		end
 	end
 	local root = character:FindFirstChild("HumanoidRootPart")

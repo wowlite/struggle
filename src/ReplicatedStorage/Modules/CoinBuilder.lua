@@ -14,6 +14,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local CosmeticBuilder = require(script.Parent.CosmeticBuilder)
+local AssetLoader = require(script.Parent.AssetLoader)
 
 local V3 = Vector3.new
 local CF = CFrame.new
@@ -280,37 +281,39 @@ end
 function CoinBuilder.EnsureTemplates(): Folder
 	local folder = CoinBuilder.GetFolder()
 	if not folder:FindFirstChild("Normal") then
-		buildYeopjeonTemplate().Parent = folder
+		local tpl = buildYeopjeonTemplate()
+		tpl:SetAttribute("IsProceduralFallback", true)
+		tpl.Parent = folder
 	end
 	if not folder:FindFirstChild("Bonus") then
-		buildSilverDragonCoinTemplate().Parent = folder
+		local tpl = buildSilverDragonCoinTemplate()
+		tpl:SetAttribute("IsProceduralFallback", true)
+		tpl.Parent = folder
 	end
 	if not folder:FindFirstChild("Boost") then
-		buildGemClusterTemplate().Parent = folder
+		local tpl = buildGemClusterTemplate()
+		tpl:SetAttribute("IsProceduralFallback", true)
+		tpl.Parent = folder
 	end
 	return folder
 end
 
 function CoinBuilder.Clone(kind: string, pos: Vector3, parent: Instance): (Model, BasePart)
-	local folder = CoinBuilder.EnsureTemplates()
-	local template = folder:FindFirstChild(kind) or folder:FindFirstChild("Normal")
-
 	local model: Model
-	if template and template:IsA("Model") then
-		model = template:Clone()
-	elseif template and template:IsA("BasePart") then
-		model = Instance.new("Model")
-		model.Name = kind
-		local clonedPart = template:Clone()
-		clonedPart.Name = "Core"
-		clonedPart.Anchored = true
-		clonedPart.CanCollide = false
-		clonedPart.CanQuery = false
-		clonedPart.CanTouch = false
-		clonedPart.Parent = model
-		model.PrimaryPart = clonedPart
+	-- 1순위(Assets/Coins) -> 기존 CoinTemplates 사용자 모델 -> 2순위(AssetConfig.Coins/InsertService) -> 3순위 폴백
+	local resolved = AssetLoader.Resolve("Coins", { kind, "Normal" }, { LegacyFolder = "CoinTemplates" })
+	if resolved then
+		model = AssetLoader.WrapAsModel(resolved, kind)
 	else
-		model = buildYeopjeonTemplate()
+		local folder = CoinBuilder.EnsureTemplates()
+		local template = folder:FindFirstChild(kind) or folder:FindFirstChild("Normal")
+		if template and template:IsA("Model") then
+			model = template:Clone()
+		elseif template and template:IsA("BasePart") then
+			model = AssetLoader.WrapAsModel(template:Clone(), kind)
+		else
+			model = buildYeopjeonTemplate()
+		end
 	end
 
 	local core: BasePart? = model.PrimaryPart
@@ -332,18 +335,18 @@ function CoinBuilder.Clone(kind: string, pos: Vector3, parent: Instance): (Model
 
 	if not model:FindFirstChildWhichIsA("PointLight", true) then
 		local pl = Instance.new("PointLight")
-		pl.Color = kind == "Boost" and Color3.fromRGB(92, 244, 186) or (kind == "Bonus" and Color3.fromRGB(64, 240, 158) or Color3.fromRGB(255, 214, 96))
-		pl.Range = 9
-		pl.Brightness = 0.9
+		pl.Color = kind == "Boost" and Color3.fromRGB(118, 224, 184) or (kind == "Bonus" and Color3.fromRGB(140, 224, 188) or Color3.fromRGB(255, 206, 92))
+		pl.Range = 7
+		pl.Brightness = 0.55
 		pl.Shadows = false
 		pl.Parent = core
 	end
 	if not model:FindFirstChildWhichIsA("ParticleEmitter", true) then
 		CosmeticBuilder.Emitter("sparkle", Color3.fromRGB(255, 224, 120), core, {
-			Rate = 5,
-			Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.3), NumberSequenceKeypoint.new(1, 0) }),
-			Speed = NumberRange.new(0.5, 2.0),
-			Lifetime = NumberRange.new(0.35, 0.75),
+			Rate = 4,
+			Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(1, 0) }),
+			Speed = NumberRange.new(0.4, 1.5),
+			Lifetime = NumberRange.new(0.3, 0.65),
 		})
 	end
 
