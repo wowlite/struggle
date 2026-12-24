@@ -438,6 +438,42 @@ UIKit.Text({
 	Parent = lobbyTip,
 })
 
+-- [1등 고스트 표시 켜기/끄기] 로비 토글 버튼
+local ghostEnabled = ClientBus.State.ShowGhost ~= false
+local ghostToggleBtn = UIKit.Button({
+	Name = "GhostToggleBtn",
+	Icon = ghostEnabled and "◉" or "○",
+	Text = ghostEnabled and "1등 고스트: 켜짐" or "1등 고스트: 꺼짐",
+	AnchorPoint = Vector2.new(1, 1),
+	Position = UDim2.new(1, -20, 1, -20),
+	Size = UDim2.fromOffset(196, 46),
+	Colors = ghostEnabled and { P.Cyan, P.CyanDeep } or { C3(82, 88, 106), C3(48, 52, 66) },
+	TextSize = 16,
+	IconSize = 18,
+	LipDepth = 4,
+	Radius = 14,
+	ZIndex = 10,
+	Parent = lobbyGroup,
+})
+
+local function setGhostEnabled(enabled: boolean, notifyServer: boolean?)
+	ghostEnabled = enabled == true
+	ClientBus.State.ShowGhost = ghostEnabled
+	ghostToggleBtn.SetText(ghostEnabled and "1등 고스트: 켜짐" or "1등 고스트: 꺼짐")
+	if ghostToggleBtn.Icon then
+		ghostToggleBtn.Icon.Text = ghostEnabled and "◉" or "○"
+	end
+	ghostToggleBtn.SetColors(ghostEnabled and { P.Cyan, P.CyanDeep } or { C3(82, 88, 106), C3(48, 52, 66) })
+	ClientBus.Fire("GhostToggleChanged", ghostEnabled)
+	if notifyServer then
+		Remotes.GhostEvent:FireServer("SetEnabled", ghostEnabled)
+	end
+end
+
+ghostToggleBtn.Instance.Activated:Connect(function()
+	setGhostEnabled(not ghostEnabled, true)
+end)
+
 ------------------------------------------------------------------------
 -- 5. Race HUD (Plaque Progress Bar, Rank Medal, Top 3, Combo, Speed, Action Ring)
 ------------------------------------------------------------------------
@@ -1687,6 +1723,9 @@ local function applyProfile(snap: any)
 	if type(snap.BestDistance) == "number" then
 		profileBestDistance = snap.BestDistance
 		lobbySubText.Text = string.format("한옥 마당 로비 • 최고 기록: %dm", profileBestDistance)
+	end
+	if type(snap.ShowGhost) == "boolean" then
+		setGhostEnabled(snap.ShowGhost, false)
 	end
 end
 

@@ -51,6 +51,7 @@ ClientBus.State = {
 	ActivePanel = nil :: string?,
 	IsRolling = false,
 	PanelClosedAt = 0,
+	ShowGhost = true,
 }
 
 return ClientBus

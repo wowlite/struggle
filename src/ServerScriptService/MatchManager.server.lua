@@ -19,12 +19,14 @@ local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 
 local Services = ServerScriptService:WaitForChild("Services")
 local DataService = require(Services:WaitForChild("DataService"))
+local GhostService = require(Services:WaitForChild("GhostService"))
 local LobbyBuilder = require(Services:WaitForChild("LobbyBuilder"))
 local TrackService = require(Services:WaitForChild("TrackService"))
 
 local States = Config.States
 
 DataService.Start()
+GhostService.Start()
 CoinBuilder.EnsureTemplates()
 local lobbyModel = LobbyBuilder.Build()
 
@@ -266,6 +268,7 @@ local function endRun(player: Player, reason: "Fall" | "Obstacle" | "Finish")
 
 	local finalScore = computeScore(meters, r.Coins + r.ComboBonus, r.MaxCombo, finished, r.FinishedAt)
 	local rec = DataService.RecordRace(player, meters, finished, r.FinishedAt, finalScore)
+	local shouldUploadGhost = GhostService.EvaluateRun(player, r.RunId, meters, finished, r.FinishedAt)
 
 	if finished then
 		Remotes.RaceEvent:FireAllClients({
@@ -280,6 +283,8 @@ local function endRun(player: Player, reason: "Fall" | "Obstacle" | "Finish")
 
 	Remotes.RaceEvent:FireClient(player, {
 		Kind = "Results",
+		RunId = r.RunId,
+		ShouldUploadGhost = shouldUploadGhost,
 		DeathReason = reason,
 		MyRank = 1,
 		Finished = finished,

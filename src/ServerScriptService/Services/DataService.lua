@@ -79,6 +79,7 @@ local function defaultProfile()
 		},
 		Receipts = {},
 		ReceiptOrder = {},
+		ShowGhost = true,
 	}
 end
 
@@ -244,6 +245,7 @@ function DataService.Snapshot(player: Player)
 		Equipped = p.Equipped,
 		Passes = DataService.Passes[player] or {},
 		ServerBoostUntil = DataService.ServerBoostUntil,
+		ShowGhost = p.ShowGhost ~= false,
 	}
 end
 
@@ -253,6 +255,15 @@ function DataService.Push(player: Player)
 		Remotes.DataUpdate:FireClient(player, snap)
 		refreshLeaderstats(player)
 	end
+end
+
+function DataService.SetShowGhost(player: Player, enabled: boolean)
+	local profile = DataService.Profiles[player]
+	if not profile then
+		return
+	end
+	profile.ShowGhost = enabled == true
+	DataService.Push(player)
 end
 
 function DataService.CoinMultiplier(player: Player): number

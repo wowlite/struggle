@@ -22,7 +22,8 @@
         "GachaRoll": { "$className": "RemoteFunction" },
         "EquipItem": { "$className": "RemoteFunction" },
         "GetProfile": { "$className": "RemoteFunction" },
-        "GetLeaderboard": { "$className": "RemoteFunction" }
+        "GetLeaderboard": { "$className": "RemoteFunction" },
+        "GhostEvent": { "$className": "RemoteEvent" }
       },
       "Assets": {
         "$className": "Folder",
