@@ -443,10 +443,13 @@ local function runIntermission()
 	return true
 end
 
+local raceNumber = 0
+
 local function runRace()
-	-- Build track
+	raceNumber += 1
+	-- Build track (showcase Hanok Moonlit Roofs on race #1, then cycle themes)
 	setLobbyBoardText("BUILDING ROOFTOPS...", Color3.fromRGB(255, 210, 90))
-	currentTrack = TrackService.Build()
+	currentTrack = TrackService.Build(raceNumber == 1 and "OrientalNight" or nil)
 	racers = {}
 	finishOrder = {}
 

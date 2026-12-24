@@ -80,16 +80,38 @@ moonPart.Parent = fxFolder
 local moonHalo = Instance.new("Part")
 moonHalo.Name = "BackdropMoonHalo"
 moonHalo.Shape = Enum.PartType.Cylinder
-moonHalo.Size = Vector3.new(4, 290, 290)
+moonHalo.Size = Vector3.new(4, 300, 300)
 moonHalo.Anchored = true
 moonHalo.CanCollide = false
 moonHalo.CanQuery = false
 moonHalo.CanTouch = false
 moonHalo.CastShadow = false
 moonHalo.Material = Enum.Material.Neon
-moonHalo.Transparency = 0.72
-moonHalo.Color = Color3.fromRGB(255, 190, 140)
+moonHalo.Transparency = 0.74
+moonHalo.Color = Color3.fromRGB(255, 206, 150)
 moonHalo.Parent = fxFolder
+
+-- Layered 3D moonlit mist clouds drifting slowly across the sky
+local skyClouds: { { Part: BasePart, OffsetX: number, OffsetY: number, Z: number, Speed: number } } = {}
+for i, cfg in ipairs({
+	{ w = 220, h = 22, ox = 150, oy = 110, z = -720, spd = -5, tr = 0.72 },
+	{ w = 290, h = 28, ox = 310, oy = 165, z = -760, spd = -3.2, tr = 0.78 },
+	{ w = 180, h = 18, ox = 40, oy = 82, z = -640, spd = -7.5, tr = 0.8 },
+}) do
+	local cl = Instance.new("Part")
+	cl.Name = "MoonCloud_" .. i
+	cl.Size = Vector3.new(cfg.w, cfg.h, 14)
+	cl.Material = Enum.Material.Neon
+	cl.Color = Color3.fromRGB(162, 174, 224)
+	cl.Transparency = cfg.tr
+	cl.Anchored = true
+	cl.CanCollide = false
+	cl.CanQuery = false
+	cl.CanTouch = false
+	cl.CastShadow = false
+	cl.Parent = fxFolder
+	table.insert(skyClouds, { Part = cl, OffsetX = cfg.ox, OffsetY = cfg.oy, Z = cfg.z, Speed = cfg.spd })
+end
 
 local ambientCarrier = Instance.new("Part")
 ambientCarrier.Name = "AmbientParticles"
@@ -428,15 +450,35 @@ local function clearCoins()
 	localCombo = 0
 end
 
+local function addYeopjeonFace(coinPart: BasePart, face: Enum.NormalId)
+	local sg = Instance.new("SurfaceGui")
+	sg.Face = face
+	sg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	sg.PixelsPerStud = 32
+	sg.LightInfluence = 0
+	sg.Parent = coinPart
+	local hole = Instance.new("Frame")
+	hole.BackgroundColor3 = Color3.fromRGB(48, 28, 12)
+	hole.BorderSizePixel = 0
+	hole.AnchorPoint = Vector2.new(0.5, 0.5)
+	hole.Position = UDim2.fromScale(0.5, 0.5)
+	hole.Size = UDim2.fromScale(0.32, 0.32)
+	hole.Parent = sg
+	local st = Instance.new("UIStroke")
+	st.Color = Color3.fromRGB(186, 114, 16)
+	st.Thickness = 3
+	st.Parent = hole
+end
+
 local function spawnCoins(positions: { Vector3 })
 	clearCoins()
 	for id, pos in ipairs(positions) do
 		local c = Instance.new("Part")
 		c.Name = "Coin_" .. tostring(id)
 		c.Shape = Enum.PartType.Cylinder
-		c.Size = Vector3.new(0.5, 2.7, 2.7)
+		c.Size = Vector3.new(0.45, 2.8, 2.8)
 		c.CFrame = CFrame.new(pos) * CFrame.Angles(0, math.rad(90), 0)
-		c.Color = Color3.fromRGB(255, 206, 56)
+		c.Color = Color3.fromRGB(255, 212, 76)
 		c.Material = Enum.Material.Neon
 		c.Anchored = true
 		c.CanCollide = false
@@ -444,6 +486,8 @@ local function spawnCoins(positions: { Vector3 })
 		c.CanTouch = false
 		c.CastShadow = false
 		c.Parent = coinsFolder
+		addYeopjeonFace(c, Enum.NormalId.Left)
+		addYeopjeonFace(c, Enum.NormalId.Right)
 
 		table.insert(activeCoins, {
 			Id = id,
@@ -647,10 +691,14 @@ RunService.RenderStepped:Connect(function(dt: number)
 	local camera = workspace.CurrentCamera
 	if camera then
 		local camPos = camera.CFrame.Position
-		-- Keep parallax moon and ambient petals/sparks anchored relative to camera
+		-- Keep parallax moon, mist clouds and ambient petals/sparks anchored relative to camera
 		local moonPos = Vector3.new(camPos.X + 260, math.max(camPos.Y * 0.25 + 145, 95), -880)
 		moonPart.Position = moonPos
 		moonHalo.CFrame = CFrame.new(moonPos + Vector3.new(0, 0, -25)) * CFrame.Angles(0, math.rad(90), 0)
+		for _, cl in ipairs(skyClouds) do
+			local drift = ((elapsed * cl.Speed) % 480) - 240
+			cl.Part.Position = Vector3.new(camPos.X + cl.OffsetX + drift, math.max(camPos.Y * 0.25 + cl.OffsetY, 62), cl.Z)
+		end
 		ambientCarrier.Position = camPos + Vector3.new(18, 14, -22)
 	end
 

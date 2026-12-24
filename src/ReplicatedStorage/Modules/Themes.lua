@@ -8,58 +8,60 @@ local Themes = {}
 
 Themes.OrientalNight = {
 	Id = "OrientalNight",
-	DisplayName = "MOONLIT ROOFTOPS",
-	Weight = 3,
+	DisplayName = "HANOK MOONLIT ROOFS",
+	Weight = 5,
 
-	-- roofs / buildings
-	RoofColor = Color3.fromRGB(44, 52, 78),
-	RoofTileColor = Color3.fromRGB(30, 36, 58),
+	-- Hanok roofs & high-contrast traditional walls (inspired by Korean Hanok reference)
+	RoofColor = Color3.fromRGB(54, 58, 68), -- crisp charcoal Giwa ridge (clear landing silhouette)
+	RoofTileColor = Color3.fromRGB(38, 42, 52), -- deep charcoal Giwa tiles
 	RoofMaterial = Enum.Material.Slate,
-	RidgeColor = Color3.fromRGB(22, 26, 40),
-	EaveTipColor = Color3.fromRGB(210, 170, 90),
-	WallColor = Color3.fromRGB(96, 44, 36),
-	WallMaterial = Enum.Material.WoodPlanks,
-	PillarColor = Color3.fromRGB(150, 36, 30),
-	BaseColor = Color3.fromRGB(46, 40, 44),
-	WindowColors = { Color3.fromRGB(255, 176, 92), Color3.fromRGB(255, 206, 128), Color3.fromRGB(255, 140, 70) },
-	AccentColor = Color3.fromRGB(220, 40, 46),
-	LanternColor = Color3.fromRGB(255, 110, 50),
-	ObstacleColor = Color3.fromRGB(120, 80, 50),
-	AnchorStyle = "Lantern",
-	AnchorColor = Color3.fromRGB(255, 120, 60),
+	RidgeColor = Color3.fromRGB(232, 230, 224), -- bright lime-plaster ridge & white Mangwa caps!
+	EaveTipColor = Color3.fromRGB(240, 236, 228), -- crisp white/ivory eave ornaments
+	TimberColor = Color3.fromRGB(64, 40, 28), -- rich dark walnut Hanok beams
+	WallColor = Color3.fromRGB(228, 222, 210), -- warm ivory Hanok plaster wall (strong contrast vs dark roof!)
+	WallMaterial = Enum.Material.SmoothPlastic,
+	PillarColor = Color3.fromRGB(62, 38, 26), -- dark timber columns
+	PagodaRed = Color3.fromRGB(168, 36, 30), -- deep lacquer vermilion for Pagoda towers
+	BaseColor = Color3.fromRGB(116, 112, 106), -- weathered carved granite foundation
+	WindowColors = { Color3.fromRGB(255, 188, 96), Color3.fromRGB(255, 214, 132), Color3.fromRGB(255, 152, 66) },
+	AccentColor = Color3.fromRGB(214, 44, 46), -- Dancheong vermilion
+	LanternColor = Color3.fromRGB(255, 136, 56), -- warm lantern amber
+	ObstacleColor = Color3.fromRGB(112, 72, 42),
+	AnchorStyle = "PagodaEave",
+	AnchorColor = Color3.fromRGB(255, 176, 72),
 
-	-- background
+	-- 3D parallax background
 	BackgroundStyle = "Pagoda",
-	FarColor = Color3.fromRGB(26, 26, 52),
-	MidColor = Color3.fromRGB(34, 30, 58),
-	MountainColor = Color3.fromRGB(20, 22, 44),
-	FarLightColor = Color3.fromRGB(255, 170, 90),
+	FarColor = Color3.fromRGB(40, 24, 34),
+	MidColor = Color3.fromRGB(50, 44, 62),
+	MountainColor = Color3.fromRGB(22, 26, 48),
+	FarLightColor = Color3.fromRGB(255, 166, 62), -- glowing golden pagoda tiers
 
 	-- ambience
-	MoonColor = Color3.fromRGB(255, 236, 196),
-	ParticleColor = Color3.fromRGB(255, 170, 200), -- falling sakura petals
+	MoonColor = Color3.fromRGB(255, 242, 210),
+	ParticleColor = Color3.fromRGB(255, 184, 212), -- drifting sakura petals
 	Lighting = {
-		ClockTime = 0.2,
-		Brightness = 1.4,
-		Ambient = Color3.fromRGB(58, 50, 96),
-		OutdoorAmbient = Color3.fromRGB(86, 76, 140),
-		ExposureCompensation = 0.25,
+		ClockTime = 0.25,
+		Brightness = 2.0,
+		Ambient = Color3.fromRGB(72, 76, 114),
+		OutdoorAmbient = Color3.fromRGB(108, 118, 166),
+		ExposureCompensation = 0.35,
 		Atmosphere = {
-			Density = 0.34,
-			Offset = 0.12,
-			Color = Color3.fromRGB(120, 92, 170),
-			Decay = Color3.fromRGB(70, 40, 90),
-			Glare = 0.4,
-			Haze = 1.8,
+			Density = 0.28,
+			Offset = 0.16,
+			Color = Color3.fromRGB(122, 132, 186),
+			Decay = Color3.fromRGB(58, 48, 86),
+			Glare = 0.45,
+			Haze = 1.6,
 		},
 		ColorCorrection = {
-			Brightness = 0.02,
-			Contrast = 0.12,
-			Saturation = 0.18,
-			TintColor = Color3.fromRGB(255, 240, 250),
+			Brightness = 0.03,
+			Contrast = 0.14,
+			Saturation = 0.16,
+			TintColor = Color3.fromRGB(255, 248, 242),
 		},
-		Bloom = { Intensity = 0.9, Size = 28, Threshold = 1.15 },
-		SunRays = { Intensity = 0.04, Spread = 0.6 },
+		Bloom = { Intensity = 0.85, Size = 28, Threshold = 1.15 },
+		SunRays = { Intensity = 0.05, Spread = 0.65 },
 	},
 }
 

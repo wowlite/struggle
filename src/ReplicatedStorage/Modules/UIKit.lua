@@ -14,26 +14,26 @@ local UIKit = {}
 
 local C3 = Color3.fromRGB
 UIKit.Palette = {
-	Ink = C3(14, 12, 30),
-	Night = C3(24, 20, 48),
-	Panel = C3(34, 28, 66),
-	PanelLight = C3(58, 48, 106),
-	Line = C3(110, 90, 190),
-	Gold = C3(255, 210, 70),
-	GoldDeep = C3(240, 140, 26),
-	Red = C3(255, 70, 96),
-	RedDeep = C3(190, 20, 60),
-	Cyan = C3(70, 230, 255),
-	CyanDeep = C3(30, 120, 255),
-	Purple = C3(170, 100, 255),
-	PurpleDeep = C3(100, 40, 200),
-	Green = C3(110, 245, 140),
-	GreenDeep = C3(20, 170, 90),
-	White = C3(255, 255, 255),
-	Text = C3(255, 250, 244),
-	TextDim = C3(196, 186, 232),
-	Silver = C3(210, 220, 235),
-	Bronze = C3(230, 150, 90),
+	Ink = C3(14, 11, 18), -- deep sumi ink / black lacquer
+	Night = C3(24, 19, 30), -- dark lacquered wood
+	Panel = C3(30, 23, 36), -- lacquer panel base
+	PanelLight = C3(54, 41, 60), -- warm illuminated lacquer top
+	Line = C3(186, 146, 78), -- antique brass trim
+	Gold = C3(255, 214, 92), -- royal gold leaf
+	GoldDeep = C3(204, 134, 24), -- burnished brass
+	Red = C3(228, 56, 52), -- Dancheong vermilion
+	RedDeep = C3(142, 22, 26), -- deep cinnabar lacquer
+	Cyan = C3(76, 226, 196), -- celadon jade glow
+	CyanDeep = C3(24, 138, 128), -- deep jade
+	Purple = C3(188, 112, 255), -- royal twilight amethyst
+	PurpleDeep = C3(104, 46, 178),
+	Green = C3(106, 238, 152),
+	GreenDeep = C3(26, 156, 92),
+	White = C3(255, 252, 244), -- warm Hanji white
+	Text = C3(255, 248, 234),
+	TextDim = C3(212, 198, 182), -- warm parchment muted text
+	Silver = C3(218, 224, 232),
+	Bronze = C3(226, 146, 86),
 }
 local P = UIKit.Palette
 
@@ -195,14 +195,16 @@ function UIKit.Shadow(target: GuiObject, offset: number?, transparency: number?,
 	return shadow
 end
 
--- Glossy panel: gradient fill, bright inner rim, dark outer stroke.
+-- Lacquered glossy panel: warm gradient fill, fine inlaid inner rim, dark outer stroke.
 function UIKit.Panel(props: { [string]: any }): Frame
 	local colors = props.Colors or { P.PanelLight, P.Panel }
-	local radius = props.Radius or 20
+	local radius = props.Radius or 18
 	local strokeColor = props.StrokeColor or P.Ink
+	local ornaments = props.Ornaments
 	props.Colors = nil
 	props.Radius = nil
 	props.StrokeColor = nil
+	props.Ornaments = nil
 	local frame = Create("Frame", {
 		BackgroundColor3 = Color3.new(1, 1, 1),
 		BorderSizePixel = 0,
@@ -214,24 +216,145 @@ function UIKit.Panel(props: { [string]: any }): Frame
 	end
 	UIKit.Corner(frame, radius)
 	UIKit.Gradient(frame, colors, 90)
-	UIKit.Stroke(frame, strokeColor, 4)
-	-- inner highlight rim (top gloss)
+	UIKit.Stroke(frame, strokeColor, 3.5)
+
+	-- Subtle inlaid gold-leaf inner hairline frame
+	local innerRim = Create("Frame", {
+		Name = "InnerRim",
+		BackgroundTransparency = 1,
+		Position = UDim2.fromOffset(4, 4),
+		Size = UDim2.new(1, -8, 1, -8),
+		ZIndex = frame.ZIndex,
+		Parent = frame,
+	})
+	UIKit.Corner(innerRim, math.max(radius - 4, 4))
+	UIKit.Stroke(innerRim, P.Gold, 1.4, 0.65)
+
+	-- Soft top lacquer gloss sheen
 	local gloss = Create("Frame", {
 		Name = "Gloss",
-		BackgroundColor3 = Color3.new(1, 1, 1),
-		BackgroundTransparency = 0.86,
-		Size = UDim2.new(1, -12, 0.42, 0),
+		BackgroundColor3 = Color3.fromRGB(255, 248, 230),
+		BackgroundTransparency = 0.88,
+		Size = UDim2.new(1, -12, 0.38, 0),
 		Position = UDim2.fromOffset(6, 5),
 		ZIndex = frame.ZIndex,
 		Parent = frame,
 	})
 	UIKit.Corner(gloss, math.max(radius - 5, 4))
 	UIKit.Gradient(gloss, { Color3.new(1, 1, 1), Color3.new(1, 1, 1) }, 90, NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 0.2),
+		NumberSequenceKeypoint.new(0, 0.15),
 		NumberSequenceKeypoint.new(1, 1),
 	}))
+
+	if ornaments then
+		UIKit.OrnamentCorners(frame, type(ornaments) == "userdata" and ornaments or P.Gold, 14, frame.ZIndex + 2)
+	end
+
 	frame.Parent = props.Parent
 	return frame
+end
+
+-- Traditional Korean inlaid golden L-bracket corner ornaments (단청 문살 코너)
+function UIKit.OrnamentCorners(parent: Instance, color: Color3?, length: number?, zIndex: number?)
+	local col = color or P.Gold
+	local len = length or 14
+	local thick = 2.5
+	local pad = 7
+	local z = zIndex or 2
+	local corners = {
+		{ ax = 0, ay = 0, px = pad, py = pad },
+		{ ax = 1, ay = 0, px = -pad, py = pad },
+		{ ax = 0, ay = 1, px = pad, py = -pad },
+		{ ax = 1, ay = 1, px = -pad, py = -pad },
+	}
+	for _, c in ipairs(corners) do
+		local h = Create("Frame", {
+			BackgroundColor3 = col,
+			BackgroundTransparency = 0.18,
+			BorderSizePixel = 0,
+			AnchorPoint = Vector2.new(c.ax, c.ay),
+			Position = UDim2.new(c.ax, c.px, c.ay, c.py),
+			Size = UDim2.fromOffset(len, thick),
+			ZIndex = z,
+			Parent = parent,
+		})
+		UIKit.Round(h)
+		local v = Create("Frame", {
+			BackgroundColor3 = col,
+			BackgroundTransparency = 0.18,
+			BorderSizePixel = 0,
+			AnchorPoint = Vector2.new(c.ax, c.ay),
+			Position = UDim2.new(c.ax, c.px, c.ay, c.py),
+			Size = UDim2.fromOffset(thick, len),
+			ZIndex = z,
+			Parent = parent,
+		})
+		UIKit.Round(v)
+	end
+end
+
+-- Stylized Hanok upturned Giwa roof-eave crest crowning plaques & headers (처마 장식)
+function UIKit.EaveCrest(parent: Instance, roofColor: Color3?, accentColor: Color3?, zIndex: number?)
+	local rCol = roofColor or C3(42, 46, 58)
+	local gCol = accentColor or P.Gold
+	local z = zIndex or 4
+
+	-- Central ridge bar
+	local ridge = Create("Frame", {
+		Name = "HanokRidge",
+		BackgroundColor3 = rCol,
+		BorderSizePixel = 0,
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 0, 2),
+		Size = UDim2.new(0.86, 0, 0, 8),
+		ZIndex = z,
+		Parent = parent,
+	})
+	UIKit.Corner(ridge, 4)
+	UIKit.Stroke(ridge, P.Ink, 2)
+
+	-- Bright white-gold Mangwa highlight along top of ridge
+	local highlight = Create("Frame", {
+		BackgroundColor3 = gCol,
+		BorderSizePixel = 0,
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 1),
+		Size = UDim2.new(0.92, 0, 0, 2),
+		ZIndex = z + 1,
+		Parent = ridge,
+	})
+	UIKit.Round(highlight)
+
+	-- Left & right upturned Hanok eave wings!
+	for _, side in ipairs({ -1, 1 }) do
+		local wing = Create("Frame", {
+			Name = side < 0 and "EaveL" or "EaveR",
+			BackgroundColor3 = rCol,
+			BorderSizePixel = 0,
+			AnchorPoint = Vector2.new(side < 0 and 1 or 0, 0.5),
+			Position = UDim2.new(side < 0 and 0.08 or 0.92, 0, 0, -2),
+			Size = UDim2.fromOffset(28, 7),
+			Rotation = side * -22,
+			ZIndex = z,
+			Parent = parent,
+		})
+		UIKit.Corner(wing, 3)
+		UIKit.Stroke(wing, P.Ink, 2)
+		-- Upturned gold Mangwa tip jewel
+		local tip = Create("Frame", {
+			BackgroundColor3 = gCol,
+			BorderSizePixel = 0,
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(side < 0 and 0.08 or 0.92, 0.5),
+			Size = UDim2.fromOffset(7, 7),
+			Rotation = 45,
+			ZIndex = z + 1,
+			Parent = wing,
+		})
+		UIKit.Stroke(tip, P.Ink, 1.5)
+	end
+
+	return ridge
 end
 
 ------------------------------------------------------------------------
@@ -369,6 +492,7 @@ end
 ------------------------------------------------------------------------
 -- widgets
 ------------------------------------------------------------------------
+-- Authentic Korean Yeopjeon (엽전 — golden coin with square center hole)
 function UIKit.CoinIcon(parent: Instance, size: number, position: UDim2?, anchor: Vector2?)
 	local coin = Create("Frame", {
 		Name = "CoinIcon",
@@ -379,28 +503,28 @@ function UIKit.CoinIcon(parent: Instance, size: number, position: UDim2?, anchor
 		Parent = parent,
 	})
 	UIKit.Round(coin)
-	UIKit.Gradient(coin, { C3(255, 240, 140), P.Gold, P.GoldDeep }, 70)
-	UIKit.Stroke(coin, C3(120, 60, 0), math.max(2, size / 14))
+	UIKit.Gradient(coin, { C3(255, 244, 160), P.Gold, P.GoldDeep }, 65)
+	UIKit.Stroke(coin, C3(110, 56, 8), math.max(2, size / 14))
 	local inner = Create("Frame", {
 		BackgroundTransparency = 1,
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromScale(0.62, 0.62),
+		Size = UDim2.fromScale(0.76, 0.76),
 		Parent = coin,
 	})
 	UIKit.Round(inner)
-	UIKit.Stroke(inner, C3(200, 110, 10), math.max(1.5, size / 18), 0.2)
-	UIKit.Text({
-		Text = "W",
-		Font = UIKit.Fonts.Title,
-		TextColor3 = C3(255, 250, 210),
-		StrokeColor = C3(170, 90, 0),
-		StrokeThickness = 1.5,
-		Size = UDim2.fromScale(0.9, 0.9),
+	UIKit.Stroke(inner, C3(186, 106, 16), math.max(1.5, size / 18), 0.15)
+	-- Iconic square hole in the center of the Yeopjeon coin
+	local hole = Create("Frame", {
+		Name = "SquareHole",
+		BackgroundColor3 = P.Ink,
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.55),
-		Parent = inner,
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(0.32, 0.32),
+		Parent = coin,
 	})
+	UIKit.Corner(hole, 2)
+	UIKit.Stroke(hole, C3(154, 82, 12), math.max(1.5, size / 20))
 	return coin
 end
 

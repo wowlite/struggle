@@ -153,82 +153,128 @@ function Context:OrientalBuilding(x0: number, len: number, top: number, opts: { 
 	local t = self.Theme
 	local rng = self.Rng
 	local m = Instance.new("Model")
-	m.Name = "Building"
+	m.Name = "HanokBuilding"
 	m.Parent = self.Folder
 	local xc = x0 + len / 2
+	local timber = t.TimberColor or Color3.fromRGB(64, 40, 28)
+	local whiteCap = t.RidgeColor or Color3.fromRGB(232, 230, 224)
 
-	-- walkable ridge
-	solid({ Name = "Roof", Size = V3(len, 2, 8), CFrame = CF(xc, top - 1, 0), Color = t.RoofColor, Material = t.RoofMaterial }, m)
-	-- ridge rails (decor)
-	for _, z in ipairs({ -4.1, 4.1 }) do
-		part({ Name = "RidgeRail", Size = V3(len, 0.6, 0.5), CFrame = CF(xc, top - 0.2, z), Color = t.RidgeColor, Material = Enum.Material.Slate }, m)
+	-- 1. Walkable charcoal Giwa roof ridge (crystal-clear jump/landing edge!)
+	solid({ Name = "Roof", Size = V3(len, 2, 8.2), CFrame = CF(xc, top - 1, 0), Color = t.RoofColor, Material = t.RoofMaterial }, m)
+	-- Bright white traditional lime-plaster ridge beam (용마루) for unmistakable 2.5D silhouette
+	part({ Name = "Yongmaru", Size = V3(len + 1.6, 0.75, 1.4), CFrame = CF(xc, top + 0.15, -3.6), Color = whiteCap, Material = Enum.Material.SmoothPlastic }, m)
+	part({ Name = "FrontEdgeTrim", Size = V3(len + 1.6, 0.4, 0.55), CFrame = CF(xc, top - 0.15, 4.15), Color = Color3.fromRGB(92, 98, 114), Material = Enum.Material.Slate }, m)
+
+	-- 2. Sweeping charcoal Giwa tiled slopes (front slope faces camera)
+	part({ ClassName = "WedgePart", Name = "SlopeFront", Size = V3(len + 3.6, 7.2, 11.4), CFrame = CF(xc, top - 4.6, 9.8) * CFrame.Angles(0, math.pi, 0), Color = t.RoofTileColor, Material = Enum.Material.Slate }, m)
+	part({ ClassName = "WedgePart", Name = "SlopeBack", Size = V3(len + 3.6, 7.2, 11.4), CFrame = CF(xc, top - 4.6, -9.8), Color = t.RoofTileColor, Material = Enum.Material.Slate }, m)
+
+	-- Sculpted vertical Giwa ribs (수키와) along the front slope (distinct Hanok texture!)
+	local ribStep = 3.8
+	local ribCount = math.max(3, math.floor((len + 2) / ribStep))
+	local slopeLen = math.sqrt(7.2 * 7.2 + 11.4 * 11.4)
+	local slopePitch = math.atan2(7.2, 11.4)
+	for i = 0, ribCount do
+		local rx = (x0 - 1.2) + (i / ribCount) * (len + 2.4)
+		part({
+			Name = "GiwaRib",
+			Size = V3(0.45, 0.45, slopeLen),
+			CFrame = CF(rx, top - 4.45, 9.85) * CFrame.Angles(-slopePitch, 0, 0),
+			Color = Color3.fromRGB(64, 70, 84),
+			Material = Enum.Material.Slate,
+		}, m)
 	end
-	-- tiled slopes (front faces the camera)
-	part({ ClassName = "WedgePart", Name = "SlopeFront", Size = V3(len + 2, 7, 11), CFrame = CF(xc, top - 4.5, 9.5) * CFrame.Angles(0, math.pi, 0), Color = t.RoofTileColor, Material = Enum.Material.ClayRoofTiles }, m)
-	part({ ClassName = "WedgePart", Name = "SlopeBack", Size = V3(len + 2, 7, 11), CFrame = CF(xc, top - 4.5, -9.5), Color = t.RoofTileColor, Material = Enum.Material.ClayRoofTiles }, m)
-	-- eave beam + upturned golden tips
-	part({ Name = "Eave", Size = V3(len + 3, 0.9, 1.3), CFrame = CF(xc, top - 8.3, 15.3), Color = t.RidgeColor, Material = Enum.Material.Wood }, m)
+
+	-- Eave timber beam + upturned curved eave tips + white Mangwa (망와) corner caps!
+	part({ Name = "EaveBeam", Size = V3(len + 4.4, 1.0, 1.5), CFrame = CF(xc, top - 8.5, 15.6), Color = timber, Material = Enum.Material.Wood }, m)
+	part({ Name = "EaveSoffit", Size = V3(len + 3.6, 0.5, 3.8), CFrame = CF(xc, top - 8.4, 13.4), Color = timber:Lerp(Color3.fromRGB(110, 74, 48), 0.35), Material = Enum.Material.WoodPlanks }, m)
 	for _, side in ipairs({ -1, 1 }) do
-		local ex = xc + side * (len / 2 + 1.6)
-		part({ ClassName = "WedgePart", Name = "EaveTip", Size = V3(1, 2.6, 2.4), CFrame = CF(ex, top - 7.2, 15.2) * CFrame.Angles(0, RAD(side * 90), 0), Color = t.EaveTipColor, Material = Enum.Material.Metal }, m)
-		-- chiwei ridge ornament
-		part({ Name = "Ornament", Size = V3(1.2, 3.2, 2), CFrame = CF(xc + side * (len / 2 - 0.6), top + 1.2, 0), Color = t.RidgeColor, Material = Enum.Material.Slate }, m)
-		part({ ClassName = "WedgePart", Name = "OrnamentTip", Size = V3(2, 1.6, 1.2), CFrame = CF(xc + side * (len / 2 - 0.6), top + 3.6, 0) * CFrame.Angles(0, RAD(side * 90), 0), Color = t.EaveTipColor, Material = Enum.Material.Metal }, m)
+		local ex = xc + side * (len / 2 + 1.8)
+		-- Curved upturned corner eave wing (처마 끝 곡선)
+		part({
+			ClassName = "WedgePart",
+			Name = "EaveSweep",
+			Size = V3(2.2, 3.4, 3.8),
+			CFrame = CF(ex + side * 0.9, top - 6.8, 15.2) * CFrame.Angles(0, RAD(side * 90), RAD(side * -14)),
+			Color = t.RoofTileColor,
+			Material = Enum.Material.Slate,
+		}, m)
+		-- Crisp white Mangwa ridge ornaments (like Hanok reference!)
+		part({ Name = "MangwaLower", Size = V3(1.5, 2.0, 2.0), CFrame = CF(ex, top - 6.4, 15.1), Color = whiteCap, Material = Enum.Material.SmoothPlastic }, m)
+		part({ Name = "MangwaRoof", Size = V3(1.4, 2.6, 2.2), CFrame = CF(xc + side * (len / 2 - 0.3), top + 1.0, -3.5), Color = whiteCap, Material = Enum.Material.SmoothPlastic }, m)
+		part({ Name = "CornerRidge", Size = V3(1.1, 1.1, slopeLen + 1.2), CFrame = CF(ex - side * 0.8, top - 4.2, 9.6) * CFrame.Angles(-slopePitch, RAD(side * 6), 0), Color = Color3.fromRGB(78, 84, 98), Material = Enum.Material.Slate }, m)
 	end
 
-	-- walls
-	local wallTop = top - 8
-	local wallH = 34
-	part({ Name = "Wall", Size = V3(len - 3, wallH, 18), CFrame = CF(xc, wallTop - wallH / 2, 0), Color = t.WallColor, Material = t.WallMaterial }, m)
-	part({ Name = "Base", Size = V3(len - 3, 130, 18), CFrame = CF(xc, wallTop - wallH - 65, 0), Color = t.BaseColor, Material = Enum.Material.Brick }, m)
-	-- second-tier eave (pagoda layering)
-	part({ ClassName = "WedgePart", Name = "LowerEave", Size = V3(len + 1, 3, 5), CFrame = CF(xc, wallTop - 14.5, 11.5) * CFrame.Angles(0, math.pi, 0), Color = t.RoofTileColor, Material = Enum.Material.ClayRoofTiles }, m)
-	part({ Name = "LowerEaveBeam", Size = V3(len + 1, 0.6, 0.8), CFrame = CF(xc, wallTop - 16.2, 14), Color = t.RidgeColor, Material = Enum.Material.Wood }, m)
+	-- 3. Warm Ivory Hanok Plaster Wall (회벽 — high contrast under charcoal roof!)
+	local wallTop = top - 8.5
+	local wallH = 22
+	part({ Name = "PlasterWall", Size = V3(len - 2.6, wallH, 17.6), CFrame = CF(xc, wallTop - wallH / 2, 0), Color = t.WallColor, Material = t.WallMaterial }, m)
+	-- Horizontal walnut timber lintels (상인방 / 중인방 / 하인방)
+	for _, wy in ipairs({ wallTop - 0.8, wallTop - 7.5, wallTop - wallH + 0.8 }) do
+		part({ Name = "Beam", Size = V3(len - 2.2, 1.1, 18.2), CFrame = CF(xc, wy, 0), Color = timber, Material = Enum.Material.Wood }, m)
+	end
 
-	-- pillars + glowing paper windows
-	local bays = math.max(1, math.floor((len - 3) / 14))
+	-- Wooden columns + glowing warm Changhoji lattice doors (격자 창호지 문)
+	local bays = math.max(1, math.floor((len - 3) / 13))
 	local bayW = (len - 3) / bays
 	for b = 0, bays do
 		local px = x0 + 1.5 + b * bayW
-		part({ Name = "Pillar", Size = V3(1.4, wallH, 1.4), CFrame = CF(px, wallTop - wallH / 2, 9.3), Color = t.PillarColor, Material = Enum.Material.Wood }, m)
+		part({ Name = "Pillar", Size = V3(1.3, wallH + 0.5, 1.3), CFrame = CF(px, wallTop - wallH / 2, 9.0), Color = t.PillarColor, Material = Enum.Material.Wood }, m)
+		-- Stone column plinth (주춧돌)
+		part({ Name = "Plinth", Size = V3(1.8, 1.4, 1.8), CFrame = CF(px, wallTop - wallH + 0.3, 9.0), Color = Color3.fromRGB(168, 164, 158), Material = Enum.Material.Cobblestone }, m)
 	end
 	for b = 0, bays - 1 do
 		local bx = x0 + 1.5 + (b + 0.5) * bayW
-		for row, wy in ipairs({ wallTop - 6.5, wallTop - 22 }) do
-			local lit = rng:NextNumber() > 0.18
-			local col = lit and self:Pick(t.WindowColors) or Color3.fromRGB(30, 26, 40)
-			local w = part({
-				Name = "Window",
-				Size = V3(bayW * 0.6, row == 1 and 5.5 or 6.5, 0.4),
-				CFrame = CF(bx, wy, 9.15),
-				Color = col,
-				Material = lit and Enum.Material.Neon or Enum.Material.Glass,
-				Transparency = lit and 0.08 or 0,
-			}, m)
-			if lit then
-				part({ Name = "Lattice", Size = V3(0.25, w.Size.Y, 0.2), CFrame = CF(bx, wy, 9.4), Color = t.RidgeColor }, m)
-				part({ Name = "Lattice", Size = V3(w.Size.X, 0.25, 0.2), CFrame = CF(bx, wy, 9.4), Color = t.RidgeColor }, m)
-			end
+		local lit = rng:NextNumber() > 0.14
+		local col = lit and self:Pick(t.WindowColors) or Color3.fromRGB(64, 54, 48)
+		local dw = bayW * 0.62
+		local dh = 12.2
+		local dy = wallTop - 14.5
+		-- Dark wood door frame
+		part({ Name = "DoorFrame", Size = V3(dw + 1.0, dh + 1.0, 0.5), CFrame = CF(bx, dy, 8.95), Color = timber, Material = Enum.Material.Wood }, m)
+		-- Glowing Hanji paper pane
+		part({
+			Name = "Changhoji",
+			Size = V3(dw, dh, 0.35),
+			CFrame = CF(bx, dy, 9.1),
+			Color = col,
+			Material = lit and Enum.Material.Neon or Enum.Material.SmoothPlastic,
+			Transparency = lit and 0.12 or 0,
+		}, m)
+		-- Traditional fine wooden lattice bars (창살)
+		for _, ox in ipairs({ -dw * 0.25, 0, dw * 0.25 }) do
+			part({ Name = "LatticeV", Size = V3(0.22, dh, 0.25), CFrame = CF(bx + ox, dy, 9.3), Color = timber }, m)
+		end
+		for _, oy in ipairs({ -dh * 0.28, 0, dh * 0.28 }) do
+			part({ Name = "LatticeH", Size = V3(dw, 0.22, 0.25), CFrame = CF(bx, dy + oy, 9.3), Color = timber }, m)
 		end
 	end
 
-	-- hanging lanterns under the front eave
-	local lanternCount = math.max(1, math.floor(len / 24))
+	-- 4. Wooden Maru Veranda (대청마루) + Layered Granite Stone Terrace (기단 석축)
+	local maruY = wallTop - wallH - 0.6
+	part({ Name = "MaruDeck", Size = V3(len + 0.4, 1.3, 21.4), CFrame = CF(xc, maruY, 1.2), Color = Color3.fromRGB(92, 60, 38), Material = Enum.Material.WoodPlanks }, m)
+	-- Tiered carved stone terrace foundation (matching Hanok reference!)
+	part({ Name = "StoneTerrace1", Size = V3(len + 3.2, 5.4, 24.4), CFrame = CF(xc, maruY - 3.3, 1.6), Color = Color3.fromRGB(136, 132, 124), Material = Enum.Material.Cobblestone }, m)
+	part({ Name = "StoneTerrace2", Size = V3(len + 6.0, 6.2, 27.2), CFrame = CF(xc, maruY - 9.1, 2.0), Color = t.BaseColor, Material = Enum.Material.Cobblestone }, m)
+	part({ Name = "FoundationCliff", Size = V3(len + 2.0, 125, 22), CFrame = CF(xc, maruY - 74.5, 0.5), Color = Color3.fromRGB(54, 52, 62), Material = Enum.Material.Slate }, m)
+
+	-- Warm hanging lanterns under the front Hanok eave
+	local lanternCount = math.max(1, math.floor(len / 26))
 	for i = 1, lanternCount do
 		local lx = x0 + (i - 0.5) * (len / lanternCount)
-		part({ Name = "String", Size = V3(0.15, 2.2, 0.15), CFrame = CF(lx, top - 9.8, 15.3), Color = Color3.fromRGB(30, 20, 20) }, m)
-		local body = part({ Name = "Lantern", Shape = Enum.PartType.Ball, Size = V3(2.3, 2.3, 2.3), CFrame = CF(lx, top - 12, 15.3), Color = t.LanternColor, Material = Enum.Material.Neon }, m)
-		part({ Name = "LanternCap", Shape = Enum.PartType.Cylinder, Size = V3(0.4, 1.4, 1.4), CFrame = CF(lx, top - 10.9, 15.3) * CFrame.Angles(0, 0, RAD(90)), Color = Color3.fromRGB(30, 20, 20) }, m)
-		part({ Name = "LanternCap", Shape = Enum.PartType.Cylinder, Size = V3(0.4, 1.4, 1.4), CFrame = CF(lx, top - 13.1, 15.3) * CFrame.Angles(0, 0, RAD(90)), Color = Color3.fromRGB(30, 20, 20) }, m)
+		part({ Name = "String", Size = V3(0.14, 2.2, 0.14), CFrame = CF(lx, top - 10.0, 15.6), Color = timber }, m)
+		local body = part({ Name = "Lantern", Shape = Enum.PartType.Ball, Size = V3(2.2, 2.4, 2.2), CFrame = CF(lx, top - 12.1, 15.6), Color = t.LanternColor, Material = Enum.Material.Neon }, m)
+		part({ Name = "LanternCap", Shape = Enum.PartType.Cylinder, Size = V3(0.35, 1.4, 1.4), CFrame = CF(lx, top - 11.0, 15.6) * CFrame.Angles(0, 0, RAD(90)), Color = timber }, m)
+		part({ Name = "LanternCap", Shape = Enum.PartType.Cylinder, Size = V3(0.35, 1.4, 1.4), CFrame = CF(lx, top - 13.2, 15.6) * CFrame.Angles(0, 0, RAD(90)), Color = timber }, m)
 		if i % 2 == 1 then
-			self:Light(body, t.LanternColor, 16, 1.4)
+			self:Light(body, t.LanternColor, 18, 1.5)
 		end
 	end
 
-	-- vertical banner with kanji
-	if len >= 34 and rng:NextNumber() < 0.6 then
-		local banner = part({ Name = "Banner", Size = V3(3.2, 9, 0.3), CFrame = CF(x0 + 1.5 + bayW, wallTop - 9, 10.2), Color = t.AccentColor, Material = Enum.Material.Fabric }, m)
-		signGui(banner, Enum.NormalId.Back, self:Pick(KANJI), Color3.fromRGB(255, 236, 200), Enum.Font.GothamBlack)
+	-- Optional vermilion plaque / banner with Korean-Chinese brushwork character
+	if len >= 34 and rng:NextNumber() < 0.55 then
+		local banner = part({ Name = "Banner", Size = V3(3.2, 8.6, 0.3), CFrame = CF(x0 + 1.5 + bayW, wallTop - 7.5, 10.0), Color = t.AccentColor, Material = Enum.Material.Fabric }, m)
+		signGui(banner, Enum.NormalId.Back, self:Pick(KANJI), Color3.fromRGB(255, 236, 196), Enum.Font.GothamBlack)
 	end
 
 	self:Safe(V3(x0 + math.min(8, len / 2), top + 3.5, 0))
@@ -299,9 +345,71 @@ function Context:Building(x0: number, len: number, top: number, opts: { [string]
 end
 
 ------------------------------------------------------------------------
+-- Stylized Multi-Tier Oriental Pagoda Tower (matches reference pagoda!)
+------------------------------------------------------------------------
+function Context:PagodaTower(x: number, eaveY: number, z: number, tiers: number, baseW: number, parent: Instance)
+	local t = self.Theme
+	local roofCol = t.RoofTileColor or Color3.fromRGB(40, 42, 52)
+	local redCol = t.PagodaRed or Color3.fromRGB(168, 36, 30)
+	local glowCol = t.FarLightColor or Color3.fromRGB(255, 174, 68)
+	local gold = Color3.fromRGB(255, 210, 88)
+
+	local m = Instance.new("Model")
+	m.Name = "PagodaTower"
+	m.Parent = parent
+
+	-- Tower extends down into the chasm mist so it looks grounded in 3D space
+	local tierH = 6.2
+	local roofH = 1.6
+	local totalBodyH = tiers * (tierH + roofH)
+	local baseY = eaveY - totalBodyH + 8
+
+	-- Stone terrace pedestal below the pagoda
+	part({ Name = "Pedestal", Size = V3(baseW + 8, 95, baseW + 8), CFrame = CF(x, baseY - 47.5, z), Color = Color3.fromRGB(92, 90, 96), Material = Enum.Material.Cobblestone }, m)
+	part({ Name = "PedestalTrim", Size = V3(baseW + 10, 2.2, baseW + 10), CFrame = CF(x, baseY + 1.1, z), Color = Color3.fromRGB(132, 128, 124), Material = Enum.Material.Cobblestone }, m)
+
+	local y = baseY + 2.2
+	for k = 0, tiers - 1 do
+		local w = math.max(baseW - k * 2.1, 7)
+		local eaveW = w + 7.2
+		-- Glowing amber interior core
+		part({ Name = "GlowCore", Size = V3(w - 1.2, tierH - 0.8, w - 1.2), CFrame = CF(x, y + tierH / 2, z), Color = glowCol, Material = Enum.Material.Neon }, m)
+		-- Vermilion corner pillars + wooden balustrade band (gives iconic glowing slit look!)
+		for _, sx in ipairs({ -1, 1 }) do
+			for _, sz in ipairs({ -1, 1 }) do
+				part({ Name = "Col", Size = V3(1.1, tierH, 1.1), CFrame = CF(x + sx * (w / 2 - 0.5), y + tierH / 2, z + sz * (w / 2 - 0.5)), Color = redCol, Material = Enum.Material.Wood }, m)
+			end
+		end
+		part({ Name = "Railing", Size = V3(w + 1.6, 1.2, w + 1.6), CFrame = CF(x, y + 0.7, z), Color = redCol, Material = Enum.Material.Wood }, m)
+		y += tierH
+		-- Sweeping dark eave slab + upturned corner tips
+		part({ Name = "EaveRoof", Size = V3(eaveW, roofH, eaveW), CFrame = CF(x, y + roofH / 2, z), Color = roofCol, Material = Enum.Material.Slate }, m)
+		part({ Name = "EaveUnder", Size = V3(eaveW - 1.2, 0.55, eaveW - 1.2), CFrame = CF(x, y - 0.15, z), Color = redCol, Material = Enum.Material.Wood }, m)
+		for _, sx in ipairs({ -1, 1 }) do
+			part({
+				ClassName = "WedgePart",
+				Name = "CornerCurl",
+				Size = V3(2.2, 2.0, 2.4),
+				CFrame = CF(x + sx * (eaveW / 2 + 0.8), y + 1.4, z + eaveW / 2 - 0.5) * CFrame.Angles(0, RAD(sx * 90), 0),
+				Color = roofCol,
+				Material = Enum.Material.Slate,
+			}, m)
+		end
+		y += roofH
+	end
+
+	-- Pyramid roof crown + shining golden spire (상륜부)
+	local topW = math.max(baseW - (tiers - 1) * 2.1, 7) + 4
+	part({ Name = "Crown1", Size = V3(topW * 0.72, 2.4, topW * 0.72), CFrame = CF(x, y + 1.2, z), Color = roofCol, Material = Enum.Material.Slate }, m)
+	part({ Name = "Crown2", Size = V3(topW * 0.4, 2.2, topW * 0.4), CFrame = CF(x, y + 3.4, z), Color = roofCol, Material = Enum.Material.Slate }, m)
+	part({ Name = "Spire", Shape = Enum.PartType.Cylinder, Size = V3(8.5, 1.0, 1.0), CFrame = CF(x, y + 8.4, z) * CFrame.Angles(0, 0, RAD(90)), Color = gold, Material = Enum.Material.Neon }, m)
+	return m
+end
+
+------------------------------------------------------------------------
 -- gameplay props
 ------------------------------------------------------------------------
-function Context:Anchor(pos: Vector3)
+function Context:Anchor(pos: Vector3, withTower: boolean?)
 	local t = self.Theme
 	local m = Instance.new("Model")
 	m.Name = "WireAnchor"
@@ -310,10 +418,10 @@ function Context:Anchor(pos: Vector3)
 	CollectionService:AddTag(hook, "WireAnchor")
 	m.PrimaryPart = hook
 
-	-- golden hook ring (faces camera)
+	-- Glowing golden hook ring (faces camera)
 	for i = 1, 8 do
 		local a = (i / 8) * math.pi * 2
-		part({ Name = "Ring", Size = V3(0.35, 0.9, 0.35), CFrame = CF(pos) * CFrame.Angles(0, 0, a) * CF(0, 1.1, 0), Color = Color3.fromRGB(255, 210, 90), Material = Enum.Material.Neon }, m)
+		part({ Name = "Ring", Size = V3(0.38, 0.95, 0.38), CFrame = CF(pos) * CFrame.Angles(0, 0, a) * CF(0, 1.15, 0), Color = Color3.fromRGB(255, 218, 96), Material = Enum.Material.Neon }, m)
 	end
 
 	if t.AnchorStyle == "Drone" then
@@ -324,14 +432,26 @@ function Context:Anchor(pos: Vector3)
 		end
 		part({ Name = "Eye", Shape = Enum.PartType.Ball, Size = V3(1.2, 1.2, 1.2), CFrame = CF(pos + V3(0, 1.6, 0.9)), Color = t.AnchorColor, Material = Enum.Material.Neon }, m)
 		self:Light(body, t.AnchorColor, 18, 2)
+	elseif t.AnchorStyle == "PagodaEave" and withTower ~= false then
+		-- Iconic multi-tier glowing Pagoda Tower rising behind the wire gap + projecting vermilion crane arm!
+		local towerZ = -15
+		self:PagodaTower(pos.X, pos.Y + 4, towerZ, 4, 15, m)
+		-- Projecting Dancheong timber crane beam extending forward from the pagoda eave to z = 0
+		part({ Name = "CraneArm", Size = V3(1.1, 1.1, math.abs(towerZ) + 2), CFrame = CF(pos.X, pos.Y + 4.2, towerZ / 2), Color = t.PagodaRed or Color3.fromRGB(168, 36, 30), Material = Enum.Material.Wood }, m)
+		part({ Name = "CraneGoldTip", Size = V3(1.4, 1.4, 1.4), CFrame = CF(pos.X, pos.Y + 4.2, 0.8), Color = Color3.fromRGB(255, 210, 88), Material = Enum.Material.Metal }, m)
+		part({ Name = "Cord", Size = V3(0.16, 2.8, 0.16), CFrame = CF(pos + V3(0, 2.6, 0)), Color = Color3.fromRGB(48, 30, 24) }, m)
+		-- Warm glowing lantern right above the golden wire ring
+		local lantern = part({ Name = "PaperLantern", Shape = Enum.PartType.Cylinder, Size = V3(3.0, 2.6, 2.6), CFrame = CF(pos + V3(0, 2.4, 0)) * CFrame.Angles(0, 0, RAD(90)), Color = t.AnchorColor, Material = Enum.Material.Neon }, m)
+		part({ Name = "CapTop", Shape = Enum.PartType.Cylinder, Size = V3(0.4, 2.9, 2.9), CFrame = CF(pos + V3(0, 4.0, 0)) * CFrame.Angles(0, 0, RAD(90)), Color = Color3.fromRGB(58, 26, 20), Material = Enum.Material.Wood }, m)
+		part({ Name = "CapBot", Shape = Enum.PartType.Cylinder, Size = V3(0.4, 2.9, 2.9), CFrame = CF(pos + V3(0, 0.8, 0)) * CFrame.Angles(0, 0, RAD(90)), Color = Color3.fromRGB(58, 26, 20), Material = Enum.Material.Wood }, m)
+		self:Light(lantern, t.AnchorColor, 24, 2.2)
 	else
-		-- floating paper sky-lantern holding the hook
+		-- Floating sky-lantern holding the hook (used above roofs so towers never clip roofs)
 		part({ Name = "Cord", Size = V3(0.12, 2, 0.12), CFrame = CF(pos + V3(0, 2.2, 0)), Color = Color3.fromRGB(40, 30, 30) }, m)
 		local body = part({ Name = "Paper", Shape = Enum.PartType.Cylinder, Size = V3(3.6, 3, 3), CFrame = CF(pos + V3(0, 5, 0)) * CFrame.Angles(0, 0, RAD(90)), Color = t.AnchorColor, Material = Enum.Material.Neon }, m)
 		part({ Name = "Cap", Shape = Enum.PartType.Cylinder, Size = V3(0.5, 3.3, 3.3), CFrame = CF(pos + V3(0, 6.9, 0)) * CFrame.Angles(0, 0, RAD(90)), Color = Color3.fromRGB(60, 20, 20), Material = Enum.Material.Wood }, m)
 		part({ Name = "Cap", Shape = Enum.PartType.Cylinder, Size = V3(0.5, 3.3, 3.3), CFrame = CF(pos + V3(0, 3.1, 0)) * CFrame.Angles(0, 0, RAD(90)), Color = Color3.fromRGB(60, 20, 20), Material = Enum.Material.Wood }, m)
-		local tassel = part({ Name = "Tassel", Size = V3(0.3, 1.4, 0.3), CFrame = CF(pos + V3(0, 1.8, 0.8)), Color = Color3.fromRGB(255, 220, 80), Material = Enum.Material.Neon }, m)
-		local _ = tassel
+		part({ Name = "Tassel", Size = V3(0.3, 1.4, 0.3), CFrame = CF(pos + V3(0, 1.8, 0.8)), Color = Color3.fromRGB(255, 220, 80), Material = Enum.Material.Neon }, m)
 		self:Light(body, t.AnchorColor, 20, 2)
 	end
 	return hook
@@ -433,8 +553,8 @@ Chunks.LongRun = {
 			ctx:Obstacle(ox, top)
 			ctx:CoinLine(V3(last, top + 3, 0), V3(ox - 12, top + 3, 0), math.max(2, math.floor((ox - 12 - last) / 5)))
 			ctx:CoinArc(V3(ox - 9, top + 4, 0), V3(ox + 9, top + 4, 0), 7, 5)
-			-- High-speed wire route right above the obstacles
-			ctx:Anchor(V3(ox + 4, top + 30 + (idx % 2) * 3, 0))
+			-- High-speed wire route right above the obstacles (floating lantern so no tower clips the roof)
+			ctx:Anchor(V3(ox + 4, top + 30 + (idx % 2) * 3, 0), false)
 			last = ox + 12
 		end
 		ctx:CoinLine(V3(last, top + 3, 0), V3(x + len - 6, top + 3, 0), math.max(2, math.floor((x + len - 6 - last) / 5)))
@@ -699,23 +819,25 @@ function ChunkLibrary.BuildBackground(ctx, x0: number, x1: number)
 			end
 			x += w + rng:NextInteger(30, 70)
 		else
-			local tiers = rng:NextInteger(4, 7)
-			local base = rng:NextInteger(26, 36)
-			local y = -70
+			local tiers = rng:NextInteger(5, 7)
+			local base = rng:NextInteger(30, 42)
+			local y = -76
+			local redCol = t.PagodaRed or Color3.fromRGB(168, 36, 30)
 			for k = 0, tiers - 1 do
-				local w = base - k * 3.2
-				local th = (k == 0) and 60 or 11
-				part({ Name = "PagodaBody", Size = V3(w, th, w), CFrame = CF(x, y + th / 2, z), Color = t.FarColor, Material = Enum.Material.Wood }, bg)
-				part({ Name = "PagodaWindow", Size = V3(w * 0.5, 3, 0.3), CFrame = CF(x, y + th - 4.5, z + w / 2 + 0.1), Color = t.FarLightColor, Material = Enum.Material.Neon }, bg)
+				local w = base - k * 3.0
+				local th = (k == 0) and 58 or 11.5
+				part({ Name = "PagodaBody", Size = V3(w, th, w), CFrame = CF(x, y + th / 2, z), Color = k == 0 and t.FarColor or redCol, Material = Enum.Material.Wood }, bg)
+				-- Glowing amber interior lantern slit across every tier (matches Pagoda reference!)
+				part({ Name = "PagodaGlow", Size = V3(w * 0.72, k == 0 and 6 or 4.5, 0.5), CFrame = CF(x, y + th - 5.2, z + w / 2 + 0.2), Color = t.FarLightColor, Material = Enum.Material.Neon }, bg)
 				y += th
-				part({ Name = "PagodaRoof", Size = V3(w + 10, 1.6, w + 10), CFrame = CF(x, y + 0.8, z), Color = t.RoofTileColor, Material = Enum.Material.ClayRoofTiles }, bg)
+				part({ Name = "PagodaRoof", Size = V3(w + 12, 2.0, w + 12), CFrame = CF(x, y + 1.0, z), Color = t.RoofTileColor, Material = Enum.Material.Slate }, bg)
 				for _, side in ipairs({ -1, 1 }) do
-					part({ ClassName = "WedgePart", Name = "PagodaTip", Size = V3(1.2, 2.4, 3), CFrame = CF(x + side * (w / 2 + 5.4), y + 1.6, z + w / 2 + 4) * CFrame.Angles(0, RAD(side * 90), 0), Color = t.EaveTipColor, Material = Enum.Material.Metal }, bg)
+					part({ ClassName = "WedgePart", Name = "PagodaTip", Size = V3(1.6, 3.0, 3.6), CFrame = CF(x + side * (w / 2 + 6.4), y + 2.0, z + w / 2 + 4.5) * CFrame.Angles(0, RAD(side * 90), 0), Color = t.RoofTileColor, Material = Enum.Material.Slate }, bg)
 				end
-				y += 1.6
+				y += 2.0
 			end
-			part({ Name = "Spire", Size = V3(0.8, 12, 0.8), CFrame = CF(x, y + 6, z), Color = t.EaveTipColor, Material = Enum.Material.Metal }, bg)
-			x += base + rng:NextInteger(70, 150)
+			part({ Name = "Spire", Size = V3(1.2, 16, 1.2), CFrame = CF(x, y + 8, z), Color = Color3.fromRGB(255, 214, 96), Material = Enum.Material.Neon }, bg)
+			x += base + rng:NextInteger(75, 145)
 		end
 	end
 

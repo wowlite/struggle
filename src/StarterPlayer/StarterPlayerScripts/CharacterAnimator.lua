@@ -137,70 +137,76 @@ function CharacterAnimator.Attach(character: Model): AnimatorHandle
 			pose(lEl, ANG(RAD(70), 0, 0), blend)
 		elseif state == "Swing" then
 			local armPitch = computeSwingArmPitch()
-			local velTilt = root and math.clamp(root.AssemblyLinearVelocity.Y * 0.008, -0.35, 0.45) or 0
-			pose(rootJ, ANG(RAD(-10) + velTilt, RAD(-12), 0), blend)
-			pose(waist, ANG(RAD(-8), RAD(16), 0), blend)
-			pose(neck, ANG(RAD(12), RAD(-6), 0), blend)
-			-- Grappling right arm reaches straight toward anchor!
-			pose(rSh, ANG(armPitch, 0, RAD(10)), 0.55)
-			pose(rEl, ANG(RAD(12), 0, 0), 0.55)
-			-- Left arm sweeps back dramatically
-			pose(lSh, ANG(RAD(-55), 0, RAD(-28)), blend)
-			pose(lEl, ANG(RAD(40), 0, 0), blend)
-			-- Tucked agile legs
-			pose(rHip, ANG(RAD(62), 0, RAD(6)), blend)
-			pose(lHip, ANG(RAD(28), 0, RAD(-6)), blend)
-			pose(rKn, ANG(RAD(-92), 0, 0), blend)
-			pose(lKn, ANG(RAD(-72), 0, 0), blend)
+			local vy = root and root.AssemblyLinearVelocity.Y or 0
+			local vx = root and root.AssemblyLinearVelocity.X or 40
+			-- Dynamic centrifugal body swing tilt along the pendulum arc
+			local velTilt = math.clamp(vy * 0.011, -0.45, 0.55)
+			local gSweep = math.clamp(vx / 70, 0.4, 1.2)
+			pose(rootJ, ANG(RAD(-8) + velTilt, RAD(-14), 0), blend)
+			pose(waist, ANG(RAD(-12) + velTilt * 0.35, RAD(18), 0), blend)
+			pose(neck, ANG(RAD(16) - velTilt * 0.4, RAD(-8), 0), blend)
+			-- Grappling right arm reaches straight & taut toward the anchor!
+			pose(rSh, ANG(armPitch, 0, RAD(8)), 0.65)
+			pose(rEl, ANG(RAD(6), 0, 0), 0.65)
+			-- Free left arm sweeps wide back for dramatic 2.5D silhouette
+			pose(lSh, ANG(RAD(-68), 0, RAD(-34)), blend)
+			pose(lEl, ANG(RAD(32), 0, 0), blend)
+			-- Legs trail dynamically behind under centrifugal G-force (and whip forward on ascent!)
+			local whipKick = math.clamp(vy * 0.65, -24, 38)
+			pose(rHip, ANG(RAD(-28 * gSweep + whipKick), 0, RAD(6)), blend)
+			pose(lHip, ANG(RAD(-48 * gSweep + whipKick * 0.75), 0, RAD(-6)), blend)
+			pose(rKn, ANG(RAD(-52 - gSweep * 24), 0, 0), blend)
+			pose(lKn, ANG(RAD(-68 - gSweep * 24), 0, 0), blend)
 		elseif state == "Jump" or state == "Fall" then
 			local rising = state == "Jump"
-			pose(rootJ, ANG(RAD(rising and -16 or -6), 0, 0), blend)
-			pose(waist, ANG(RAD(rising and -10 or 6), 0, 0), blend)
-			pose(neck, ANG(RAD(rising and 14 or -8), 0, 0), blend)
+			pose(rootJ, ANG(RAD(rising and -20 or -8), 0, 0), blend)
+			pose(waist, ANG(RAD(rising and -12 or 8), 0, 0), blend)
+			pose(neck, ANG(RAD(rising and 18 or -10), 0, 0), blend)
 			if rising then
-				pose(rHip, ANG(RAD(72), 0, 0), blend)
-				pose(lHip, ANG(RAD(-24), 0, 0), blend)
-				pose(rKn, ANG(RAD(-98), 0, 0), blend)
-				pose(lKn, ANG(RAD(-42), 0, 0), blend)
-				pose(rSh, ANG(RAD(68), 0, RAD(18)), blend)
-				pose(lSh, ANG(RAD(-45), 0, RAD(-18)), blend)
+				pose(rHip, ANG(RAD(78), 0, 0), blend)
+				pose(lHip, ANG(RAD(-30), 0, 0), blend)
+				pose(rKn, ANG(RAD(-106), 0, 0), blend)
+				pose(lKn, ANG(RAD(-46), 0, 0), blend)
+				pose(rSh, ANG(RAD(76), 0, RAD(18)), blend)
+				pose(lSh, ANG(RAD(-54), 0, RAD(-18)), blend)
 			else
-				pose(rHip, ANG(RAD(26), 0, RAD(8)), blend)
-				pose(lHip, ANG(RAD(-16), 0, RAD(-8)), blend)
-				pose(rKn, ANG(RAD(-44), 0, 0), blend)
-				pose(lKn, ANG(RAD(-30), 0, 0), blend)
-				pose(rSh, ANG(RAD(98), 0, RAD(36)), blend)
-				pose(lSh, ANG(RAD(88), 0, RAD(-36)), blend)
+				pose(rHip, ANG(RAD(28), 0, RAD(8)), blend)
+				pose(lHip, ANG(RAD(-22), 0, RAD(-8)), blend)
+				pose(rKn, ANG(RAD(-48), 0, 0), blend)
+				pose(lKn, ANG(RAD(-34), 0, 0), blend)
+				pose(rSh, ANG(RAD(104), 0, RAD(38)), blend)
+				pose(lSh, ANG(RAD(94), 0, RAD(-38)), blend)
 			end
 			pose(rEl, ANG(RAD(42), 0, 0), blend)
 			pose(lEl, ANG(RAD(42), 0, 0), blend)
 		elseif state == "Run" then
-			local freq = 13 + speedRatio * 7.5
+			-- Mixamo Fast Run / Ninja Run: deep forward pitch + crisp knee drive
+			local freq = 14.5 + speedRatio * 8.0
 			local s = math.sin(phase * freq)
 			local c = math.cos(phase * freq)
-			local bounce = math.abs(s) * 0.24 - 0.1
-			local landDip = landTime > 0 and (-0.42 * (landTime / 0.18)) or 0
-			local lean = RAD(-18 - speedRatio * 14)
+			local bounce = math.abs(s) * 0.26 - 0.12
+			local landDip = landTime > 0 and (-0.48 * (landTime / 0.18)) or 0
+			local lean = RAD(-24 - math.clamp(speedRatio, 0, 1.2) * 14)
 
-			pose(rootJ, CF(0, bounce + landDip, 0) * ANG(lean, s * 0.12, -s * 0.05), blend)
-			pose(waist, ANG(RAD(-8 - speedRatio * 6), -s * 0.16, 0), blend)
-			pose(neck, ANG(-lean * 0.72, 0, 0), blend)
+			pose(rootJ, CF(0, bounce + landDip, 0) * ANG(lean, s * 0.14, -s * 0.06), blend)
+			pose(waist, ANG(RAD(-12 - math.clamp(speedRatio, 0, 1.2) * 8), -s * 0.18, 0), blend)
+			pose(neck, ANG(-lean * 0.78, 0, 0), blend)
 
-			-- Dynamic leg drive
-			local stride = 0.95 + speedRatio * 0.3
-			pose(rHip, ANG(s * stride, 0, 0), blend)
-			pose(lHip, ANG(-s * stride, 0, 0), blend)
-			pose(rKn, ANG(-math.max(0, -c) * 1.35 - 0.18, 0, 0), blend)
-			pose(lKn, ANG(-math.max(0, c) * 1.35 - 0.18, 0, 0), blend)
+			-- Exaggerated side-profile leg drive
+			local stride = 1.08 + math.clamp(speedRatio, 0, 1.2) * 0.32
+			pose(rHip, ANG(s * stride + 0.12, 0, 0), blend)
+			pose(lHip, ANG(-s * stride + 0.12, 0, 0), blend)
+			pose(rKn, ANG(-math.max(0, -c) * 1.48 - 0.22, 0, 0), blend)
+			pose(lKn, ANG(-math.max(0, c) * 1.48 - 0.22, 0, 0), blend)
 
-			-- Arms smoothly sweep back into a ninja-dash silhouette at high speed!
-			local ninja = math.clamp((speedRatio - 0.35) / 0.55, 0, 1)
-			local rArm = (-s * 0.85) * (1 - ninja) + (RAD(-64) + s * 0.16) * ninja
-			local lArm = (s * 0.85) * (1 - ninja) + (RAD(-64) - s * 0.16) * ninja
-			pose(rSh, ANG(rArm, 0, RAD(10 + ninja * 14)), blend)
-			pose(lSh, ANG(lArm, 0, RAD(-10 - ninja * 14)), blend)
-			pose(rEl, ANG(RAD(82 * (1 - ninja) + 18 * ninja), 0, 0), blend)
-			pose(lEl, ANG(RAD(82 * (1 - ninja) + 18 * ninja), 0, 0), blend)
+			-- Arms transition smoothly into full Ninja Run sweep as speed builds!
+			local ninja = math.clamp((speedRatio - 0.22) / 0.5, 0, 1)
+			local rArm = (-s * 0.95) * (1 - ninja) + (RAD(-74) + s * 0.14) * ninja
+			local lArm = (s * 0.95) * (1 - ninja) + (RAD(-74) - s * 0.14) * ninja
+			pose(rSh, ANG(rArm, 0, RAD(12 + ninja * 18)), blend)
+			pose(lSh, ANG(lArm, 0, RAD(-12 - ninja * 18)), blend)
+			pose(rEl, ANG(RAD(88 * (1 - ninja) + 14 * ninja), 0, 0), blend)
+			pose(lEl, ANG(RAD(88 * (1 - ninja) + 14 * ninja), 0, 0), blend)
 		elseif state == "Finish" then
 			local cheer = math.abs(math.sin(phase * 7)) * 0.35
 			pose(rootJ, CF(0, cheer, 0), blend)

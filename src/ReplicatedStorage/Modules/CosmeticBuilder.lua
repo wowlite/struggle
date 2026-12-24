@@ -662,6 +662,32 @@ function CosmeticBuilder.CreateWire(def: any, att0: Attachment, att1: Attachment
 		end
 	end
 
+	-- Stylized 3D Gogunbuntu grapple/plunger tip flying at the end of the wire!
+	local tipCup = new("Part", {
+		Name = "GrappleCup",
+		Shape = Enum.PartType.Ball,
+		Size = Vector3.new(1.5, 1.5, 1.0),
+		Color = Color3.fromRGB(224, 52, 48),
+		Material = Enum.Material.SmoothPlastic,
+		Anchored = true,
+		CanCollide = false,
+		CanQuery = false,
+		CanTouch = false,
+		CastShadow = false,
+	}, folder)
+	local tipCollar = new("Part", {
+		Name = "GrappleCollar",
+		Shape = Enum.PartType.Cylinder,
+		Size = Vector3.new(1.1, 0.75, 0.75),
+		Color = Color3.fromRGB(255, 214, 92),
+		Material = Enum.Material.Neon,
+		Anchored = true,
+		CanCollide = false,
+		CanQuery = false,
+		CanTouch = false,
+		CastShadow = false,
+	}, folder)
+
 	-- hook flash at the anchor
 	local flashAtt = new("Attachment", { Name = "HookFlash" }, workspace.Terrain)
 	local flash = CosmeticBuilder.Emitter("sparkle", def.Colors[1], flashAtt, {
@@ -686,6 +712,12 @@ function CosmeticBuilder.CreateWire(def: any, att0: Attachment, att1: Attachment
 	function handle.Update(dt: number)
 		t += dt
 		local p0, p1 = att0.WorldPosition, att1.WorldPosition
+		if (p1 - p0).Magnitude > 0.2 then
+			local aimCF = CFrame.lookAt(p1, p1 + (p1 - p0))
+			tipCup.CFrame = aimCF
+			tipCollar.CFrame = aimCF * CFrame.new(0, 0, 0.65) * CFrame.Angles(0, math.rad(90), 0)
+			tipCollar.Color = tensionSweet and Color3.fromRGB(255, 244, 150) or def.Colors[1]
+		end
 		local widthMult = 1 + tensionCharge * 0.65 + (tensionSweet and (0.28 + math.sin(t * 28) * 0.18) or 0)
 		if style.Pulse then
 			widthMult *= 1 + math.sin(t * 14) * 0.22

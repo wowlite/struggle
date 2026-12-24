@@ -85,13 +85,15 @@ local announceBanner = UIKit.Panel({
 	AnchorPoint = Vector2.new(0.5, 0),
 	Position = UDim2.new(0.5, 0, 0, -120),
 	Size = UDim2.fromOffset(620, 74),
-	Colors = { C3(48, 34, 96), C3(24, 18, 50) },
+	Colors = { P.PanelLight, P.Panel },
 	StrokeColor = P.Gold,
-	Radius = 22,
+	Radius = 18,
+	Ornaments = true,
 	ZIndex = 40,
 	Visible = false,
 	Parent = root,
 })
+UIKit.EaveCrest(announceBanner, C3(44, 48, 60), P.Gold, 43)
 UIKit.Shine(announceBanner, 1.4, 0.45)
 
 local announceIcon = UIKit.Text({
@@ -181,8 +183,8 @@ UIKit.List(currencyBar, false, 12, Enum.HorizontalAlignment.Right, Enum.Vertical
 local winsPill = UIKit.Panel({
 	Name = "WinsPill",
 	Size = UDim2.fromOffset(146, 52),
-	Colors = { C3(60, 44, 114), C3(30, 24, 64) },
-	StrokeColor = P.Ink,
+	Colors = { P.PanelLight, P.Panel },
+	StrokeColor = P.Line,
 	Radius = 26,
 	LayoutOrder = 1,
 	ZIndex = 10,
@@ -211,8 +213,8 @@ local winsLabel = UIKit.Text({
 local coinPill = UIKit.Panel({
 	Name = "CoinPill",
 	Size = UDim2.fromOffset(214, 52),
-	Colors = { C3(64, 48, 118), C3(32, 24, 68) },
-	StrokeColor = P.Ink,
+	Colors = { P.PanelLight, P.Panel },
+	StrokeColor = P.Gold,
 	Radius = 26,
 	LayoutOrder = 2,
 	ZIndex = 10,
@@ -263,29 +265,31 @@ local lobbyGroup = UIKit.Create("Frame", {
 local lobbyBanner = UIKit.Panel({
 	Name = "LobbyStatus",
 	AnchorPoint = Vector2.new(0.5, 0),
-	Position = UDim2.new(0.5, 0, 0, 18),
-	Size = UDim2.fromOffset(430, 68),
-	Colors = { C3(56, 40, 108), C3(26, 20, 56) },
+	Position = UDim2.new(0.5, 0, 0, 22),
+	Size = UDim2.fromOffset(446, 70),
+	Colors = { P.PanelLight, P.Panel },
 	StrokeColor = P.Gold,
-	Radius = 22,
+	Radius = 18,
+	Ornaments = true,
 	ZIndex = 8,
 	Parent = lobbyGroup,
 })
+UIKit.EaveCrest(lobbyBanner, C3(44, 48, 60), P.Gold, 11)
 local lobbyStatusText = UIKit.Text({
 	Text = "🌙 NEXT RACE SOON",
 	Font = UIKit.Fonts.Title,
 	TextColor3 = P.White,
-	Position = UDim2.fromOffset(18, 6),
+	Position = UDim2.fromOffset(18, 8),
 	Size = UDim2.new(1, -36, 0, 34),
 	MaxTextSize = 28,
 	ZIndex = 10,
 	Parent = lobbyBanner,
 })
 UIKit.Text({
-	Text = "SKY PLAZA • EQUIP AURAS & FLEX!",
+	Text = "🏮 SKY PLAZA • EQUIP AURAS & FLEX!",
 	Font = UIKit.Fonts.Body,
 	TextColor3 = P.Gold,
-	Position = UDim2.fromOffset(18, 40),
+	Position = UDim2.fromOffset(18, 42),
 	Size = UDim2.new(1, -36, 0, 20),
 	MaxTextSize = 15,
 	StrokeThickness = 1.5,
@@ -297,10 +301,10 @@ UIKit.Text({
 local boostPill = UIKit.Panel({
 	Name = "BoostPill",
 	AnchorPoint = Vector2.new(0.5, 0),
-	Position = UDim2.new(0.5, 0, 0, 94),
-	Size = UDim2.fromOffset(320, 38),
-	Colors = { C3(70, 220, 255), C3(40, 90, 255) },
-	StrokeColor = P.Ink,
+	Position = UDim2.new(0.5, 0, 0, 100),
+	Size = UDim2.fromOffset(330, 38),
+	Colors = { P.Red, P.RedDeep },
+	StrokeColor = P.Gold,
 	Radius = 19,
 	Visible = false,
 	ZIndex = 8,
@@ -310,40 +314,40 @@ UIKit.Shine(boostPill, 1.8, 0.5)
 local boostPillText = UIKit.Text({
 	Text = "🎆 2x SERVER COINS • 09:59",
 	Font = UIKit.Fonts.Title,
-	TextColor3 = P.White,
+	TextColor3 = P.Gold,
 	MaxTextSize = 20,
 	ZIndex = 10,
 	Parent = boostPill,
 })
 
--- Left Glossy Dock (Gacha, Shop, Wardrobe, 2x Boost)
+-- Left Lacquered Dock (Gacha, Shop, Wardrobe, 2x Boost)
 local dock = UIKit.Create("Frame", {
 	Name = "LeftDock",
 	BackgroundTransparency = 1,
 	AnchorPoint = Vector2.new(0, 0.5),
 	Position = UDim2.new(0, 22, 0.52, 0),
-	Size = UDim2.fromOffset(182, 310),
+	Size = UDim2.fromOffset(186, 310),
 	ZIndex = 10,
 	Parent = lobbyGroup,
 })
 UIKit.List(dock, true, 12, Enum.HorizontalAlignment.Left, Enum.VerticalAlignment.Center)
 
 local dockDefs = {
-	{ Name = "Gacha", Icon = "✨", Text = "GACHA", Colors = { C3(215, 95, 255), C3(130, 35, 210) }, Shine = true, Click = function() ClientBus.Fire("OpenPanel", "Gacha") end },
+	{ Name = "Gacha", Icon = "🏮", Text = "GACHA", Colors = { P.Red, P.RedDeep }, Shine = true, Click = function() ClientBus.Fire("OpenPanel", "Gacha") end },
 	{ Name = "Shop", Icon = "🪙", Text = "SHOP", Colors = { P.Gold, P.GoldDeep }, Shine = true, Click = function() ClientBus.Fire("OpenPanel", "Shop") end },
 	{ Name = "Wardrobe", Icon = "🥷", Text = "SKINS", Colors = { P.Cyan, P.CyanDeep }, Shine = false, Click = function() ClientBus.Fire("OpenPanel", "Inventory") end },
-	{ Name = "Boost", Icon = "🎆", Text = "2x SERVER", Colors = { P.Red, P.RedDeep }, Shine = false, Click = function() Remotes.BuyItem:FireServer("Product", "ServerBoost") end },
+	{ Name = "Boost", Icon = "🎆", Text = "2x SERVER", Colors = { P.Purple, P.PurpleDeep }, Shine = false, Click = function() Remotes.BuyItem:FireServer("Product", "ServerBoost") end },
 }
 for i, d in ipairs(dockDefs) do
 	local btn = UIKit.Button({
 		Name = d.Name,
 		Icon = d.Icon,
 		Text = d.Text,
-		Size = UDim2.fromOffset(176, 62),
+		Size = UDim2.fromOffset(178, 62),
 		Colors = d.Colors,
 		TextSize = 23,
 		IconSize = 30,
-		Radius = 18,
+		Radius = 16,
 		LayoutOrder = i,
 		ZIndex = 10,
 		OnClick = d.Click,
@@ -354,30 +358,30 @@ for i, d in ipairs(dockDefs) do
 	end
 end
 
--- Lobby hint pill at bottom
+-- Lobby hint plaque at bottom
 local lobbyTip = UIKit.Panel({
 	Name = "ControlsTip",
 	AnchorPoint = Vector2.new(0.5, 1),
 	Position = UDim2.new(0.5, 0, 1, -22),
-	Size = UDim2.fromOffset(520, 44),
-	Colors = { C3(38, 30, 74), C3(20, 16, 44) },
+	Size = UDim2.fromOffset(556, 44),
+	Colors = { P.PanelLight, P.Panel },
 	StrokeColor = P.Line,
-	Radius = 22,
+	Radius = 18,
 	ZIndex = 8,
 	Parent = lobbyGroup,
 })
 UIKit.Text({
-	Text = "⚡ ONE-BUTTON CONTROLS:  TAP TO JUMP  •  HOLD IN AIR TO WIRE SWING!",
+	Text = "⚡ ONE-BUTTON:  TAP TO JUMP  •  HOLD IN AIR TO WIRE SWING  •  RELEASE FOR BOOST!",
 	Font = UIKit.Fonts.Body,
-	TextColor3 = C3(235, 230, 255),
-	MaxTextSize = 16,
+	TextColor3 = P.Text,
+	MaxTextSize = 15,
 	StrokeThickness = 1.5,
 	ZIndex = 10,
 	Parent = lobbyTip,
 })
 
 ------------------------------------------------------------------------
--- 5. Race HUD (Progress Bar, Rank Medal, Top 3, Combo, Speed, Action Ring)
+-- 5. Race HUD (Hanok Plaque Progress Bar, Rank Medal, Top 3, Combo, Speed, Seal Ring)
 ------------------------------------------------------------------------
 local raceGroup = UIKit.Create("Frame", {
 	Name = "RaceHUD",
@@ -388,28 +392,30 @@ local raceGroup = UIKit.Create("Frame", {
 	Parent = root,
 })
 
--- Top Center Race Progress Bar
+-- Top Center Hanok Lacquer Race Plaque (현판 스타일)
 local topRacePanel = UIKit.Panel({
 	Name = "RaceBar",
 	AnchorPoint = Vector2.new(0.5, 0),
-	Position = UDim2.new(0.5, 0, 0, 16),
-	Size = UDim2.fromOffset(660, 76),
-	Colors = { C3(46, 36, 92), C3(22, 18, 48) },
-	StrokeColor = P.Ink,
-	Radius = 22,
+	Position = UDim2.new(0.5, 0, 0, 20),
+	Size = UDim2.fromOffset(676, 78),
+	Colors = { P.PanelLight, P.Panel },
+	StrokeColor = P.Line,
+	Radius = 18,
+	Ornaments = true,
 	ZIndex = 10,
 	Parent = raceGroup,
 })
+UIKit.EaveCrest(topRacePanel, C3(44, 48, 60), P.Gold, 15)
 
--- Big Rank Medal on Left of Progress Bar
+-- Big Rank Medal Stamp on Left of Progress Bar
 local rankBadge = UIKit.Panel({
 	Name = "RankBadge",
 	AnchorPoint = Vector2.new(0, 0.5),
-	Position = UDim2.new(0, 10, 0.5, 0),
-	Size = UDim2.fromOffset(92, 56),
+	Position = UDim2.new(0, 14, 0.5, 0),
+	Size = UDim2.fromOffset(92, 54),
 	Colors = UIKit.RankColor(1),
 	StrokeColor = P.Ink,
-	Radius = 16,
+	Radius = 14,
 	ZIndex = 12,
 	Parent = topRacePanel,
 })
@@ -427,7 +433,7 @@ local rankLabel = UIKit.Text({
 local timerBox = UIKit.Create("Frame", {
 	BackgroundTransparency = 1,
 	AnchorPoint = Vector2.new(1, 0.5),
-	Position = UDim2.new(1, -14, 0.5, 0),
+	Position = UDim2.new(1, -16, 0.5, 0),
 	Size = UDim2.fromOffset(124, 58),
 	ZIndex = 12,
 	Parent = topRacePanel,
@@ -459,9 +465,9 @@ local timerLabel = UIKit.Text({
 -- Track progress rail in the middle
 local railHolder = UIKit.Create("Frame", {
 	Name = "TrackRail",
-	BackgroundColor3 = C3(14, 12, 30),
-	Position = UDim2.fromOffset(116, 34),
-	Size = UDim2.new(1, -260, 0, 16),
+	BackgroundColor3 = P.Ink,
+	Position = UDim2.fromOffset(120, 36),
+	Size = UDim2.new(1, -268, 0, 16),
 	ZIndex = 12,
 	Parent = topRacePanel,
 })
@@ -632,37 +638,60 @@ local comboBarFill = UIKit.Create("Frame", {
 UIKit.Round(comboBarFill)
 UIKit.Gradient(comboBarFill, { P.Gold, P.Red }, 0)
 
--- Bottom-Left Speedometer
+-- Bottom-Left Lacquered Speedometer + Live Air-Chain Crest
+local chainPill = UIKit.Panel({
+	Name = "ChainPill",
+	AnchorPoint = Vector2.new(0, 1),
+	Position = UDim2.new(0, 24, 1, -98),
+	Size = UDim2.fromOffset(224, 38),
+	Colors = { P.Red, P.RedDeep },
+	StrokeColor = P.Gold,
+	Radius = 14,
+	Visible = false,
+	ZIndex = 13,
+	Parent = raceGroup,
+})
+local chainPillText = UIKit.Text({
+	Text = "🔥 SKY CHAIN x2",
+	Font = UIKit.Fonts.Title,
+	TextColor3 = P.Gold,
+	MaxTextSize = 20,
+	ZIndex = 15,
+	Parent = chainPill,
+})
+
 local speedBox = UIKit.Panel({
 	Name = "SpeedBox",
 	AnchorPoint = Vector2.new(0, 1),
 	Position = UDim2.new(0, 24, 1, -24),
-	Size = UDim2.fromOffset(224, 62),
-	Colors = { C3(42, 32, 82), C3(20, 16, 44) },
-	StrokeColor = P.Ink,
-	Radius = 18,
+	Size = UDim2.fromOffset(234, 66),
+	Colors = { P.PanelLight, P.Panel },
+	StrokeColor = P.Line,
+	Radius = 16,
+	Ornaments = true,
 	ZIndex = 12,
 	Parent = raceGroup,
 })
 local speedText = UIKit.Text({
-	Text = "⚡ 38 km/h",
+	Text = "⚡ 44 km/h",
 	Font = UIKit.Fonts.Title,
 	TextColor3 = P.Cyan,
 	TextXAlignment = Enum.TextXAlignment.Left,
-	Position = UDim2.fromOffset(14, 6),
-	Size = UDim2.new(1, -28, 0, 28),
+	Position = UDim2.fromOffset(16, 8),
+	Size = UDim2.new(1, -32, 0, 28),
 	MaxTextSize = 24,
 	ZIndex = 14,
 	Parent = speedBox,
 })
 local speedBarBg = UIKit.Create("Frame", {
-	BackgroundColor3 = C3(12, 10, 26),
-	Position = UDim2.fromOffset(14, 40),
-	Size = UDim2.new(1, -28, 0, 12),
+	BackgroundColor3 = P.Ink,
+	Position = UDim2.fromOffset(16, 42),
+	Size = UDim2.new(1, -32, 0, 12),
 	ZIndex = 14,
 	Parent = speedBox,
 })
 UIKit.Round(speedBarBg)
+UIKit.Stroke(speedBarBg, P.Line, 1.5, 0.45)
 local speedBarFill = UIKit.Create("Frame", {
 	BackgroundColor3 = Color3.new(1, 1, 1),
 	Size = UDim2.fromScale(0.2, 1),
@@ -672,7 +701,7 @@ local speedBarFill = UIKit.Create("Frame", {
 UIKit.Round(speedBarFill)
 UIKit.Gradient(speedBarFill, { P.Cyan, P.Gold, P.Red }, 0)
 
--- Bottom-Right Glowing One-Button Arcade Ring (PC indicator & Mobile button)
+-- Bottom-Right Traditional Seal One-Button Medallion (낙관 메달리온)
 local actionBtn = UIKit.Create("TextButton", {
 	Name = "ActionRing",
 	Text = "",
@@ -680,13 +709,41 @@ local actionBtn = UIKit.Create("TextButton", {
 	BackgroundColor3 = Color3.new(1, 1, 1),
 	AnchorPoint = Vector2.new(1, 1),
 	Position = UDim2.new(1, -30, 1, -28),
-	Size = UDim2.fromOffset(124, 124),
+	Size = UDim2.fromOffset(128, 128),
 	ZIndex = 15,
 	Parent = raceGroup,
 })
 UIKit.Round(actionBtn)
 local actionGrad = UIKit.Gradient(actionBtn, { P.Gold, P.GoldDeep }, 90)
-local actionStroke = UIKit.Stroke(actionBtn, P.Ink, 4)
+local actionStroke = UIKit.Stroke(actionBtn, P.Ink, 4.5)
+
+-- Rotating ornate diamond ring framing the action medallion
+local actionHalo = UIKit.Create("Frame", {
+	Name = "ActionHalo",
+	BackgroundTransparency = 1,
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(0.5, 0.5),
+	Size = UDim2.fromScale(1.12, 1.12),
+	ZIndex = 14,
+	Parent = actionBtn,
+})
+for i = 1, 4 do
+	local pip = UIKit.Create("Frame", {
+		BackgroundColor3 = P.Gold,
+		BorderSizePixel = 0,
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(
+			0.5 + math.cos((i - 1) * math.pi / 2) * 0.5,
+			0.5 + math.sin((i - 1) * math.pi / 2) * 0.5
+		),
+		Size = UDim2.fromOffset(10, 10),
+		Rotation = 45,
+		ZIndex = 14,
+		Parent = actionHalo,
+	})
+	UIKit.Stroke(pip, P.Ink, 2)
+end
+
 local actionInnerRing = UIKit.Create("Frame", {
 	BackgroundTransparency = 1,
 	AnchorPoint = Vector2.new(0.5, 0.5),
@@ -696,7 +753,7 @@ local actionInnerRing = UIKit.Create("Frame", {
 	Parent = actionBtn,
 })
 UIKit.Round(actionInnerRing)
-UIKit.Stroke(actionInnerRing, Color3.new(1, 1, 1), 2.5, 0.45)
+UIKit.Stroke(actionInnerRing, P.White, 2.5, 0.35)
 
 local actionIcon = UIKit.Text({
 	Text = "⬆️",
@@ -720,7 +777,7 @@ local actionHint = UIKit.Text({
 	Text = "SPACE / TAP",
 	Font = UIKit.Fonts.Body,
 	TextColor3 = C3(255, 250, 220),
-	Position = UDim2.fromOffset(0, 94),
+	Position = UDim2.fromOffset(0, 96),
 	Size = UDim2.new(1, 0, 0, 18),
 	MaxTextSize = 12,
 	StrokeThickness = 1.5,
@@ -1159,12 +1216,14 @@ local resultsCard = UIKit.Panel({
 	AnchorPoint = Vector2.new(0.5, 0.5),
 	Position = UDim2.fromScale(0.5, 0.5),
 	Size = UDim2.fromOffset(580, 490),
-	Colors = { C3(54, 42, 110), C3(22, 16, 50) },
+	Colors = { P.PanelLight, P.Panel },
 	StrokeColor = P.Gold,
-	Radius = 28,
+	Radius = 24,
+	Ornaments = true,
 	ZIndex = 30,
 	Parent = resultsOverlay,
 })
+UIKit.EaveCrest(resultsCard, C3(44, 48, 60), P.Gold, 35)
 local resultsRankTitle = UIKit.Text({
 	Text = "👑 1ST PLACE!",
 	Font = UIKit.Fonts.Title,
@@ -1494,7 +1553,7 @@ end)
 ------------------------------------------------------------------------
 -- Per-frame live HUD polish
 ------------------------------------------------------------------------
-RunService.RenderStepped:Connect(function()
+RunService.RenderStepped:Connect(function(dt: number)
 	local nowServer = workspace:GetServerTimeNow()
 	local nowClock = os.clock()
 
@@ -1532,10 +1591,22 @@ RunService.RenderStepped:Connect(function()
 	-- Active Race HUD updates
 	if raceGroup.Visible then
 		local speed = ClientBus.State.Speed or 0
-		local ratio = math.clamp(ClientBus.State.SpeedRatio or 0, 0, 1.3)
+		local ratio = math.clamp(ClientBus.State.SpeedRatio or 0, 0, 1.4)
 		speedText.Text = string.format("⚡ %d km/h", math.floor(speed * 1.45))
 		speedText.TextColor3 = ratio > 0.9 and P.Gold or P.Cyan
 		speedBarFill.Size = UDim2.fromScale(math.clamp(0.15 + ratio * 0.72, 0.1, 1), 1)
+
+		-- Live Air-Chain Crest above Speedometer
+		local chain = ClientBus.State.SwingChain or 0
+		if chain >= 2 then
+			if not chainPill.Visible then
+				chainPill.Visible = true
+				UIKit.Punch(chainPill, 0.22)
+			end
+			chainPillText.Text = string.format("🔥 SKY CHAIN x%d", chain)
+		else
+			chainPill.Visible = false
+		end
 
 		-- Speed-lines edge vignette
 		local vigAlpha = math.clamp((ratio - 0.35) / 0.85, 0, 1)
@@ -1554,6 +1625,10 @@ RunService.RenderStepped:Connect(function()
 			end
 		end
 
+		-- Rotating Seal Medallion Halo (accelerates as tension builds!)
+		local haloSpeed = ClientBus.State.InSweetSpot and 240 or (ClientBus.State.Swinging and 120 or 26)
+		actionHalo.Rotation = (actionHalo.Rotation + haloSpeed * dt) % 360
+
 		-- Live Swing Tension & Sweet-Spot bar + context-aware one-button ring
 		if ClientBus.State.Swinging then
 			local charge = math.clamp(ClientBus.State.SwingCharge or 0, 0, 1)
@@ -1567,9 +1642,9 @@ RunService.RenderStepped:Connect(function()
 				if swingGaugeStroke then
 					swingGaugeStroke.Color = P.Gold
 				end
-				swingBarGrad.Color = ColorSequence.new(P.Gold, C3(255, 110, 60))
+				swingBarGrad.Color = ColorSequence.new(P.Gold, P.Red)
 
-				actionGrad.Color = ColorSequence.new(C3(255, 236, 90), C3(255, 110, 40))
+				actionGrad.Color = ColorSequence.new(C3(255, 236, 90), P.Red)
 				actionStroke.Color = P.White
 				actionIcon.Text = "🔥"
 				actionLabel.Text = "RELEASE!"
@@ -1580,7 +1655,7 @@ RunService.RenderStepped:Connect(function()
 				if swingGaugeStroke then
 					swingGaugeStroke.Color = P.Cyan
 				end
-				swingBarGrad.Color = ColorSequence.new(P.Cyan, P.Purple)
+				swingBarGrad.Color = ColorSequence.new(P.Cyan, P.Gold)
 
 				actionGrad.Color = ColorSequence.new(P.Cyan, P.CyanDeep)
 				actionStroke.Color = P.White
@@ -1591,7 +1666,7 @@ RunService.RenderStepped:Connect(function()
 		else
 			swingGauge.Visible = false
 			if ClientBus.State.TargetAnchor ~= nil then
-				actionGrad.Color = ColorSequence.new(C3(215, 95, 255), C3(110, 35, 220))
+				actionGrad.Color = ColorSequence.new(P.Red, P.RedDeep)
 				actionStroke.Color = P.Gold
 				actionIcon.Text = "🪝"
 				actionLabel.Text = "HOLD WIRE"
@@ -1606,6 +1681,7 @@ RunService.RenderStepped:Connect(function()
 		end
 	else
 		swingGauge.Visible = false
+		chainPill.Visible = false
 		for _, edge in ipairs(edgeBars) do
 			edge.BackgroundTransparency = 1
 		end
