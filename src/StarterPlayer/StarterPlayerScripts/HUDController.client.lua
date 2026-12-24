@@ -40,7 +40,7 @@ local profileWins = 0
 local serverBoostUntil = 0
 local phase = "Lobby"
 local phaseEndsAt = 0
-local themeName = "SKY PLAZA"
+local themeName = "스카이 플라자"
 local latestStandings: { any } = {}
 local lastRank = 0
 local comboResetAt = 0
@@ -84,7 +84,7 @@ local announceBanner = UIKit.Panel({
 	Name = "AnnounceBanner",
 	AnchorPoint = Vector2.new(0.5, 0),
 	Position = UDim2.new(0.5, 0, 0, -120),
-	Size = UDim2.fromOffset(620, 74),
+	Size = UDim2.fromOffset(640, 76),
 	Colors = { P.PanelLight, P.Panel },
 	StrokeColor = P.Gold,
 	Radius = 18,
@@ -105,13 +105,13 @@ local announceIcon = UIKit.Text({
 	Parent = announceBanner,
 })
 local announceTitle = UIKit.Text({
-	Text = "SERVER BOOST!",
+	Text = "서버 부스트!",
 	Font = UIKit.Fonts.Title,
 	TextColor3 = P.Gold,
 	TextXAlignment = Enum.TextXAlignment.Left,
 	Position = UDim2.fromOffset(78, 8),
 	Size = UDim2.new(1, -96, 0, 32),
-	MaxTextSize = 26,
+	MaxTextSize = 25,
 	ZIndex = 42,
 	Parent = announceBanner,
 })
@@ -120,9 +120,9 @@ local announceBody = UIKit.Text({
 	Font = UIKit.Fonts.Body,
 	TextColor3 = P.Text,
 	TextXAlignment = Enum.TextXAlignment.Left,
-	Position = UDim2.fromOffset(78, 40),
+	Position = UDim2.fromOffset(78, 42),
 	Size = UDim2.new(1, -96, 0, 24),
-	MaxTextSize = 18,
+	MaxTextSize = 17,
 	StrokeThickness = 1.5,
 	ZIndex = 42,
 	Parent = announceBanner,
@@ -135,7 +135,7 @@ local function pumpAnnouncements()
 	announceBusy = true
 	local item = table.remove(announceQueue, 1)
 	announceIcon.Text = item.Icon or "✨"
-	announceTitle.Text = item.Title or "ANNOUNCEMENT"
+	announceTitle.Text = item.Title or "공지사항"
 	announceTitle.TextColor3 = item.Color or P.Gold
 	announceBody.Text = item.Body or ""
 	local stroke = announceBanner:FindFirstChildOfClass("UIStroke")
@@ -266,7 +266,7 @@ local lobbyBanner = UIKit.Panel({
 	Name = "LobbyStatus",
 	AnchorPoint = Vector2.new(0.5, 0),
 	Position = UDim2.new(0.5, 0, 0, 22),
-	Size = UDim2.fromOffset(446, 70),
+	Size = UDim2.fromOffset(470, 72),
 	Colors = { P.PanelLight, P.Panel },
 	StrokeColor = P.Gold,
 	Radius = 18,
@@ -276,20 +276,20 @@ local lobbyBanner = UIKit.Panel({
 })
 UIKit.EaveCrest(lobbyBanner, C3(44, 48, 60), P.Gold, 11)
 local lobbyStatusText = UIKit.Text({
-	Text = "🌙 NEXT RACE SOON",
+	Text = "🌇 다음 레이스 곧 시작!",
 	Font = UIKit.Fonts.Title,
 	TextColor3 = P.White,
 	Position = UDim2.fromOffset(18, 8),
 	Size = UDim2.new(1, -36, 0, 34),
-	MaxTextSize = 28,
+	MaxTextSize = 26,
 	ZIndex = 10,
 	Parent = lobbyBanner,
 })
 UIKit.Text({
-	Text = "🏮 SKY PLAZA • EQUIP AURAS & FLEX!",
+	Text = "🌇 스카이 플라자 • 오라와 스킨을 장착해 뽐내보세요!",
 	Font = UIKit.Fonts.Body,
 	TextColor3 = P.Gold,
-	Position = UDim2.fromOffset(18, 42),
+	Position = UDim2.fromOffset(18, 44),
 	Size = UDim2.new(1, -36, 0, 20),
 	MaxTextSize = 15,
 	StrokeThickness = 1.5,
@@ -301,8 +301,8 @@ UIKit.Text({
 local boostPill = UIKit.Panel({
 	Name = "BoostPill",
 	AnchorPoint = Vector2.new(0.5, 0),
-	Position = UDim2.new(0.5, 0, 0, 100),
-	Size = UDim2.fromOffset(330, 38),
+	Position = UDim2.new(0.5, 0, 0, 102),
+	Size = UDim2.fromOffset(340, 38),
 	Colors = { P.Red, P.RedDeep },
 	StrokeColor = P.Gold,
 	Radius = 19,
@@ -312,10 +312,10 @@ local boostPill = UIKit.Panel({
 })
 UIKit.Shine(boostPill, 1.8, 0.5)
 local boostPillText = UIKit.Text({
-	Text = "🎆 2x SERVER COINS • 09:59",
+	Text = "🎆 서버 코인 2배 • 09:59",
 	Font = UIKit.Fonts.Title,
 	TextColor3 = P.Gold,
-	MaxTextSize = 20,
+	MaxTextSize = 19,
 	ZIndex = 10,
 	Parent = boostPill,
 })
@@ -333,10 +333,10 @@ local dock = UIKit.Create("Frame", {
 UIKit.List(dock, true, 12, Enum.HorizontalAlignment.Left, Enum.VerticalAlignment.Center)
 
 local dockDefs = {
-	{ Name = "Gacha", Icon = "🏮", Text = "GACHA", Colors = { P.Red, P.RedDeep }, Shine = true, Click = function() ClientBus.Fire("OpenPanel", "Gacha") end },
-	{ Name = "Shop", Icon = "🪙", Text = "SHOP", Colors = { P.Gold, P.GoldDeep }, Shine = true, Click = function() ClientBus.Fire("OpenPanel", "Shop") end },
-	{ Name = "Wardrobe", Icon = "🥷", Text = "SKINS", Colors = { P.Cyan, P.CyanDeep }, Shine = false, Click = function() ClientBus.Fire("OpenPanel", "Inventory") end },
-	{ Name = "Boost", Icon = "🎆", Text = "2x SERVER", Colors = { P.Purple, P.PurpleDeep }, Shine = false, Click = function() Remotes.BuyItem:FireServer("Product", "ServerBoost") end },
+	{ Name = "Gacha", Icon = "🏮", Text = "뽑기", Colors = { P.Red, P.RedDeep }, Shine = true, Click = function() ClientBus.Fire("OpenPanel", "Gacha") end },
+	{ Name = "Shop", Icon = "🪙", Text = "상점", Colors = { P.Gold, P.GoldDeep }, Shine = true, Click = function() ClientBus.Fire("OpenPanel", "Shop") end },
+	{ Name = "Wardrobe", Icon = "🥷", Text = "스킨", Colors = { P.Cyan, P.CyanDeep }, Shine = false, Click = function() ClientBus.Fire("OpenPanel", "Inventory") end },
+	{ Name = "Boost", Icon = "🎆", Text = "서버 2배", Colors = { P.Purple, P.PurpleDeep }, Shine = false, Click = function() Remotes.BuyItem:FireServer("Product", "ServerBoost") end },
 }
 for i, d in ipairs(dockDefs) do
 	local btn = UIKit.Button({
@@ -363,7 +363,7 @@ local lobbyTip = UIKit.Panel({
 	Name = "ControlsTip",
 	AnchorPoint = Vector2.new(0.5, 1),
 	Position = UDim2.new(0.5, 0, 1, -22),
-	Size = UDim2.fromOffset(556, 44),
+	Size = UDim2.fromOffset(620, 44),
 	Colors = { P.PanelLight, P.Panel },
 	StrokeColor = P.Line,
 	Radius = 18,
@@ -371,7 +371,7 @@ local lobbyTip = UIKit.Panel({
 	Parent = lobbyGroup,
 })
 UIKit.Text({
-	Text = "⚡ ONE-BUTTON:  TAP TO JUMP  •  HOLD IN AIR TO WIRE SWING  •  RELEASE FOR BOOST!",
+	Text = "⚡ 원버튼 조작:  탭하여 점프  •  공중 홀드로 와이어 스윙  •  떼면 부스트 발사!",
 	Font = UIKit.Fonts.Body,
 	TextColor3 = P.Text,
 	MaxTextSize = 15,
@@ -381,7 +381,7 @@ UIKit.Text({
 })
 
 ------------------------------------------------------------------------
--- 5. Race HUD (Hanok Plaque Progress Bar, Rank Medal, Top 3, Combo, Speed, Seal Ring)
+-- 5. Race HUD (Plaque Progress Bar, Rank Medal, Top 3, Combo, Speed, Action Ring)
 ------------------------------------------------------------------------
 local raceGroup = UIKit.Create("Frame", {
 	Name = "RaceHUD",
@@ -392,7 +392,7 @@ local raceGroup = UIKit.Create("Frame", {
 	Parent = root,
 })
 
--- Top Center Hanok Lacquer Race Plaque (현판 스타일)
+-- Top Center Race Plaque
 local topRacePanel = UIKit.Panel({
 	Name = "RaceBar",
 	AnchorPoint = Vector2.new(0.5, 0),
@@ -421,10 +421,10 @@ local rankBadge = UIKit.Panel({
 })
 local rankGrad = rankBadge:FindFirstChildOfClass("UIGradient")
 local rankLabel = UIKit.Text({
-	Text = "1st",
+	Text = "1위",
 	Font = UIKit.Fonts.Title,
 	TextColor3 = P.White,
-	MaxTextSize = 34,
+	MaxTextSize = 32,
 	ZIndex = 14,
 	Parent = rankBadge,
 })
@@ -450,7 +450,7 @@ local distLabel = UIKit.Text({
 	Parent = timerBox,
 })
 local timerLabel = UIKit.Text({
-	Text = "⏱ 90s",
+	Text = "⏱ 90초",
 	Font = UIKit.Fonts.Body,
 	TextColor3 = P.Cyan,
 	TextXAlignment = Enum.TextXAlignment.Right,
@@ -484,7 +484,7 @@ UIKit.Round(railFill)
 UIKit.Gradient(railFill, { P.Cyan, P.Gold }, 0)
 
 UIKit.Text({
-	Text = "⛩️",
+	Text = "🌇",
 	Position = UDim2.fromOffset(-12, -16),
 	Size = UDim2.fromOffset(22, 22),
 	StrokeColor = false,
@@ -502,7 +502,7 @@ UIKit.Text({
 })
 
 local themeTag = UIKit.Text({
-	Text = "MOONLIT ROOFTOPS",
+	Text = "노을 네온 옥상",
 	Font = UIKit.Fonts.Body,
 	TextColor3 = P.TextDim,
 	Position = UDim2.fromOffset(116, 6),
@@ -590,7 +590,7 @@ local comboBox = UIKit.Create("Frame", {
 	BackgroundTransparency = 1,
 	AnchorPoint = Vector2.new(1, 0),
 	Position = UDim2.new(1, -28, 0, 126),
-	Size = UDim2.fromOffset(230, 92),
+	Size = UDim2.fromOffset(240, 92),
 	Visible = false,
 	ZIndex = 14,
 	Parent = raceGroup,
@@ -602,19 +602,19 @@ local comboNumber = UIKit.Text({
 	TextXAlignment = Enum.TextXAlignment.Right,
 	Position = UDim2.fromOffset(0, 0),
 	Size = UDim2.new(1, 0, 0, 54),
-	MaxTextSize = 52,
+	MaxTextSize = 50,
 	StrokeThickness = 4,
 	ZIndex = 15,
 	Parent = comboBox,
 })
 local comboSub = UIKit.Text({
-	Text = "COMBO!",
+	Text = "콤보!",
 	Font = UIKit.Fonts.Title,
 	TextColor3 = C3(255, 130, 70),
 	TextXAlignment = Enum.TextXAlignment.Right,
 	Position = UDim2.fromOffset(0, 50),
 	Size = UDim2.new(1, 0, 0, 24),
-	MaxTextSize = 22,
+	MaxTextSize = 21,
 	StrokeThickness = 2.5,
 	ZIndex = 15,
 	Parent = comboBox,
@@ -643,7 +643,7 @@ local chainPill = UIKit.Panel({
 	Name = "ChainPill",
 	AnchorPoint = Vector2.new(0, 1),
 	Position = UDim2.new(0, 24, 1, -98),
-	Size = UDim2.fromOffset(224, 38),
+	Size = UDim2.fromOffset(234, 38),
 	Colors = { P.Red, P.RedDeep },
 	StrokeColor = P.Gold,
 	Radius = 14,
@@ -652,10 +652,10 @@ local chainPill = UIKit.Panel({
 	Parent = raceGroup,
 })
 local chainPillText = UIKit.Text({
-	Text = "🔥 SKY CHAIN x2",
+	Text = "🔥 공중 체인 x2",
 	Font = UIKit.Fonts.Title,
 	TextColor3 = P.Gold,
-	MaxTextSize = 20,
+	MaxTextSize = 19,
 	ZIndex = 15,
 	Parent = chainPill,
 })
@@ -701,7 +701,7 @@ local speedBarFill = UIKit.Create("Frame", {
 UIKit.Round(speedBarFill)
 UIKit.Gradient(speedBarFill, { P.Cyan, P.Gold, P.Red }, 0)
 
--- Bottom-Right Traditional Seal One-Button Medallion (낙관 메달리온)
+-- Bottom-Right One-Button Medallion
 local actionBtn = UIKit.Create("TextButton", {
 	Name = "ActionRing",
 	Text = "",
@@ -757,28 +757,28 @@ UIKit.Stroke(actionInnerRing, P.White, 2.5, 0.35)
 
 local actionIcon = UIKit.Text({
 	Text = "⬆️",
-	Position = UDim2.fromOffset(0, 16),
+	Position = UDim2.fromOffset(0, 14),
 	Size = UDim2.new(1, 0, 0, 44),
 	StrokeColor = false,
 	ZIndex = 17,
 	Parent = actionBtn,
 })
 local actionLabel = UIKit.Text({
-	Text = "JUMP",
+	Text = "점프",
 	Font = UIKit.Fonts.Title,
 	TextColor3 = P.White,
-	Position = UDim2.fromOffset(0, 64),
-	Size = UDim2.new(1, 0, 0, 32),
-	MaxTextSize = 22,
+	Position = UDim2.fromOffset(8, 62),
+	Size = UDim2.new(1, -16, 0, 30),
+	MaxTextSize = 20,
 	ZIndex = 17,
 	Parent = actionBtn,
 })
 local actionHint = UIKit.Text({
-	Text = "SPACE / TAP",
+	Text = "스페이스 / 터치",
 	Font = UIKit.Fonts.Body,
 	TextColor3 = C3(255, 250, 220),
-	Position = UDim2.fromOffset(0, 96),
-	Size = UDim2.new(1, 0, 0, 18),
+	Position = UDim2.fromOffset(8, 94),
+	Size = UDim2.new(1, -16, 0, 18),
 	MaxTextSize = 12,
 	StrokeThickness = 1.5,
 	ZIndex = 17,
@@ -847,30 +847,36 @@ local function spawnWorldPopup(worldPos: Vector3, text: string, color: Color3, s
 	end)
 end
 
-ClientBus.On("CoinCollected", function(combo: number, worldPos: Vector3)
+ClientBus.On("CoinCollected", function(combo: number, worldPos: Vector3, kind: string?)
 	currentCombo = combo
 	comboResetAt = os.clock() + Config.Rewards.ComboWindow
 	comboBox.Visible = combo >= 2
 	comboNumber.Text = "x" .. tostring(combo)
 	if combo >= 25 then
 		comboNumber.TextColor3 = C3(255, 80, 140)
-		comboSub.Text = "🔥 FEVER!!"
+		comboSub.Text = "🔥 피버 타임!!"
 		comboSub.TextColor3 = P.Gold
 	elseif combo >= 10 then
 		comboNumber.TextColor3 = P.Gold
-		comboSub.Text = "⚡ ON FIRE!"
+		comboSub.Text = "⚡ 불타오른다!"
 		comboSub.TextColor3 = C3(255, 160, 60)
 	else
 		comboNumber.TextColor3 = P.Cyan
-		comboSub.Text = "COMBO!"
+		comboSub.Text = "콤보!"
 		comboSub.TextColor3 = P.White
 	end
 	UIKit.Punch(comboBox, 0.22)
-	spawnWorldPopup(worldPos + Vector3.new(0, 2, 0), "+1", P.Gold, 30)
+	if kind == "Bonus" then
+		spawnWorldPopup(worldPos + Vector3.new(0, 2.4, 0), "⭐ 보너스 +5!", C3(255, 130, 235), 40)
+	elseif kind == "Boost" then
+		spawnWorldPopup(worldPos + Vector3.new(0, 2.6, 0), "⚡ 부스트 +3!", C3(255, 240, 80), 42)
+	else
+		spawnWorldPopup(worldPos + Vector3.new(0, 2, 0), "+1", P.Gold, 30)
+	end
 end)
 
 ClientBus.On("BoostRing", function(worldPos: Vector3)
-	spawnWorldPopup(worldPos + Vector3.new(0, 3, 0), "⚡ BOOST!", P.Cyan, 46)
+	spawnWorldPopup(worldPos + Vector3.new(0, 3, 0), "⚡ 부스트!", P.Cyan, 46)
 end)
 
 -- Bottom-center Wire Tension / Sweet-Spot release bar (appears while holding a wire!)
@@ -878,7 +884,7 @@ local swingGauge = UIKit.Panel({
 	Name = "SwingGauge",
 	AnchorPoint = Vector2.new(0.5, 1),
 	Position = UDim2.new(0.5, 0, 1, -34),
-	Size = UDim2.fromOffset(320, 56),
+	Size = UDim2.fromOffset(330, 56),
 	Colors = { C3(46, 32, 92), C3(20, 14, 46) },
 	StrokeColor = P.Cyan,
 	Radius = 20,
@@ -888,12 +894,12 @@ local swingGauge = UIKit.Panel({
 })
 local swingGaugeStroke = swingGauge:FindFirstChildOfClass("UIStroke")
 local swingGaugeLabel = UIKit.Text({
-	Text = "🪝 CHARGING SWING...",
+	Text = "🪝 와이어 충전 중...",
 	Font = UIKit.Fonts.Title,
 	TextColor3 = P.Cyan,
 	Position = UDim2.fromOffset(14, 4),
 	Size = UDim2.new(1, -28, 0, 24),
-	MaxTextSize = 20,
+	MaxTextSize = 19,
 	ZIndex = 18,
 	Parent = swingGauge,
 })
@@ -923,18 +929,18 @@ end)
 ClientBus.On("WireReleased", function(worldPos: Vector3, isPerfect: boolean?, chain: number?)
 	local c = chain or 1
 	if isPerfect then
-		local text = c >= 3 and string.format("🐉 SKY CHAIN x%d!!", c)
-			or (c == 2 and "🔥 DOUBLE SLING!!" or "⚡ PERFECT SLING!")
-		spawnWorldPopup(worldPos + Vector3.new(0, 4.5, 0), text, c >= 2 and P.Gold or P.Cyan, c >= 2 and 50 or 44)
+		local text = c >= 3 and string.format("🐉 스카이 체인 x%d!!", c)
+			or (c == 2 and "🔥 더블 슬링!!" or "⚡ 퍼펙트 슬링!")
+		spawnWorldPopup(worldPos + Vector3.new(0, 4.5, 0), text, c >= 2 and P.Gold or P.Cyan, c >= 2 and 48 or 42)
 	elseif c >= 2 then
-		spawnWorldPopup(worldPos + Vector3.new(0, 4, 0), string.format("🪝 AIR CHAIN x%d!", c), P.Cyan, 38)
+		spawnWorldPopup(worldPos + Vector3.new(0, 4, 0), string.format("🪝 공중 체인 x%d!", c), P.Cyan, 36)
 	end
 end)
 
 ClientBus.On("Stumbled", function(worldPos: Vector3)
 	currentCombo = 0
 	comboBox.Visible = false
-	spawnWorldPopup(worldPos + Vector3.new(0, 4, 0), "💥 STUMBLE!", P.Red, 42)
+	spawnWorldPopup(worldPos + Vector3.new(0, 4, 0), "💥 충돌!", P.Red, 42)
 end)
 
 Remotes.CoinCollect.OnClientEvent:Connect(function(_, totalRaceCoins: number, combo: number, bonus: number)
@@ -944,7 +950,7 @@ Remotes.CoinCollect.OnClientEvent:Connect(function(_, totalRaceCoins: number, co
 		local char = LocalPlayer.Character
 		local rootP = char and (char:FindFirstChild("HumanoidRootPart") :: BasePart?)
 		if rootP then
-			spawnWorldPopup(rootP.Position + Vector3.new(0, 5, 0), string.format("🔥 %d COMBO +%d!", combo, bonus), P.Gold, 44)
+			spawnWorldPopup(rootP.Position + Vector3.new(0, 5, 0), string.format("🔥 %d 콤보 +%d!", combo, bonus), P.Gold, 42)
 		end
 	end
 end)
@@ -959,8 +965,8 @@ local countdownLabel = UIKit.Text({
 	TextColor3 = P.Gold,
 	AnchorPoint = Vector2.new(0.5, 0.5),
 	Position = UDim2.fromScale(0.5, 0.44),
-	Size = UDim2.fromOffset(420, 170),
-	MaxTextSize = 150,
+	Size = UDim2.fromOffset(480, 170),
+	MaxTextSize = 140,
 	StrokeThickness = 6,
 	Visible = false,
 	ZIndex = 35,
@@ -979,7 +985,7 @@ local function flashCountdown(text: string, color: Color3, pitch: number)
 	local s = UIKit.GetScale(countdownLabel)
 	s.Scale = 2.1
 	UIKit.Tween(s, 0.35, { Scale = 1 }, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
-	UIKit.PlaySound(text == "GO!!" and Config.Sounds.Go or Config.Sounds.Countdown, 0.65, pitch)
+	UIKit.PlaySound((text == "출발!!" or text == "골인!!") and Config.Sounds.Go or Config.Sounds.Countdown, 0.65, pitch)
 	task.delay(0.75, function()
 		if countdownLabel.Text == text then
 			UIKit.Tween(countdownLabel, 0.2, { TextTransparency = 1 })
@@ -1011,7 +1017,7 @@ local reviveCard = UIKit.Panel({
 	Name = "ReviveCard",
 	AnchorPoint = Vector2.new(0.5, 0.5),
 	Position = UDim2.fromScale(0.5, 0.5),
-	Size = UDim2.fromOffset(460, 340),
+	Size = UDim2.fromOffset(470, 344),
 	Colors = { C3(76, 26, 56), C3(32, 14, 34) },
 	StrokeColor = P.Red,
 	Radius = 26,
@@ -1027,22 +1033,22 @@ UIKit.Text({
 	Parent = reviveCard,
 })
 UIKit.Text({
-	Text = "YOU FELL OFF!",
+	Text = "추락했습니다!",
 	Font = UIKit.Fonts.Title,
 	TextColor3 = P.White,
 	Position = UDim2.fromOffset(20, 82),
 	Size = UDim2.new(1, -40, 0, 44),
-	MaxTextSize = 38,
+	MaxTextSize = 36,
 	ZIndex = 34,
 	Parent = reviveCard,
 })
 local reviveTimerLabel = UIKit.Text({
-	Text = "Back onto the roof in 7s...",
+	Text = "7.0초 안에 옥상으로 즉시 복귀!",
 	Font = UIKit.Fonts.Body,
 	TextColor3 = P.Gold,
 	Position = UDim2.fromOffset(20, 128),
 	Size = UDim2.new(1, -40, 0, 28),
-	MaxTextSize = 20,
+	MaxTextSize = 19,
 	ZIndex = 34,
 	Parent = reviveCard,
 })
@@ -1067,12 +1073,12 @@ UIKit.Gradient(reviveBarFill, { P.Red, P.Gold }, 0)
 local reviveBtn = UIKit.Button({
 	Name = "ReviveNow",
 	Icon = "💖",
-	Text = "REVIVE • 25 R$",
+	Text = "즉시 부활 • 25 R$",
 	AnchorPoint = Vector2.new(0.5, 0),
 	Position = UDim2.new(0.5, 0, 0, 200),
-	Size = UDim2.fromOffset(330, 66),
+	Size = UDim2.fromOffset(340, 66),
 	Colors = { P.Gold, P.GoldDeep },
-	TextSize = 28,
+	TextSize = 26,
 	Radius = 20,
 	ZIndex = 35,
 	OnClick = function()
@@ -1084,13 +1090,13 @@ UIKit.Shine(reviveBtn.Face, 1.2, 0.55)
 
 UIKit.Button({
 	Name = "SkipRevive",
-	Text = "Skip & Spectate",
+	Text = "건너뛰고 관전하기",
 	Font = UIKit.Fonts.Body,
 	AnchorPoint = Vector2.new(0.5, 0),
-	Position = UDim2.new(0.5, 0, 0, 278),
-	Size = UDim2.fromOffset(200, 42),
+	Position = UDim2.new(0.5, 0, 0, 280),
+	Size = UDim2.fromOffset(220, 42),
 	Colors = { C3(76, 62, 114), C3(46, 36, 76) },
-	TextSize = 18,
+	TextSize = 17,
 	LipDepth = 4,
 	Radius = 14,
 	ZIndex = 35,
@@ -1111,7 +1117,7 @@ Remotes.RevivePrompt.OnClientEvent:Connect(function(msg)
 	if msg.Action == "Offer" then
 		reviveDuration = msg.Window or Config.Revive.Window
 		reviveEndsAt = os.clock() + reviveDuration
-		reviveBtn.SetText(string.format("REVIVE • %d R$", msg.Price or Config.Products.Revive.Price))
+		reviveBtn.SetText(string.format("즉시 부활 • %d R$", msg.Price or Config.Products.Revive.Price))
 		reviveOverlay.Visible = true
 		UIKit.Pop(reviveCard, 0.72, 1, 0.3)
 	else
@@ -1135,12 +1141,12 @@ local spectateBar = UIKit.Panel({
 	Parent = root,
 })
 local spectateLabel = UIKit.Text({
-	Text = "👁️ SPECTATING",
+	Text = "👁️ 관전 중",
 	Font = UIKit.Fonts.Title,
 	TextColor3 = P.White,
 	Position = UDim2.fromOffset(64, 0),
 	Size = UDim2.new(1, -128, 1, 0),
-	MaxTextSize = 22,
+	MaxTextSize = 21,
 	ZIndex = 20,
 	Parent = spectateBar,
 })
@@ -1160,13 +1166,13 @@ local function stepSpectate(delta: number)
 	local active = getActiveRacers()
 	if #active == 0 then
 		ClientBus.State.SpectateTarget = nil
-		spectateLabel.Text = "👁️ WAITING FOR FINISH..."
+		spectateLabel.Text = "👁️ 결승 대기 중..."
 		return
 	end
 	spectateIdx = ((spectateIdx - 1 + delta) % #active) + 1
 	local target = active[spectateIdx]
 	ClientBus.State.SpectateTarget = target
-	spectateLabel.Text = "👁️ " .. string.upper(target.DisplayName)
+	spectateLabel.Text = "👁️ " .. target.DisplayName
 end
 
 UIKit.Button({
@@ -1225,23 +1231,23 @@ local resultsCard = UIKit.Panel({
 })
 UIKit.EaveCrest(resultsCard, C3(44, 48, 60), P.Gold, 35)
 local resultsRankTitle = UIKit.Text({
-	Text = "👑 1ST PLACE!",
+	Text = "👑 1위 우승!",
 	Font = UIKit.Fonts.Title,
 	TextColor3 = P.Gold,
 	Position = UDim2.fromOffset(20, 20),
 	Size = UDim2.new(1, -40, 0, 58),
-	MaxTextSize = 52,
+	MaxTextSize = 48,
 	StrokeThickness = 4,
 	ZIndex = 32,
 	Parent = resultsCard,
 })
 local resultsSub = UIKit.Text({
-	Text = "1,500m • 42.3s • Max Combo x24",
+	Text = "1,500m • 42.3초 • 최대 콤보 x24",
 	Font = UIKit.Fonts.Body,
 	TextColor3 = P.Cyan,
 	Position = UDim2.fromOffset(20, 80),
 	Size = UDim2.new(1, -40, 0, 26),
-	MaxTextSize = 20,
+	MaxTextSize = 19,
 	ZIndex = 32,
 	Parent = resultsCard,
 })
@@ -1273,7 +1279,7 @@ local totalBox = UIKit.Panel({
 })
 UIKit.Shine(totalBox, 1.5, 0.5)
 UIKit.Text({
-	Text = "TOTAL EARNED",
+	Text = "총 획득 코인",
 	Font = UIKit.Fonts.Title,
 	TextColor3 = C3(70, 32, 0),
 	StrokeColor = C3(255, 240, 170),
@@ -1292,7 +1298,7 @@ local totalCoinsLabel = UIKit.Text({
 	TextXAlignment = Enum.TextXAlignment.Right,
 	Position = UDim2.new(0.45, 0, 0, 0),
 	Size = UDim2.new(0.55, -24, 1, 0),
-	MaxTextSize = 46,
+	MaxTextSize = 44,
 	StrokeThickness = 3.5,
 	ZIndex = 34,
 	Parent = totalBox,
@@ -1339,16 +1345,20 @@ local function showResults(msg: any)
 
 	local rank = msg.MyRank or 1
 	if msg.Finished then
-		local icon = rank == 1 and "👑 " or (rank == 2 and "🥈 " or (rank == 3 and "🥉 " or "🏁 "))
-		resultsRankTitle.Text = icon .. string.upper(UIKit.Ordinal(rank)) .. " PLACE!"
+		if rank == 1 then
+			resultsRankTitle.Text = "👑 1위 우승!"
+		else
+			local icon = rank == 2 and "🥈 " or (rank == 3 and "🥉 " or "🏁 ")
+			resultsRankTitle.Text = icon .. string.format("%d위 완주!", rank)
+		end
 		resultsRankTitle.TextColor3 = UIKit.RankColor(rank)[2]
 	else
-		resultsRankTitle.Text = "💨 GOOD RUN! (" .. string.upper(UIKit.Ordinal(rank)) .. ")"
+		resultsRankTitle.Text = string.format("💨 좋은 주행! (%d위)", rank)
 		resultsRankTitle.TextColor3 = P.Cyan
 	end
 
-	local timeStr = msg.FinishTime and string.format("%.1fs", msg.FinishTime) or "DNF"
-	resultsSub.Text = string.format("%dm  •  %s  •  Max Combo x%d", msg.Meters or 0, timeStr, msg.MaxCombo or 0)
+	local timeStr = msg.FinishTime and string.format("%.1f초", msg.FinishTime) or "미완주"
+	resultsSub.Text = string.format("%dm  •  %s  •  최대 콤보 x%d", msg.Meters or 0, timeStr, msg.MaxCombo or 0)
 
 	for _, c in ipairs(breakdownFrame:GetChildren()) do
 		if c:IsA("Frame") then
@@ -1356,14 +1366,14 @@ local function showResults(msg: any)
 		end
 	end
 	local bd = msg.Breakdown or {}
-	addBreakdownRow(1, "🏁 Placement Reward", "+" .. UIKit.Format(bd.Placement or 0), P.Gold)
-	addBreakdownRow(2, "🪙 Coins Collected", "+" .. UIKit.Format(bd.PickedCoins or 0), P.Gold)
-	addBreakdownRow(3, "🔥 Combo Bonus", "+" .. UIKit.Format(bd.ComboBonus or 0), C3(255, 140, 80))
+	addBreakdownRow(1, "🏁 순위 보상", "+" .. UIKit.Format(bd.Placement or 0), P.Gold)
+	addBreakdownRow(2, "🪙 획득 코인", "+" .. UIKit.Format(bd.PickedCoins or 0), P.Gold)
+	addBreakdownRow(3, "🔥 콤보 보너스", "+" .. UIKit.Format(bd.ComboBonus or 0), C3(255, 140, 80))
 	if (bd.VIPBonus or 0) > 0 then
-		addBreakdownRow(4, "👑 VIP Bonus", "+" .. UIKit.Format(bd.VIPBonus), C3(255, 224, 100))
+		addBreakdownRow(4, "👑 VIP 보너스", "+" .. UIKit.Format(bd.VIPBonus), C3(255, 224, 100))
 	end
 	if (bd.Multiplier or 1) > 1 then
-		addBreakdownRow(5, "⚡ Coin Multiplier", string.format("x%d ACTIVE!", bd.Multiplier), P.Cyan)
+		addBreakdownRow(5, "⚡ 코인 배율", string.format("x%d 적용!", bd.Multiplier), P.Cyan)
 	end
 
 	UIKit.PlaySound(Config.Sounds.Go, 0.7, rank == 1 and 1.35 or 1.0)
@@ -1378,7 +1388,7 @@ end
 local function updateStandingsUI(standings: { any }, timeLeft: number?, firstFinished: boolean?)
 	latestStandings = standings or {}
 	if timeLeft then
-		timerLabel.Text = string.format("⏱ %ds", timeLeft)
+		timerLabel.Text = string.format("⏱ %d초", timeLeft)
 		timerLabel.TextColor3 = (firstFinished or timeLeft <= 15) and P.Red or P.Cyan
 	end
 
@@ -1484,7 +1494,7 @@ Remotes.MatchState.OnClientEvent:Connect(function(payload)
 	end
 	phase = payload.Phase or "Lobby"
 	phaseEndsAt = payload.EndsAt or 0
-	themeName = payload.ThemeName or "SKY PLAZA"
+	themeName = payload.ThemeName or "스카이 플라자"
 	if type(payload.ServerBoostUntil) == "number" then
 		serverBoostUntil = payload.ServerBoostUntil
 	end
@@ -1525,14 +1535,14 @@ Remotes.RaceEvent.OnClientEvent:Connect(function(msg)
 		local cols = { [3] = P.Red, [2] = P.Gold, [1] = P.Cyan }
 		flashCountdown(tostring(n), cols[n] or P.Gold, 0.9 + (3 - n) * 0.15)
 	elseif msg.Kind == "Go" then
-		flashCountdown("GO!!", P.Green, 1.35)
+		flashCountdown("출발!!", P.Green, 1.35)
 	elseif msg.Kind == "Standings" then
 		updateStandingsUI(msg.Standings, msg.TimeLeft, msg.FirstFinished)
 	elseif msg.Kind == "Results" then
 		showResults(msg)
 	elseif msg.Kind == "PlayerFinished" then
 		if msg.UserId == LocalPlayer.UserId then
-			flashCountdown("FINISH!!", P.Gold, 1.4)
+			flashCountdown("골인!!", P.Gold, 1.4)
 		end
 	end
 end)
@@ -1561,9 +1571,9 @@ RunService.RenderStepped:Connect(function(dt: number)
 	if phase == "Lobby" then
 		if phaseEndsAt > nowServer then
 			local rem = math.ceil(phaseEndsAt - nowServer)
-			lobbyStatusText.Text = string.format("🌙 NEXT RACE IN %ds", rem)
+			lobbyStatusText.Text = string.format("🌇 다음 레이스까지 %d초", rem)
 		else
-			lobbyStatusText.Text = "🌙 READY TO RUN!"
+			lobbyStatusText.Text = "🌇 출발 준비 완료!"
 		end
 	end
 
@@ -1573,7 +1583,7 @@ RunService.RenderStepped:Connect(function(dt: number)
 		boostPill.Visible = true
 		local mins = math.floor(boostRem / 60)
 		local secs = math.floor(boostRem % 60)
-		boostPillText.Text = string.format("🎆 2x SERVER COINS • %02d:%02d", mins, secs)
+		boostPillText.Text = string.format("🎆 서버 코인 2배 • %02d:%02d", mins, secs)
 	else
 		boostPill.Visible = false
 	end
@@ -1581,7 +1591,7 @@ RunService.RenderStepped:Connect(function(dt: number)
 	-- Revive countdown bar
 	if reviveOverlay.Visible then
 		local rem = math.max(0, reviveEndsAt - nowClock)
-		reviveTimerLabel.Text = string.format("Back onto the roof in %.1fs...", rem)
+		reviveTimerLabel.Text = string.format("%.1f초 안에 옥상으로 즉시 복귀!", rem)
 		reviveBarFill.Size = UDim2.fromScale(math.clamp(rem / math.max(reviveDuration, 1), 0, 1), 1)
 		if rem <= 0 then
 			reviveOverlay.Visible = false
@@ -1603,7 +1613,7 @@ RunService.RenderStepped:Connect(function(dt: number)
 				chainPill.Visible = true
 				UIKit.Punch(chainPill, 0.22)
 			end
-			chainPillText.Text = string.format("🔥 SKY CHAIN x%d", chain)
+			chainPillText.Text = string.format("🔥 공중 체인 x%d", chain)
 		else
 			chainPill.Visible = false
 		end
@@ -1637,7 +1647,7 @@ RunService.RenderStepped:Connect(function(dt: number)
 			swingBarFill.Size = UDim2.fromScale(math.clamp(charge, 0.06, 1), 1)
 
 			if inSweet then
-				swingGaugeLabel.Text = "🔥 RELEASE NOW!!"
+				swingGaugeLabel.Text = "🔥 지금 떼기!!"
 				swingGaugeLabel.TextColor3 = P.Gold
 				if swingGaugeStroke then
 					swingGaugeStroke.Color = P.Gold
@@ -1647,10 +1657,10 @@ RunService.RenderStepped:Connect(function(dt: number)
 				actionGrad.Color = ColorSequence.new(C3(255, 236, 90), P.Red)
 				actionStroke.Color = P.White
 				actionIcon.Text = "🔥"
-				actionLabel.Text = "RELEASE!"
-				actionHint.Text = "PERFECT BOOST!"
+				actionLabel.Text = "지금 떼기!"
+				actionHint.Text = "퍼펙트 부스트!"
 			else
-				swingGaugeLabel.Text = "🪝 HOLD • CHARGING..."
+				swingGaugeLabel.Text = "🪝 홀드 • 충전 중..."
 				swingGaugeLabel.TextColor3 = P.Cyan
 				if swingGaugeStroke then
 					swingGaugeStroke.Color = P.Cyan
@@ -1660,8 +1670,8 @@ RunService.RenderStepped:Connect(function(dt: number)
 				actionGrad.Color = ColorSequence.new(P.Cyan, P.CyanDeep)
 				actionStroke.Color = P.White
 				actionIcon.Text = "🚀"
-				actionLabel.Text = "HOLD..."
-				actionHint.Text = "RELEASE TO SLING"
+				actionLabel.Text = "홀드 중..."
+				actionHint.Text = "떼면 부스트!"
 			end
 		else
 			swingGauge.Visible = false
@@ -1669,14 +1679,14 @@ RunService.RenderStepped:Connect(function(dt: number)
 				actionGrad.Color = ColorSequence.new(P.Red, P.RedDeep)
 				actionStroke.Color = P.Gold
 				actionIcon.Text = "🪝"
-				actionLabel.Text = "HOLD WIRE"
-				actionHint.Text = "ANCHOR LOCKED!"
+				actionLabel.Text = "와이어 홀드"
+				actionHint.Text = "앵커 록온!"
 			else
 				actionGrad.Color = ColorSequence.new(P.Gold, P.GoldDeep)
 				actionStroke.Color = P.Ink
 				actionIcon.Text = "⬆️"
-				actionLabel.Text = "JUMP / WIRE"
-				actionHint.Text = "TAP OR HOLD"
+				actionLabel.Text = "점프 / 와이어"
+				actionHint.Text = "탭 또는 홀드"
 			end
 		end
 	else

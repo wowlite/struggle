@@ -193,10 +193,10 @@ local function pedestal(parent: Instance, pos: Vector3, colors: { Color3 }, titl
 		l.BackgroundTransparency = 1
 		l.Size = UDim2.fromScale(1, 0.5)
 		l.Position = UDim2.fromScale(0, (i - 1) * 0.5)
-		l.Font = i == 1 and Enum.Font.LuckiestGuy or Enum.Font.FredokaOne
+		l.Font = i == 1 and Enum.Font.GothamBlack or Enum.Font.GothamBold
 		l.TextScaled = true
 		l.TextColor3 = i == 1 and Color3.new(1, 1, 1) or colors[1]
-		l.Text = i == 1 and "???" or "Be the first!"
+		l.Text = i == 1 and "???" or "첫 주인공이 되어보세요!"
 		l.Parent = gui
 	end
 	return m, point
@@ -290,7 +290,7 @@ function LobbyBuilder.Build()
 	end
 
 	------------------------------------------------ torii + spawn
-	torii(lobby, V3(C.X, floorY, C.Z + railR), 0, 22, 30, "風走")
+	torii(lobby, V3(C.X, floorY, C.Z + railR), 0, 22, 30, "와이어 러시")
 	local spawn = Instance.new("SpawnLocation")
 	spawn.Name = "LobbySpawn"
 	spawn.Size = V3(14, 1, 14)
@@ -311,8 +311,8 @@ function LobbyBuilder.Build()
 		part({ Name = "StageTrim", Size = V3(s[1] + 0.4, 0.25, 0.4), CFrame = CF(C.X, floorY + i * 1.4 - 0.1, stageZ - (i - 1) * 3 + s[2] / 2), Color = Color3.fromRGB(255, 200, 80), Material = Enum.Material.Neon }, lobby)
 	end
 	local stageTop = floorY + 4.2
-	pedestal(lobby, V3(C.X - 15, stageTop, stageZ - 6), { Color3.fromRGB(255, 210, 70), Color3.fromRGB(255, 150, 30) }, "👑 CHAMPION", "Wins")
-	pedestal(lobby, V3(C.X + 15, stageTop, stageZ - 6), { Color3.fromRGB(120, 230, 255), Color3.fromRGB(190, 110, 255) }, "💎 TOP SUPPORTER", "Donor")
+	pedestal(lobby, V3(C.X - 15, stageTop, stageZ - 6), { Color3.fromRGB(255, 210, 70), Color3.fromRGB(255, 150, 30) }, "👑 최다 우승", "Wins")
+	pedestal(lobby, V3(C.X + 15, stageTop, stageZ - 6), { Color3.fromRGB(120, 230, 255), Color3.fromRGB(190, 110, 255) }, "💎 최다 후원", "Donor")
 	-- backdrop wall with the global top-10 board
 	solid({ Name = "Backdrop", Size = V3(74, 34, 3), CFrame = CF(C.X, floorY + 17, stageZ - 16), Color = Color3.fromRGB(34, 26, 44), Material = Enum.Material.Wood }, lobby)
 	part({ ClassName = "WedgePart", Name = "BackdropRoof", Size = V3(84, 5, 8), CFrame = CF(C.X, floorY + 36.5, stageZ - 12) * CFrame.Angles(0, math.pi, 0), Color = Color3.fromRGB(40, 46, 70), Material = Enum.Material.ClayRoofTiles }, lobby)
@@ -327,7 +327,7 @@ function LobbyBuilder.Build()
 	bg.PixelsPerStud = 30
 	bg.Parent = board
 	local hallTitle = part({ Name = "HallTitle", Size = V3(40, 5, 0.5), CFrame = CF(C.X, floorY + 30.5, stageZ - 14.3), Transparency = 1 }, lobby)
-	signGui(hallTitle, Enum.NormalId.Back, "HALL OF FAME", Color3.fromRGB(255, 214, 110))
+	signGui(hallTitle, Enum.NormalId.Back, "명예의 전당", Color3.fromRGB(255, 214, 110), Enum.Font.GothamBlack)
 	for _, side in ipairs({ -1, 1 }) do
 		local banner = part({ Name = "HallBanner", Size = V3(6, 22, 0.4), CFrame = CF(C.X + side * 30, floorY + 17, stageZ - 14.3), Color = Color3.fromRGB(190, 30, 40), Material = Enum.Material.Fabric }, lobby)
 		signGui(banner, Enum.NormalId.Back, side < 0 and "勝" or "王", Color3.fromRGB(255, 220, 130), Enum.Font.GothamBlack)
@@ -358,9 +358,9 @@ function LobbyBuilder.Build()
 		Speed = NumberRange.new(2, 4),
 		SpreadAngle = Vector2.new(180, 180),
 	})
-	prompt(altar, "Open Gacha", "Lucky Shrine", "Gacha")
+	prompt(altar, "뽑기 열기", "행운의 신사", "Gacha")
 	local gsign = part({ Name = "GachaSign", Size = V3(0.6, 4, 14), CFrame = CF(sp + V3(-12.4, 16, 0)), Color = Color3.fromRGB(20, 16, 30) }, shrine)
-	signGui(gsign, Enum.NormalId.Left, "✨ GACHA ✨", Color3.fromRGB(255, 200, 255))
+	signGui(gsign, Enum.NormalId.Left, "✨ 뽑기 ✨", Color3.fromRGB(255, 200, 255), Enum.Font.GothamBlack)
 
 	------------------------------------------------ Shop stall (west)
 	local shop = Instance.new("Model")
@@ -378,15 +378,15 @@ function LobbyBuilder.Build()
 	end
 	local coinPile = part({ Name = "CoinPile", Shape = Enum.PartType.Ball, Size = V3(3, 3, 3), CFrame = CF(sh + V3(4, 5.2, -4)), Color = Color3.fromRGB(255, 200, 60), Material = Enum.Material.Metal }, shop)
 	light(coinPile, Color3.fromRGB(255, 200, 80), 16, 1.5)
-	prompt(part({ Name = "ShopPrompt", Size = V3(2, 2, 2), CFrame = CF(sh + V3(7, 4, 0)), Transparency = 1 }, shop), "Open Shop", "Merchant", "Shop")
+	prompt(part({ Name = "ShopPrompt", Size = V3(2, 2, 2), CFrame = CF(sh + V3(7, 4, 0)), Transparency = 1 }, shop), "상점 열기", "상인", "Shop")
 	local ssign = part({ Name = "ShopSign", Size = V3(0.6, 4, 14), CFrame = CF(sh + V3(7, 18, 0)), Color = Color3.fromRGB(20, 16, 30) }, shop)
-	signGui(ssign, Enum.NormalId.Right, "🪙 SHOP", Color3.fromRGB(255, 220, 110))
+	signGui(ssign, Enum.NormalId.Right, "🪙 상점", Color3.fromRGB(255, 220, 110), Enum.Font.GothamBlack)
 
 	------------------------------------------------ Wardrobe mirror
 	local mirrorPos = V3(C.X - 40, floorY, C.Z - 40)
 	local frame = solid({ Name = "MirrorFrame", Size = V3(9, 14, 1.2), CFrame = CF(mirrorPos + V3(0, 7, 0)) * CFrame.Angles(0, RAD(45), 0), Color = Color3.fromRGB(255, 200, 80), Material = Enum.Material.Metal }, lobby)
 	part({ Name = "Mirror", Size = V3(7.6, 12.4, 0.3), CFrame = frame.CFrame * CF(0, 0, -0.5), Color = Color3.fromRGB(190, 220, 255), Material = Enum.Material.Glass, Reflectance = 0.6, Transparency = 0.1 }, lobby)
-	prompt(frame, "Wardrobe", "Equip Cosmetics", "Inventory")
+	prompt(frame, "옷장 열기", "스킨 장착", "Inventory")
 
 	------------------------------------------------ Race board (south-east)
 	local boardPos = V3(C.X + 34, floorY, C.Z + 56)
@@ -404,10 +404,10 @@ function LobbyBuilder.Build()
 	rbl.Name = "BoardText"
 	rbl.BackgroundTransparency = 1
 	rbl.Size = UDim2.fromScale(1, 1)
-	rbl.Font = Enum.Font.LuckiestGuy
+	rbl.Font = Enum.Font.GothamBlack
 	rbl.TextScaled = true
 	rbl.TextColor3 = Color3.fromRGB(120, 240, 255)
-	rbl.Text = "NEXT RACE SOON"
+	rbl.Text = "다음 레이스 준비 중"
 	rbl.Parent = rbg
 
 	------------------------------------------------ decor

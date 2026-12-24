@@ -54,8 +54,8 @@ local function announceServerBoost(player: Player)
 	Remotes.Announce:FireAllClients({
 		Kind = "ServerBoost",
 		Icon = "🎆",
-		Title = string.format("%s ACTIVATED 2x SERVER COINS!", string.upper(player.DisplayName)),
-		Body = "Everyone earns DOUBLE COINS for 10 minutes!",
+		Title = string.format("%s님이 서버 코인 2배를 발동했습니다!", player.DisplayName),
+		Body = "10분간 모든 유저의 코인 획득량이 2배가 됩니다! 광장 폭죽쇼 시작!",
 		Color = Color3.fromRGB(90, 220, 255),
 		Fireworks = true,
 		ServerBoostUntil = DataService.ServerBoostUntil,
@@ -82,8 +82,8 @@ local function grantGamePass(player: Player, key: string)
 		Remotes.Announce:FireAllClients({
 			Kind = "VIP",
 			Icon = "👑",
-			Title = string.format("%s BECAME A VIP!", string.upper(player.DisplayName)),
-			Body = "Unlocked Golden Emperor Wire & +35 bonus coins every race!",
+			Title = string.format("%s님이 VIP가 되었습니다!", player.DisplayName),
+			Body = "'황금 황제' 와이어 스킨 & 매 레이스 +35 보너스 코인 획득!",
 			Color = Color3.fromRGB(255, 214, 70),
 			Fireworks = true,
 		})
@@ -91,7 +91,7 @@ local function grantGamePass(player: Player, key: string)
 		Remotes.Announce:FireClient(player, {
 			Kind = "Purchase",
 			Icon = info.Icon or "✨",
-			Title = string.upper(info.Name) .. " UNLOCKED!",
+			Title = info.Name .. " 잠금 해제!",
 			Body = info.Description,
 			Color = info.Colors and info.Colors[1] or Color3.fromRGB(255, 214, 70),
 		})
@@ -125,8 +125,8 @@ local function grantProduct(player: Player, key: string): boolean
 		Remotes.Announce:FireClient(player, {
 			Kind = "Purchase",
 			Icon = info.Icon or "🪙",
-			Title = string.format("+%d COINS RECEIVED!", info.Coins or 0),
-			Body = "Thank you for supporting WIRE RUSH!",
+			Title = string.format("+%d 코인 지급 완료!", info.Coins or 0),
+			Body = "와이어 러시를 응원해 주셔서 감사합니다!",
 			Color = Color3.fromRGB(255, 214, 70),
 		})
 		return true

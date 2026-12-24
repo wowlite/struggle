@@ -436,6 +436,12 @@ ClientBus.On("TouchAction", function(down: boolean)
 	end
 end)
 
+-- Short speed surge when picking up a Boost Coin (does not alter movement/jump/wire physics)
+ClientBus.On("BoostCoin", function()
+	local boost = Config.Rewards.BoostCoinSpeed or 16
+	extraMomentum = math.max(extraMomentum + boost * 0.65, boost)
+end)
+
 ------------------------------------------------------------------------
 -- Character setup
 ------------------------------------------------------------------------

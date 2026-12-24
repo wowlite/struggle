@@ -14,18 +14,18 @@ local CosmeticsData = {}
 CosmeticsData.Categories = { "Wire", "Trail", "Aura", "Outfit" }
 
 CosmeticsData.CategoryInfo = {
-	Wire = { Display = "WIRES", Icon = "🪝" },
-	Trail = { Display = "TRAILS", Icon = "💨" },
-	Aura = { Display = "AURAS", Icon = "✨" },
-	Outfit = { Display = "HOODS", Icon = "🥷" },
+	Wire = { Display = "와이어", Icon = "🪝" },
+	Trail = { Display = "잔상", Icon = "💨" },
+	Aura = { Display = "오라", Icon = "✨" },
+	Outfit = { Display = "후드", Icon = "🥷" },
 }
 
 CosmeticsData.Rarities = {
-	Common = { Order = 1, Color = C3(178, 190, 205), Glow = C3(220, 230, 240), Display = "COMMON" },
-	Rare = { Order = 2, Color = C3(60, 160, 255), Glow = C3(120, 210, 255), Display = "RARE" },
-	Epic = { Order = 3, Color = C3(176, 76, 255), Glow = C3(220, 140, 255), Display = "EPIC" },
-	Legendary = { Order = 4, Color = C3(255, 176, 30), Glow = C3(255, 230, 120), Display = "LEGENDARY" },
-	Mythic = { Order = 5, Color = C3(255, 50, 110), Glow = C3(255, 150, 200), Display = "MYTHIC" },
+	Common = { Order = 1, Color = C3(178, 190, 205), Glow = C3(220, 230, 240), Display = "일반" },
+	Rare = { Order = 2, Color = C3(60, 160, 255), Glow = C3(120, 210, 255), Display = "희귀" },
+	Epic = { Order = 3, Color = C3(176, 76, 255), Glow = C3(220, 140, 255), Display = "영웅" },
+	Legendary = { Order = 4, Color = C3(255, 176, 30), Glow = C3(255, 230, 120), Display = "전설" },
+	Mythic = { Order = 5, Color = C3(255, 50, 110), Glow = C3(255, 150, 200), Display = "신화" },
 }
 
 CosmeticsData.RarityOrder = { "Common", "Rare", "Epic", "Legendary", "Mythic" }
@@ -37,7 +37,7 @@ local Items = {
 	------------------------------ WIRES --------------------------------
 	{
 		Id = "wire_hemp",
-		Name = "Hemp Rope",
+		Name = "삼베 로프",
 		Category = "Wire",
 		Rarity = "Common",
 		Default = true,
@@ -46,7 +46,7 @@ local Items = {
 	},
 	{
 		Id = "wire_crimson",
-		Name = "Crimson Silk",
+		Name = "진홍 비단줄",
 		Category = "Wire",
 		Rarity = "Common",
 		Colors = { C3(255, 70, 80), C3(170, 20, 40) },
@@ -54,7 +54,7 @@ local Items = {
 	},
 	{
 		Id = "wire_jade",
-		Name = "Jade Spirit",
+		Name = "청옥 정령줄",
 		Category = "Wire",
 		Rarity = "Rare",
 		Colors = { C3(120, 255, 180), C3(20, 170, 120), C3(200, 255, 230) },
@@ -62,7 +62,7 @@ local Items = {
 	},
 	{
 		Id = "wire_neon",
-		Name = "Neon Pulse",
+		Name = "네온 펄스",
 		Category = "Wire",
 		Rarity = "Rare",
 		Colors = { C3(0, 240, 255), C3(255, 40, 210) },
@@ -70,7 +70,7 @@ local Items = {
 	},
 	{
 		Id = "wire_lightning",
-		Name = "Thunder Chain",
+		Name = "뇌전 체인",
 		Category = "Wire",
 		Rarity = "Epic",
 		Colors = { C3(200, 240, 255), C3(80, 160, 255), C3(255, 255, 255) },
@@ -78,7 +78,7 @@ local Items = {
 	},
 	{
 		Id = "wire_dragonfire",
-		Name = "Dragon Fire",
+		Name = "화룡의 불꽃",
 		Category = "Wire",
 		Rarity = "Legendary",
 		Colors = { C3(255, 230, 120), C3(255, 110, 20), C3(220, 20, 20) },
@@ -86,7 +86,7 @@ local Items = {
 	},
 	{
 		Id = "wire_galaxy",
-		Name = "Galaxy Strand",
+		Name = "은하수 스트랜드",
 		Category = "Wire",
 		Rarity = "Mythic",
 		Colors = { C3(120, 80, 255), C3(255, 80, 220), C3(80, 220, 255) },
@@ -94,7 +94,7 @@ local Items = {
 	},
 	{
 		Id = "wire_emperor",
-		Name = "Golden Emperor",
+		Name = "황금 황제",
 		Category = "Wire",
 		Rarity = "Legendary",
 		Exclusive = "VIP",
@@ -105,7 +105,7 @@ local Items = {
 	------------------------------ TRAILS -------------------------------
 	{
 		Id = "trail_wind",
-		Name = "Wind Streak",
+		Name = "바람 결",
 		Category = "Trail",
 		Rarity = "Common",
 		Default = true,
@@ -114,7 +114,7 @@ local Items = {
 	},
 	{
 		Id = "trail_ember",
-		Name = "Ember Tail",
+		Name = "불씨 잔상",
 		Category = "Trail",
 		Rarity = "Rare",
 		Colors = { C3(255, 220, 90), C3(255, 90, 20), C3(120, 10, 10) },
@@ -122,7 +122,7 @@ local Items = {
 	},
 	{
 		Id = "trail_sakura",
-		Name = "Sakura Drift",
+		Name = "벚꽃 흩날림",
 		Category = "Trail",
 		Rarity = "Rare",
 		Colors = { C3(255, 210, 230), C3(255, 120, 180) },
@@ -130,7 +130,7 @@ local Items = {
 	},
 	{
 		Id = "trail_neon",
-		Name = "Neon Streak",
+		Name = "네온 섬광",
 		Category = "Trail",
 		Rarity = "Epic",
 		Colors = { C3(0, 255, 240), C3(120, 80, 255), C3(255, 40, 200) },
@@ -138,7 +138,7 @@ local Items = {
 	},
 	{
 		Id = "trail_rainbow",
-		Name = "Prism Rush",
+		Name = "프리즘 질주",
 		Category = "Trail",
 		Rarity = "Legendary",
 		Colors = { C3(255, 60, 60), C3(255, 200, 40), C3(60, 255, 120), C3(60, 160, 255), C3(200, 80, 255) },
@@ -146,7 +146,7 @@ local Items = {
 	},
 	{
 		Id = "trail_void",
-		Name = "Void Rift",
+		Name = "공허의 균열",
 		Category = "Trail",
 		Rarity = "Mythic",
 		Colors = { C3(255, 255, 255), C3(170, 60, 255), C3(30, 0, 60) },
@@ -156,7 +156,7 @@ local Items = {
 	------------------------------ AURAS --------------------------------
 	{
 		Id = "aura_spark",
-		Name = "Static Spark",
+		Name = "정전기 스파크",
 		Category = "Aura",
 		Rarity = "Rare",
 		Colors = { C3(140, 220, 255), C3(40, 120, 255) },
@@ -164,7 +164,7 @@ local Items = {
 	},
 	{
 		Id = "aura_sakura",
-		Name = "Sakura Storm",
+		Name = "벚꽃 폭풍",
 		Category = "Aura",
 		Rarity = "Epic",
 		Colors = { C3(255, 200, 225), C3(255, 110, 170) },
@@ -172,7 +172,7 @@ local Items = {
 	},
 	{
 		Id = "aura_inferno",
-		Name = "Inferno",
+		Name = "인페르노",
 		Category = "Aura",
 		Rarity = "Epic",
 		Colors = { C3(255, 220, 80), C3(255, 80, 10), C3(150, 0, 0) },
@@ -180,7 +180,7 @@ local Items = {
 	},
 	{
 		Id = "aura_thunder",
-		Name = "Thunder God",
+		Name = "번개 신",
 		Category = "Aura",
 		Rarity = "Legendary",
 		Colors = { C3(255, 255, 255), C3(100, 180, 255), C3(40, 60, 255) },
@@ -188,7 +188,7 @@ local Items = {
 	},
 	{
 		Id = "aura_halo",
-		Name = "Golden Halo",
+		Name = "황금 후광",
 		Category = "Aura",
 		Rarity = "Legendary",
 		Colors = { C3(255, 250, 200), C3(255, 200, 60) },
@@ -196,7 +196,7 @@ local Items = {
 	},
 	{
 		Id = "aura_celestial",
-		Name = "Celestial Dragon",
+		Name = "천상의 청룡",
 		Category = "Aura",
 		Rarity = "Mythic",
 		Colors = { C3(120, 255, 240), C3(140, 90, 255), C3(255, 90, 200) },
@@ -206,7 +206,7 @@ local Items = {
 	------------------------------ OUTFITS ------------------------------
 	{
 		Id = "outfit_headband",
-		Name = "Runner Headband",
+		Name = "러너 머리띠",
 		Category = "Outfit",
 		Rarity = "Common",
 		Colors = { C3(230, 40, 50), C3(150, 20, 30) },
@@ -214,7 +214,7 @@ local Items = {
 	},
 	{
 		Id = "outfit_ninja",
-		Name = "Shadow Ninja Hood",
+		Name = "그림자 닌자 후드",
 		Category = "Outfit",
 		Rarity = "Rare",
 		Colors = { C3(40, 40, 52), C3(200, 30, 40) },
@@ -222,7 +222,7 @@ local Items = {
 	},
 	{
 		Id = "outfit_fox",
-		Name = "Kitsune Mask",
+		Name = "여우 가면",
 		Category = "Outfit",
 		Rarity = "Epic",
 		Colors = { C3(255, 255, 255), C3(230, 40, 60) },
@@ -230,7 +230,7 @@ local Items = {
 	},
 	{
 		Id = "outfit_cyber",
-		Name = "Cyberpunk Hood",
+		Name = "사이버펑크 후드",
 		Category = "Outfit",
 		Rarity = "Legendary",
 		Colors = { C3(30, 30, 44), C3(0, 240, 255), C3(255, 40, 200) },
@@ -238,7 +238,7 @@ local Items = {
 	},
 	{
 		Id = "outfit_oni",
-		Name = "Oni Warlord Crown",
+		Name = "도깨비 군주 왕관",
 		Category = "Outfit",
 		Rarity = "Mythic",
 		Colors = { C3(255, 60, 60), C3(60, 0, 10), C3(255, 200, 80) },
@@ -258,7 +258,7 @@ end
 CosmeticsData.Crates = {
 	{
 		Id = "lantern",
-		Name = "Lantern Crate",
+		Name = "랜턴 상자",
 		Currency = "Coins",
 		Price = 400,
 		Colors = { C3(255, 170, 70), C3(220, 60, 40) },
@@ -267,7 +267,7 @@ CosmeticsData.Crates = {
 	},
 	{
 		Id = "neon",
-		Name = "Neon Crate",
+		Name = "네온 상자",
 		Currency = "Coins",
 		Price = 1500,
 		Colors = { C3(0, 230, 255), C3(170, 60, 255) },
@@ -276,7 +276,7 @@ CosmeticsData.Crates = {
 	},
 	{
 		Id = "dragon",
-		Name = "Dragon Crate",
+		Name = "드래곤 상자",
 		Currency = "Robux",
 		ProductKey = "MythicCrate",
 		Price = 79,

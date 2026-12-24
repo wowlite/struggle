@@ -111,11 +111,11 @@ local function setupLeaderstats(player: Player, profile: any)
 	local ls = Instance.new("Folder")
 	ls.Name = "leaderstats"
 	local wins = Instance.new("IntValue")
-	wins.Name = "🏆 Wins"
+	wins.Name = "🏆 우승"
 	wins.Value = profile.Wins
 	wins.Parent = ls
 	local coins = Instance.new("IntValue")
-	coins.Name = "🪙 Coins"
+	coins.Name = "🪙 코인"
 	coins.Value = profile.Coins
 	coins.Parent = ls
 	ls.Parent = player
@@ -127,8 +127,8 @@ local function refreshLeaderstats(player: Player)
 	if not profile or not ls then
 		return
 	end
-	local w = ls:FindFirstChild("🏆 Wins") :: IntValue?
-	local c = ls:FindFirstChild("🪙 Coins") :: IntValue?
+	local w = ls:FindFirstChild("🏆 우승") :: IntValue?
+	local c = ls:FindFirstChild("🪙 코인") :: IntValue?
 	if w then
 		w.Value = profile.Wins
 	end

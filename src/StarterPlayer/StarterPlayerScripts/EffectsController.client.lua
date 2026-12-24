@@ -173,6 +173,8 @@ local function applyTheme(themeId: string, instant: boolean?)
 		Brightness = l.Brightness,
 		Ambient = l.Ambient,
 		OutdoorAmbient = l.OutdoorAmbient,
+		ColorShift_Top = l.ColorShift_Top or Color3.new(0, 0, 0),
+		ColorShift_Bottom = l.ColorShift_Bottom or Color3.new(0, 0, 0),
 		ExposureCompensation = l.ExposureCompensation,
 	})
 	tw(atmosphere, l.Atmosphere)
@@ -180,14 +182,18 @@ local function applyTheme(themeId: string, instant: boolean?)
 	tw(bloom, l.Bloom)
 	tw(sunRays, l.SunRays)
 
+	local isSunset = themeId == "SunsetCity" or themeId == "Lobby"
 	local isCyber = themeId == "CyberNeon"
-	moonPart.Color = theme.MoonColor or Color3.fromRGB(255, 236, 196)
-	moonHalo.Color = isCyber and Color3.fromRGB(0, 230, 255) or Color3.fromRGB(255, 190, 130)
-	moonHalo.Transparency = isCyber and 0.45 or 0.78
+	moonPart.Color = theme.MoonColor or Color3.fromRGB(255, 166, 96)
+	moonHalo.Color = theme.MoonHaloColor or (isCyber and Color3.fromRGB(0, 230, 255) or Color3.fromRGB(255, 118, 168))
+	moonHalo.Transparency = isSunset and 0.62 or (isCyber and 0.45 or 0.78)
+	for _, cl in ipairs(skyClouds) do
+		cl.Part.Color = theme.CloudColor or (isCyber and Color3.fromRGB(80, 60, 140) or Color3.fromRGB(234, 146, 168))
+	end
 
-	ambientEmitter.Color = ColorSequence.new(theme.ParticleColor or Color3.fromRGB(255, 170, 200), Color3.new(1, 1, 1))
-	ambientEmitter.Acceleration = isCyber and Vector3.new(-8, 3, 0) or Vector3.new(-3, -2.5, 0)
-	ambientEmitter.LightEmission = isCyber and 1 or 0.65
+	ambientEmitter.Color = ColorSequence.new(theme.ParticleColor or Color3.fromRGB(255, 176, 224), Color3.new(1, 1, 1))
+	ambientEmitter.Acceleration = isCyber and Vector3.new(-8, 3, 0) or (isSunset and Vector3.new(-4, 0.8, 0) or Vector3.new(-3, -2.5, 0))
+	ambientEmitter.LightEmission = (isCyber or isSunset) and 0.9 or 0.65
 end
 
 applyTheme("Lobby", true)
@@ -426,7 +432,7 @@ local reticleLabel = UIKit.Text({
 })
 
 ------------------------------------------------------------------------
--- Client-side 3D Coins + Coin Magnet
+-- Client-side 3D Coins (Normal / Bonus / Boost) + Coin Magnet
 ------------------------------------------------------------------------
 local coinsFolder = Instance.new("Folder")
 coinsFolder.Name = "ClientCoins"
@@ -434,7 +440,9 @@ coinsFolder.Parent = fxFolder
 
 type CoinEntry = {
 	Id: number,
-	Part: BasePart,
+	Kind: string,
+	Model: Model,
+	Core: BasePart,
 	HomePos: Vector3,
 	Collected: boolean,
 	Magnetized: boolean,
@@ -450,52 +458,195 @@ local function clearCoins()
 	localCombo = 0
 end
 
-local function addYeopjeonFace(coinPart: BasePart, face: Enum.NormalId)
-	local sg = Instance.new("SurfaceGui")
-	sg.Face = face
-	sg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-	sg.PixelsPerStud = 32
-	sg.LightInfluence = 0
-	sg.Parent = coinPart
-	local hole = Instance.new("Frame")
-	hole.BackgroundColor3 = Color3.fromRGB(48, 28, 12)
-	hole.BorderSizePixel = 0
-	hole.AnchorPoint = Vector2.new(0.5, 0.5)
-	hole.Position = UDim2.fromScale(0.5, 0.5)
-	hole.Size = UDim2.fromScale(0.32, 0.32)
-	hole.Parent = sg
-	local st = Instance.new("UIStroke")
-	st.Color = Color3.fromRGB(186, 114, 16)
-	st.Thickness = 3
-	st.Parent = hole
+local function makeCoinPart(props: { [string]: any }, parent: Instance): BasePart
+	local p = Instance.new(props.ClassName or "Part") :: any
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.CastShadow = false
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	for k, v in pairs(props) do
+		if k ~= "ClassName" then
+			p[k] = v
+		end
+	end
+	p.Parent = parent
+	return p
 end
 
-local function spawnCoins(positions: { Vector3 })
-	clearCoins()
-	for id, pos in ipairs(positions) do
-		local c = Instance.new("Part")
-		c.Name = "Coin_" .. tostring(id)
-		c.Shape = Enum.PartType.Cylinder
-		c.Size = Vector3.new(0.45, 2.8, 2.8)
-		c.CFrame = CFrame.new(pos) * CFrame.Angles(0, math.rad(90), 0)
-		c.Color = Color3.fromRGB(255, 212, 76)
-		c.Material = Enum.Material.Neon
-		c.Anchored = true
-		c.CanCollide = false
-		c.CanQuery = false
-		c.CanTouch = false
-		c.CastShadow = false
-		c.Parent = coinsFolder
-		addYeopjeonFace(c, Enum.NormalId.Left)
-		addYeopjeonFace(c, Enum.NormalId.Right)
+local function addCoinEmblem(coinPart: BasePart, glyph: string, color: Color3)
+	for _, face in ipairs({ Enum.NormalId.Left, Enum.NormalId.Right }) do
+		local sg = Instance.new("SurfaceGui")
+		sg.Face = face
+		sg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+		sg.PixelsPerStud = 36
+		sg.LightInfluence = 0
+		sg.Brightness = 1.6
+		sg.Parent = coinPart
+		local lbl = Instance.new("TextLabel")
+		lbl.BackgroundTransparency = 1
+		lbl.Size = UDim2.fromScale(1, 1)
+		lbl.Font = Enum.Font.GothamBlack
+		lbl.Text = glyph
+		lbl.TextScaled = true
+		lbl.TextColor3 = color
+		lbl.Parent = sg
+	end
+end
 
-		table.insert(activeCoins, {
-			Id = id,
-			Part = c,
-			HomePos = pos,
-			Collected = false,
-			Magnetized = false,
-		})
+local function buildCoinModel(id: number, pos: Vector3, kind: string): (Model, BasePart)
+	local m = Instance.new("Model")
+	m.Name = kind .. "Coin_" .. tostring(id)
+	m.Parent = coinsFolder
+
+	local baseCF = CFrame.new(pos) * CFrame.Angles(0, math.rad(90), 0)
+	local core: BasePart
+	local lightCol: Color3
+	local sparkleCol: Color3
+
+	if kind == "Bonus" then
+		-- 보너스 코인: 실버/핑크 홀로그램 원반 + 핑크 네온 링 + 3D 중앙 별 장식!
+		core = makeCoinPart({
+			Name = "Core",
+			Shape = Enum.PartType.Cylinder,
+			Size = Vector3.new(0.55, 3.25, 3.25),
+			CFrame = baseCF,
+			Color = Color3.fromRGB(232, 206, 255),
+			Material = Enum.Material.Glass,
+			Reflectance = 0.45,
+		}, m)
+		-- Pink-violet glowing holographic outer rim
+		makeCoinPart({
+			Name = "HoloRim",
+			Shape = Enum.PartType.Cylinder,
+			Size = Vector3.new(0.28, 3.62, 3.62),
+			CFrame = baseCF,
+			Color = Color3.fromRGB(255, 96, 232),
+			Material = Enum.Material.Neon,
+		}, m)
+		-- 3D Star Ornament on both faces (5 radiating star bars)
+		for i = 0, 4 do
+			local a = math.rad(i * 72 + 18)
+			makeCoinPart({
+				Name = "StarArm",
+				Size = Vector3.new(0.84, 1.45, 0.42),
+				CFrame = baseCF * CFrame.Angles(a, 0, 0) * CFrame.new(0, 0.35, 0),
+				Color = Color3.fromRGB(255, 224, 255),
+				Material = Enum.Material.Neon,
+			}, m)
+		end
+		addCoinEmblem(core, "★", Color3.fromRGB(255, 240, 255))
+		lightCol = Color3.fromRGB(255, 110, 235)
+		sparkleCol = Color3.fromRGB(255, 170, 255)
+	elseif kind == "Boost" then
+		-- 부스트 코인: 골드 원반 + 노란 네온 링 + 3D 네온 번개 장식!
+		core = makeCoinPart({
+			Name = "Core",
+			Shape = Enum.PartType.Cylinder,
+			Size = Vector3.new(0.55, 3.35, 3.35),
+			CFrame = baseCF,
+			Color = Color3.fromRGB(250, 198, 48),
+			Material = Enum.Material.Metal,
+			Reflectance = 0.3,
+		}, m)
+		-- Electric yellow neon rim
+		makeCoinPart({
+			Name = "VoltRim",
+			Shape = Enum.PartType.Cylinder,
+			Size = Vector3.new(0.3, 3.74, 3.74),
+			CFrame = baseCF,
+			Color = Color3.fromRGB(255, 238, 66),
+			Material = Enum.Material.Neon,
+		}, m)
+		-- 3D Glowing Yellow Lightning Bolt protruding cleanly on both sides!
+		makeCoinPart({
+			Name = "BoltTop",
+			Size = Vector3.new(0.9, 1.35, 0.46),
+			CFrame = baseCF * CFrame.new(0, 0.52, -0.22) * CFrame.Angles(math.rad(-26), 0, 0),
+			Color = Color3.fromRGB(255, 248, 120),
+			Material = Enum.Material.Neon,
+		}, m)
+		makeCoinPart({
+			Name = "BoltMid",
+			Size = Vector3.new(0.9, 0.42, 1.15),
+			CFrame = baseCF * CFrame.new(0, 0.02, 0),
+			Color = Color3.fromRGB(255, 248, 120),
+			Material = Enum.Material.Neon,
+		}, m)
+		makeCoinPart({
+			Name = "BoltBot",
+			Size = Vector3.new(0.9, 1.35, 0.46),
+			CFrame = baseCF * CFrame.new(0, -0.52, 0.22) * CFrame.Angles(math.rad(-26), 0, 0),
+			Color = Color3.fromRGB(255, 248, 120),
+			Material = Enum.Material.Neon,
+		}, m)
+		lightCol = Color3.fromRGB(255, 230, 60)
+		sparkleCol = Color3.fromRGB(255, 242, 110)
+	else
+		-- 일반 코인: 골드 베이스 원반 + 테두리 시안색 Neon 링!
+		core = makeCoinPart({
+			Name = "Core",
+			Shape = Enum.PartType.Cylinder,
+			Size = Vector3.new(0.46, 2.65, 2.65),
+			CFrame = baseCF,
+			Color = Color3.fromRGB(246, 196, 62),
+			Material = Enum.Material.Metal,
+			Reflectance = 0.25,
+		}, m)
+		-- Signature Cyan Neon Outer Ring
+		makeCoinPart({
+			Name = "CyanRim",
+			Shape = Enum.PartType.Cylinder,
+			Size = Vector3.new(0.24, 3.0, 3.0),
+			CFrame = baseCF,
+			Color = Color3.fromRGB(0, 236, 255),
+			Material = Enum.Material.Neon,
+		}, m)
+		addCoinEmblem(core, "♛", Color3.fromRGB(168, 108, 16))
+		lightCol = Color3.fromRGB(0, 236, 255)
+		sparkleCol = Color3.fromRGB(140, 246, 255)
+	end
+
+	m.PrimaryPart = core
+
+	-- Subtle PointLight on every coin
+	local pl = Instance.new("PointLight")
+	pl.Color = lightCol
+	pl.Range = kind == "Normal" and 8 or 12
+	pl.Brightness = kind == "Normal" and 0.75 or 1.4
+	pl.Shadows = false
+	pl.Parent = core
+
+	-- Gentle sparkling ParticleEmitter
+	CosmeticBuilder.Emitter(kind == "Boost" and "spark" or "sparkle", sparkleCol, core, {
+		Rate = kind == "Normal" and 4 or 10,
+		Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, kind == "Normal" and 0.28 or 0.44), NumberSequenceKeypoint.new(1, 0) }),
+		Speed = NumberRange.new(0.6, kind == "Boost" and 4.5 or 2.2),
+		Lifetime = NumberRange.new(0.35, 0.75),
+	})
+
+	return m, core
+end
+
+local function spawnCoins(coinList: { any })
+	clearCoins()
+	for id, raw in ipairs(coinList) do
+		local pos: Vector3 = typeof(raw) == "Vector3" and raw or raw.Pos
+		local kind: string = typeof(raw) == "table" and (raw.Kind or "Normal") or "Normal"
+		if typeof(pos) == "Vector3" then
+			local model, core = buildCoinModel(id, pos, kind)
+			table.insert(activeCoins, {
+				Id = id,
+				Kind = kind,
+				Model = model,
+				Core = core,
+				HomePos = pos,
+				Collected = false,
+				Magnetized = false,
+			})
+		end
 	end
 end
 
@@ -504,8 +655,9 @@ local function collectCoin(entry: CoinEntry)
 		return
 	end
 	entry.Collected = true
-	local pos = entry.Part.Position
-	entry.Part:Destroy()
+	local pos = entry.Core.Position
+	local kind = entry.Kind
+	entry.Model:Destroy()
 
 	local now = os.clock()
 	if now - localLastCoinTime <= Config.Rewards.ComboWindow then
@@ -515,16 +667,40 @@ local function collectCoin(entry: CoinEntry)
 	end
 	localLastCoinTime = now
 
-	local pitch = math.min(1.0 + (localCombo - 1) * 0.035, 1.85)
-	UIKit.PlaySound(Config.Sounds.Coin, 0.42, pitch)
-	burstAt(pos, "sparkle", Color3.fromRGB(255, 224, 90), 10, {
-		Speed = NumberRange.new(5, 12),
-		Size = NumberSequence.new(0.55, 0),
-		Lifetime = NumberRange.new(0.25, 0.45),
-	})
+	if kind == "Bonus" then
+		local pitch = math.min(1.32 + (localCombo - 1) * 0.025, 2.0)
+		UIKit.PlaySound(Config.Sounds.Coin, 0.56, pitch)
+		UIKit.PlaySound(Config.Sounds.Go, 0.28, 1.55)
+		spawnShockwave(pos, Color3.fromRGB(255, 110, 235), 5.5)
+		burstAt(pos, "star", Color3.fromRGB(255, 160, 255), 20, {
+			Speed = NumberRange.new(7, 16),
+			Size = NumberSequence.new(0.75, 0),
+			Lifetime = NumberRange.new(0.3, 0.55),
+		})
+	elseif kind == "Boost" then
+		UIKit.PlaySound(Config.Sounds.Go, 0.62, 1.48)
+		UIKit.PlaySound(Config.Sounds.Release, 0.45, 1.25)
+		spawnShockwave(pos, Color3.fromRGB(255, 236, 70), 8.5)
+		burstAt(pos, "spark", Color3.fromRGB(255, 236, 70), 26, {
+			Speed = NumberRange.new(10, 22),
+			Size = NumberSequence.new(0.7, 0),
+			Lifetime = NumberRange.new(0.25, 0.5),
+		})
+		spawnAfterimages(3, Color3.fromRGB(255, 230, 70))
+		ClientBus.Fire("BoostCoin", pos)
+		ClientBus.Fire("CameraShake", 0.42)
+	else
+		local pitch = math.min(1.0 + (localCombo - 1) * 0.035, 1.85)
+		UIKit.PlaySound(Config.Sounds.Coin, 0.44, pitch)
+		burstAt(pos, "sparkle", Color3.fromRGB(0, 236, 255), 12, {
+			Speed = NumberRange.new(5, 13),
+			Size = NumberSequence.new(0.55, 0),
+			Lifetime = NumberRange.new(0.25, 0.45),
+		})
+	end
 
 	Remotes.CoinCollect:FireServer(entry.Id)
-	ClientBus.Fire("CoinCollected", localCombo, pos)
+	ClientBus.Fire("CoinCollected", localCombo, pos, kind)
 end
 
 Remotes.MatchState.OnClientEvent:Connect(function(payload)
@@ -691,20 +867,69 @@ RunService.RenderStepped:Connect(function(dt: number)
 	local camera = workspace.CurrentCamera
 	if camera then
 		local camPos = camera.CFrame.Position
-		-- Keep parallax moon, mist clouds and ambient petals/sparks anchored relative to camera
-		local moonPos = Vector3.new(camPos.X + 260, math.max(camPos.Y * 0.25 + 145, 95), -880)
+		-- Keep parallax sunset sun, drifting dusk clouds and ambient embers relative to camera
+		local sunY = (currentThemeId == "SunsetCity" or currentThemeId == "Lobby")
+			and math.max(camPos.Y * 0.18 + 64, 42)
+			or math.max(camPos.Y * 0.25 + 145, 95)
+		local moonPos = Vector3.new(camPos.X + 240, sunY, -880)
 		moonPart.Position = moonPos
 		moonHalo.CFrame = CFrame.new(moonPos + Vector3.new(0, 0, -25)) * CFrame.Angles(0, math.rad(90), 0)
 		for _, cl in ipairs(skyClouds) do
 			local drift = ((elapsed * cl.Speed) % 480) - 240
-			cl.Part.Position = Vector3.new(camPos.X + cl.OffsetX + drift, math.max(camPos.Y * 0.25 + cl.OffsetY, 62), cl.Z)
+			cl.Part.Position = Vector3.new(camPos.X + cl.OffsetX + drift, math.max(camPos.Y * 0.22 + cl.OffsetY, 54), cl.Z)
 		end
 		ambientCarrier.Position = camPos + Vector3.new(18, 14, -22)
 	end
 
-	-- Target anchor / active sky-hook lock-on reticle
+	-- Target anchor / active sky-hook lock-on reticle + proximity brightness reaction!
 	local targetAnchor = ClientBus.State.TargetAnchor
 	local myState = LocalPlayer:GetAttribute("State") or States.Lobby
+	local localChar = LocalPlayer.Character
+	local localRoot = localChar and (localChar:FindFirstChild("HumanoidRootPart") :: BasePart?)
+
+	if myState == States.Racing and localRoot then
+		local pPos = localRoot.Position
+		local maxR = Config.Wire.MaxRange
+		local targetPos = (targetAnchor and targetAnchor.Parent) and targetAnchor.Position or nil
+
+		for _, inst in ipairs(CollectionService:GetTagged("AnchorLight")) do
+			if inst:IsA("PointLight") and inst.Parent then
+				local aPos = inst:GetAttribute("AnchorPos")
+				if typeof(aPos) == "Vector3" then
+					local d = (pPos - aPos).Magnitude
+					local baseB = (inst:GetAttribute("BaseBrightness") :: number?) or 1.6
+					if d <= maxR then
+						local prox = 1 - (d / maxR)
+						local locked = targetPos ~= nil and (aPos - targetPos).Magnitude < 1.5
+						inst.Brightness = baseB + prox * 2.4 + (locked and (1.4 + math.sin(elapsed * 16) * 0.6) or 0)
+						inst.Range = 22 + prox * 14 + (locked and 8 or 0)
+					else
+						inst.Brightness = baseB
+						inst.Range = 22
+					end
+				end
+			end
+		end
+
+		for _, inst in ipairs(CollectionService:GetTagged("AnchorGlow")) do
+			if inst:IsA("BasePart") and inst.Parent then
+				local aPos = inst:GetAttribute("AnchorPos")
+				local baseCol = inst:GetAttribute("BaseColor")
+				if typeof(aPos) == "Vector3" and typeof(baseCol) == "Color3" and math.abs(aPos.X - pPos.X) < maxR + 40 then
+					local d = (pPos - aPos).Magnitude
+					if d <= maxR then
+						local prox = 1 - (d / maxR)
+						local locked = targetPos ~= nil and (aPos - targetPos).Magnitude < 1.5
+						local hot = locked and (0.45 + math.sin(elapsed * 18) * 0.2) or (prox * 0.35)
+						inst.Color = baseCol:Lerp(Color3.new(1, 1, 1), math.clamp(hot, 0, 0.72))
+					else
+						inst.Color = baseCol
+					end
+				end
+			end
+		end
+	end
+
 	if not ClientBus.State.Swinging and dynamicHook.Transparency < 1 then
 		hideDynamicHook()
 	end
@@ -729,25 +954,25 @@ RunService.RenderStepped:Connect(function(dt: number)
 			if inSweet then
 				reticleStroke.Color = Color3.fromRGB(255, 224, 60)
 				reticleInnerStroke.Color = Color3.fromRGB(255, 255, 255)
-				reticleLabel.Text = "RELEASE!"
+				reticleLabel.Text = "지금 떼기!"
 				reticleLabel.TextColor3 = Color3.fromRGB(255, 236, 90)
 			else
-				reticleStroke.Color = Color3.fromRGB(90, 245, 255)
+				reticleStroke.Color = Color3.fromRGB(0, 236, 255)
 				reticleInnerStroke.Color = Color3.fromRGB(255, 255, 255)
-				reticleLabel.Text = "SWINGING"
+				reticleLabel.Text = "스윙 중"
 				reticleLabel.TextColor3 = Color3.fromRGB(130, 245, 255)
 			end
 		else
-			reticleStroke.Color = Color3.fromRGB(255, 224, 90)
-			reticleInnerStroke.Color = Color3.fromRGB(255, 110, 90)
-			reticleLabel.Text = "HOOK"
+			reticleStroke.Color = Color3.fromRGB(0, 236, 255)
+			reticleInnerStroke.Color = Color3.fromRGB(255, 62, 212)
+			reticleLabel.Text = "와이어!"
 			reticleLabel.TextColor3 = Color3.fromRGB(255, 236, 130)
 		end
 	else
 		reticleGui.Enabled = false
 	end
 
-	-- 3D Coins spin, magnet pull & pickup
+	-- 3D Coins spin, gentle bobbing, magnet pull & pickup
 	if #activeCoins > 0 then
 		local char = LocalPlayer.Character
 		local root = char and (char:FindFirstChild("HumanoidRootPart") :: BasePart?)
@@ -758,10 +983,10 @@ RunService.RenderStepped:Connect(function(dt: number)
 		local spinCF = CFrame.Angles(0, elapsed * Config.Coin.SpinSpeed, 0) * CFrame.Angles(0, math.rad(90), 0)
 
 		for _, entry in ipairs(activeCoins) do
-			if not entry.Collected and entry.Part.Parent then
+			if not entry.Collected and entry.Model.Parent then
 				if racing and root then
 					local rootPos = root.Position
-					local curPos = entry.Part.Position
+					local curPos = entry.Core.Position
 					local dist = (rootPos - curPos).Magnitude
 
 					if dist <= pickupR then
@@ -770,17 +995,17 @@ RunService.RenderStepped:Connect(function(dt: number)
 					elseif hasMagnet and (entry.Magnetized or dist <= pullRadius) then
 						entry.Magnetized = true
 						local newPos = curPos:Lerp(rootPos, math.clamp(dt * 14, 0.15, 0.85))
-						entry.Part.CFrame = CFrame.new(newPos) * spinCF
+						entry.Model:PivotTo(CFrame.new(newPos) * spinCF)
 						if (rootPos - newPos).Magnitude <= pickupR then
 							collectCoin(entry)
 						end
 						continue
 					end
 
-					-- Only animate spin for coins near the player/camera
-					if math.abs(entry.HomePos.X - rootPos.X) < 150 then
-						local bob = math.sin(elapsed * 4 + entry.Id * 0.4) * 0.35
-						entry.Part.CFrame = CFrame.new(entry.HomePos + Vector3.new(0, bob, 0)) * spinCF
+					-- Only animate spin + vertical bobbing for coins near the camera/player
+					if math.abs(entry.HomePos.X - rootPos.X) < 160 then
+						local bob = math.sin(elapsed * 3.6 + entry.Id * 0.45) * 0.48
+						entry.Model:PivotTo(CFrame.new(entry.HomePos + Vector3.new(0, bob, 0)) * spinCF)
 					end
 				end
 			end

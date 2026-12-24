@@ -68,7 +68,7 @@ local function signGui(p: BasePart, face: Enum.NormalId, text: string, color: Co
 	label.Size = UDim2.fromScale(1, 1)
 	label.Text = text
 	label.TextScaled = true
-	label.Font = font or Enum.Font.LuckiestGuy
+	label.Font = font or Enum.Font.GothamBlack
 	label.TextColor3 = color
 	label.Parent = gui
 	local stroke = Instance.new("UIStroke")
@@ -91,7 +91,7 @@ function ChunkLibrary.NewContext(theme: any, rng: Random, folder: Instance, anch
 		Rng = rng,
 		Folder = folder,
 		AnchorFolder = anchorFolder,
-		Coins = {} :: { Vector3 },
+		Coins = {} :: { { Pos: Vector3, Kind: string } },
 		SafeSpots = {} :: { Vector3 },
 		LightBudget = 0,
 	}, Context)
@@ -102,24 +102,24 @@ function Context:Pick(list: { any }): any
 	return list[self.Rng:NextInteger(1, #list)]
 end
 
-function Context:Coin(pos: Vector3)
-	table.insert(self.Coins, pos)
+function Context:Coin(pos: Vector3, kind: string?)
+	table.insert(self.Coins, { Pos = pos, Kind = kind or "Normal" })
 end
 
-function Context:CoinLine(a: Vector3, b: Vector3, count: number)
+function Context:CoinLine(a: Vector3, b: Vector3, count: number, kind: string?)
 	count = math.max(count, 1)
 	for i = 0, count - 1 do
 		local t = count == 1 and 0.5 or i / (count - 1)
-		self:Coin(a:Lerp(b, t))
+		self:Coin(a:Lerp(b, t), kind)
 	end
 end
 
 -- arc upward (height > 0) or a hanging smile-curve (height < 0)
-function Context:CoinArc(a: Vector3, b: Vector3, height: number, count: number)
+function Context:CoinArc(a: Vector3, b: Vector3, height: number, count: number, kind: string?)
 	for i = 0, count - 1 do
 		local t = count == 1 and 0.5 or i / (count - 1)
 		local p = a:Lerp(b, t)
-		self:Coin(p + V3(0, math.sin(t * math.pi) * height, 0))
+		self:Coin(p + V3(0, math.sin(t * math.pi) * height, 0), kind)
 	end
 end
 
@@ -337,15 +337,203 @@ function Context:CyberBuilding(x0: number, len: number, top: number, opts: { [st
 	return m
 end
 
+local SUNSET_SIGNS = { "RUN", "질주", "네온", "SPEED", "점프", "부스트", "GO!", "RUSH" }
+
+local function buildACUnit(x: number, y: number, z: number, parent: Instance)
+	part({ Name = "ACBox", Size = V3(4.6, 3.0, 2.6), CFrame = CF(x, y + 1.5, z), Color = Color3.fromRGB(162, 166, 178), Material = Enum.Material.Metal }, parent)
+	part({ Name = "ACGrille", Shape = Enum.PartType.Cylinder, Size = V3(0.25, 2.1, 2.1), CFrame = CF(x - 0.7, y + 1.5, z + 1.32) * CFrame.Angles(0, RAD(90), 0), Color = Color3.fromRGB(40, 44, 54), Material = Enum.Material.Metal }, parent)
+	part({ Name = "ACVent", Size = V3(1.2, 2.0, 0.2), CFrame = CF(x + 1.3, y + 1.5, z + 1.32), Color = Color3.fromRGB(58, 62, 74), Material = Enum.Material.DiamondPlate }, parent)
+end
+
+local function buildChainFence(x0: number, fenceLen: number, y: number, z: number, parent: Instance)
+	local xc = x0 + fenceLen / 2
+	local h = 5.4
+	local posts = math.max(2, math.floor(fenceLen / 6) + 1)
+	for i = 0, posts - 1 do
+		local px = x0 + (i / (posts - 1)) * fenceLen
+		part({ Name = "FencePost", Size = V3(0.32, h, 0.32), CFrame = CF(px, y + h / 2, z), Color = Color3.fromRGB(92, 98, 114), Material = Enum.Material.Metal }, parent)
+	end
+	part({ Name = "FenceTopRail", Size = V3(fenceLen + 0.4, 0.28, 0.28), CFrame = CF(xc, y + h, z), Color = Color3.fromRGB(108, 114, 128), Material = Enum.Material.Metal }, parent)
+	part({ Name = "FenceMidRail", Size = V3(fenceLen + 0.4, 0.2, 0.2), CFrame = CF(xc, y + h * 0.5, z), Color = Color3.fromRGB(92, 98, 114), Material = Enum.Material.Metal }, parent)
+	-- Semi-transparent chain-link wire panel
+	part({ Name = "FenceMesh", Size = V3(fenceLen, h - 0.3, 0.08), CFrame = CF(xc, y + h / 2, z), Color = Color3.fromRGB(140, 150, 172), Material = Enum.Material.DiamondPlate, Transparency = 0.62 }, parent)
+end
+
+local function buildWaterTower(x: number, y: number, z: number, parent: Instance)
+	local steel = Color3.fromRGB(64, 58, 72)
+	local rust = Color3.fromRGB(124, 92, 76)
+	local legH = 14
+	for _, ox in ipairs({ -3.0, 3.0 }) do
+		for _, oz in ipairs({ -3.0, 3.0 }) do
+			part({ Name = "WTLeg", Size = V3(0.55, legH, 0.55), CFrame = CF(x + ox, y + legH / 2, z + oz), Color = steel, Material = Enum.Material.Metal }, parent)
+		end
+	end
+	-- Cross struts & catwalk platform
+	part({ Name = "WTBrace1", Size = V3(6.4, 0.35, 6.4), CFrame = CF(x, y + legH * 0.45, z), Color = steel, Material = Enum.Material.Metal, Transparency = 0.2 }, parent)
+	part({ Name = "WTCatwalk", Size = V3(8.6, 0.6, 8.6), CFrame = CF(x, y + legH, z), Color = steel, Material = Enum.Material.DiamondPlate }, parent)
+	-- Cylindrical weathered tank + iron bands + cone cap
+	part({ Name = "WTTank", Shape = Enum.PartType.Cylinder, Size = V3(8.5, 7.6, 7.6), CFrame = CF(x, y + legH + 4.5, z) * CFrame.Angles(0, 0, RAD(90)), Color = rust, Material = Enum.Material.CorrodedMetal }, parent)
+	for _, by in ipairs({ 2.2, 4.6, 7.0 }) do
+		part({ Name = "WTBand", Shape = Enum.PartType.Cylinder, Size = V3(0.35, 7.9, 7.9), CFrame = CF(x, y + legH + by, z) * CFrame.Angles(0, 0, RAD(90)), Color = steel, Material = Enum.Material.Metal }, parent)
+	end
+	part({ Name = "WTRoof1", Shape = Enum.PartType.Cylinder, Size = V3(1.1, 8.8, 8.8), CFrame = CF(x, y + legH + 9.2, z) * CFrame.Angles(0, 0, RAD(90)), Color = Color3.fromRGB(98, 82, 74), Material = Enum.Material.Metal }, parent)
+	part({ Name = "WTRoof2", Shape = Enum.PartType.Cylinder, Size = V3(1.8, 5.2, 5.2), CFrame = CF(x, y + legH + 10.6, z) * CFrame.Angles(0, 0, RAD(90)), Color = Color3.fromRGB(98, 82, 74), Material = Enum.Material.Metal }, parent)
+	part({ Name = "WTCap", Shape = Enum.PartType.Ball, Size = V3(1.6, 1.6, 1.6), CFrame = CF(x, y + legH + 12.0, z), Color = steel, Material = Enum.Material.Metal }, parent)
+end
+
+local function buildHazardLedge(xEdge: number, top: number, zFront: number, side: number, parent: Instance)
+	-- High-visibility Yellow/Black safety hazard stripe bar right at the jump/landing ledge!
+	local stripeW = 1.0
+	local totalW = 5.0
+	local startX = side < 0 and xEdge or (xEdge - totalW)
+	for i = 0, 4 do
+		local isYellow = (i % 2 == 0)
+		part({
+			Name = "SafetyLedge",
+			Size = V3(stripeW, 0.32, 9.4),
+			CFrame = CF(startX + (i + 0.5) * stripeW, top + 0.08, 0),
+			Color = isYellow and Color3.fromRGB(255, 212, 42) or Color3.fromRGB(26, 26, 34),
+			Material = isYellow and Enum.Material.Neon or Enum.Material.SmoothPlastic,
+		}, parent)
+		-- Front lip stripe visible from 2.5D side camera
+		part({
+			Name = "SafetyLip",
+			Size = V3(stripeW, 1.15, 0.45),
+			CFrame = CF(startX + (i + 0.5) * stripeW, top - 0.5, zFront),
+			Color = isYellow and Color3.fromRGB(255, 212, 42) or Color3.fromRGB(26, 26, 34),
+			Material = isYellow and Enum.Material.Neon or Enum.Material.SmoothPlastic,
+		}, parent)
+	end
+end
+
+function Context:SunsetRooftopBuilding(x0: number, len: number, top: number, opts: { [string]: any }?)
+	local t = self.Theme
+	local rng = self.Rng
+	local m = Instance.new("Model")
+	m.Name = "SunsetRooftop"
+	m.Parent = self.Folder
+	local xc = x0 + len / 2
+	local neonCol = (rng:NextNumber() < 0.5) and t.RidgeColor or t.EaveTipColor
+	local altNeon = (neonCol == t.RidgeColor) and t.EaveTipColor or t.RidgeColor
+
+	-- 1. Walkable Concrete Rooftop Slab + Parapet Rim
+	solid({ Name = "Roof", Size = V3(len, 2.2, 9.2), CFrame = CF(xc, top - 1.1, 0), Color = t.RoofColor, Material = Enum.Material.Concrete }, m)
+	-- Full concrete rooftop deck extending slightly forward & back for 3D depth
+	part({ Name = "RoofDeck", Size = V3(len + 1.2, 2.0, 21.0), CFrame = CF(xc, top - 1.3, 0), Color = t.RoofTileColor, Material = Enum.Material.Concrete }, m)
+	-- Front parapet coping + glowing Cyan/Magenta Neon Ledge Line (crystal-clear platform edge!)
+	part({ Name = "NeonRimFront", Size = V3(len + 1.4, 0.42, 0.48), CFrame = CF(xc, top - 0.22, 10.65), Color = neonCol, Material = Enum.Material.Neon }, m)
+	part({ Name = "NeonLaneTrim", Size = V3(len, 0.16, 0.32), CFrame = CF(xc, top + 0.04, 4.55), Color = altNeon, Material = Enum.Material.Neon }, m)
+	-- High-contrast Yellow/Black Safety Hazard Ledge Stripes on both ends (jump timing!)
+	buildHazardLedge(x0, top, 10.65, -1, m)
+	buildHazardLedge(x0 + len, top, 10.65, 1, m)
+
+	-- 2. Modern Urban Concrete Building Facade below the roof
+	local wallH = 165
+	part({ Name = "Wall", Size = V3(len - 0.8, wallH, 19.2), CFrame = CF(xc, top - 2.3 - wallH / 2, 0), Color = t.WallColor, Material = Enum.Material.Concrete }, m)
+	-- Subtle concrete floor ledge moldings + glowing apartment windows
+	local cols = math.max(2, math.floor((len - 6) / 10))
+	local colW = (len - 6) / cols
+	for row = 0, 3 do
+		local wy = top - 8 - row * 12
+		part({ Name = "FloorTrim", Size = V3(len - 0.2, 0.7, 0.5), CFrame = CF(xc, wy + 5.2, 9.8), Color = Color3.fromRGB(68, 62, 78), Material = Enum.Material.Concrete }, m)
+		for c = 0, cols - 1 do
+			local wx = x0 + 3 + (c + 0.5) * colW
+			local lit = rng:NextNumber() > 0.42
+			local wcol = lit and self:Pick(t.WindowColors) or Color3.fromRGB(36, 36, 52)
+			part({ Name = "WinFrame", Size = V3(4.6, 6.4, 0.45), CFrame = CF(wx, wy, 9.6), Color = Color3.fromRGB(46, 44, 58), Material = Enum.Material.Metal }, m)
+			part({
+				Name = "Window",
+				Size = V3(3.9, 5.7, 0.35),
+				CFrame = CF(wx, wy, 9.75),
+				Color = wcol,
+				Material = lit and Enum.Material.Neon or Enum.Material.Glass,
+				Transparency = lit and 0.14 or 0.08,
+			}, m)
+		end
+	end
+
+	-- Metallic air-vent duct & yellow fire-escape ladder on the building front wall
+	if len >= 28 then
+		local dx = x0 + 4.5
+		part({ Name = "WallPipe", Size = V3(1.6, 26, 1.6), CFrame = CF(dx, top - 16, 10.2), Color = Color3.fromRGB(98, 102, 114), Material = Enum.Material.Metal }, m)
+		local lx = x0 + len - 4.2
+		for _, sx in ipairs({ -0.8, 0.8 }) do
+			part({ Name = "LadderRail", Size = V3(0.22, 18, 0.22), CFrame = CF(lx + sx, top - 9, 10.3), Color = Color3.fromRGB(230, 174, 48), Material = Enum.Material.Metal }, m)
+		end
+		for r = 0, 7 do
+			part({ Name = "LadderRung", Size = V3(1.6, 0.18, 0.18), CFrame = CF(lx, top - 2 - r * 2.1, 10.3), Color = Color3.fromRGB(230, 174, 48), Material = Enum.Material.Metal }, m)
+		end
+	end
+
+	-- Glowing Neon Chevron Arrow Sign (>>>) on front facade pointing forward!
+	if len >= 34 and rng:NextNumber() < 0.65 then
+		local arrowBoard = part({ Name = "NeonChevron", Size = V3(10, 4.2, 0.35), CFrame = CF(xc, top - 5.2, 10.1), Transparency = 1 }, m)
+		signGui(arrowBoard, Enum.NormalId.Back, ">>>", neonCol, Enum.Font.GothamBlack)
+	end
+
+	-- 3. Non-Colliding Rooftop Props (CanCollide = false, behind runner lane z = -6..-9)
+	-- Chain-link fence along back edge
+	if len >= 24 and rng:NextNumber() < 0.72 then
+		local fLen = math.min(len - 10, rng:NextInteger(14, 28))
+		local fx = x0 + rng:NextNumber(4, math.max(5, len - fLen - 4))
+		buildChainFence(fx, fLen, top, -9.4, m)
+	end
+
+	-- AC Outdoor Units (에어컨 실외기)
+	if len >= 22 then
+		local acCount = rng:NextInteger(1, len >= 60 and 3 or 2)
+		for i = 1, acCount do
+			local ax = x0 + 6 + (i - 0.5) * ((len - 12) / acCount) + rng:NextNumber(-2, 2)
+			buildACUnit(ax, top, -7.2, m)
+		end
+	end
+
+	-- Water Tower (물탱크) on medium/large rooftops
+	if len >= 36 and rng:NextNumber() < 0.55 then
+		local wx = x0 + rng:NextNumber(10, len - 10)
+		buildWaterTower(wx, top, -7.6, m)
+	end
+
+	-- Rooftop Penthouse Stairwell Hut + Glowing Neon Sign (네온 간판)
+	if len >= 34 and rng:NextNumber() < 0.68 then
+		local px = x0 + rng:NextNumber(10, len - 10)
+		local signCol = self:Pick(t.NeonColors)
+		part({ Name = "Penthouse", Size = V3(12, 8.2, 6.2), CFrame = CF(px, top + 4.1, -7.5), Color = Color3.fromRGB(98, 92, 108), Material = Enum.Material.Concrete }, m)
+		part({ Name = "PenthouseDoor", Size = V3(3.2, 6.0, 0.3), CFrame = CF(px - 2.2, top + 3.0, -4.3), Color = Color3.fromRGB(64, 62, 74), Material = Enum.Material.Metal }, m)
+		part({ Name = "PenthouseNeon", Size = V3(12.6, 0.45, 6.8), CFrame = CF(px, top + 8.3, -7.5), Color = signCol, Material = Enum.Material.Neon }, m)
+		-- Neon Sign Frame on top of penthouse
+		for _, sx in ipairs({ -4.2, 4.2 }) do
+			part({ Name = "SignPole", Size = V3(0.35, 3.2, 0.35), CFrame = CF(px + sx, top + 9.8, -7.5), Color = Color3.fromRGB(50, 50, 62), Material = Enum.Material.Metal }, m)
+		end
+		local signBox = part({ Name = "NeonSign", Size = V3(10.5, 4.6, 0.55), CFrame = CF(px, top + 12.2, -7.5), Color = Color3.fromRGB(22, 16, 34), Material = Enum.Material.SmoothPlastic }, m)
+		part({ Name = "SignBorderT", Size = V3(11.0, 0.32, 0.65), CFrame = CF(px, top + 14.6, -7.5), Color = signCol, Material = Enum.Material.Neon }, m)
+		part({ Name = "SignBorderB", Size = V3(11.0, 0.32, 0.65), CFrame = CF(px, top + 9.8, -7.5), Color = signCol, Material = Enum.Material.Neon }, m)
+		signGui(signBox, Enum.NormalId.Back, self:Pick(SUNSET_SIGNS), signCol, Enum.Font.GothamBlack)
+		self:Light(signBox, signCol, 18, 1.3)
+	elseif len >= 30 and rng:NextNumber() < 0.55 then
+		-- Angled Solar Panels (태양광 패널)
+		local sx0 = x0 + rng:NextNumber(8, len - 14)
+		for i = 0, 2 do
+			part({ Name = "SolarPanel", Size = V3(3.2, 0.25, 4.0), CFrame = CF(sx0 + i * 3.8, top + 1.5, -7.2) * CFrame.Angles(RAD(24), 0, 0), Color = Color3.fromRGB(48, 72, 128), Material = Enum.Material.Glass }, m)
+			part({ Name = "SolarFrame", Size = V3(3.4, 0.2, 4.2), CFrame = CF(sx0 + i * 3.8, top + 1.35, -7.2) * CFrame.Angles(RAD(24), 0, 0), Color = Color3.fromRGB(140, 146, 164), Material = Enum.Material.Metal }, m)
+		end
+	end
+
+	self:Safe(V3(x0 + math.min(8, len / 2), top + 3.5, 0))
+	return m
+end
+
 function Context:Building(x0: number, len: number, top: number, opts: { [string]: any }?)
-	if self.Theme.BackgroundStyle == "Skyscraper" then
+	if self.Theme.BackgroundStyle == "SunsetCity" then
+		return self:SunsetRooftopBuilding(x0, len, top, opts)
+	elseif self.Theme.BackgroundStyle == "Skyscraper" then
 		return self:CyberBuilding(x0, len, top, opts)
 	end
 	return self:OrientalBuilding(x0, len, top, opts)
 end
 
 ------------------------------------------------------------------------
--- Stylized Multi-Tier Oriental Pagoda Tower (matches reference pagoda!)
+-- Stylized Multi-Tier Oriental Pagoda Tower (kept for OrientalNight theme)
 ------------------------------------------------------------------------
 function Context:PagodaTower(x: number, eaveY: number, z: number, tiers: number, baseW: number, parent: Instance)
 	local t = self.Theme
@@ -358,13 +546,11 @@ function Context:PagodaTower(x: number, eaveY: number, z: number, tiers: number,
 	m.Name = "PagodaTower"
 	m.Parent = parent
 
-	-- Tower extends down into the chasm mist so it looks grounded in 3D space
 	local tierH = 6.2
 	local roofH = 1.6
 	local totalBodyH = tiers * (tierH + roofH)
 	local baseY = eaveY - totalBodyH + 8
 
-	-- Stone terrace pedestal below the pagoda
 	part({ Name = "Pedestal", Size = V3(baseW + 8, 95, baseW + 8), CFrame = CF(x, baseY - 47.5, z), Color = Color3.fromRGB(92, 90, 96), Material = Enum.Material.Cobblestone }, m)
 	part({ Name = "PedestalTrim", Size = V3(baseW + 10, 2.2, baseW + 10), CFrame = CF(x, baseY + 1.1, z), Color = Color3.fromRGB(132, 128, 124), Material = Enum.Material.Cobblestone }, m)
 
@@ -372,9 +558,7 @@ function Context:PagodaTower(x: number, eaveY: number, z: number, tiers: number,
 	for k = 0, tiers - 1 do
 		local w = math.max(baseW - k * 2.1, 7)
 		local eaveW = w + 7.2
-		-- Glowing amber interior core
 		part({ Name = "GlowCore", Size = V3(w - 1.2, tierH - 0.8, w - 1.2), CFrame = CF(x, y + tierH / 2, z), Color = glowCol, Material = Enum.Material.Neon }, m)
-		-- Vermilion corner pillars + wooden balustrade band (gives iconic glowing slit look!)
 		for _, sx in ipairs({ -1, 1 }) do
 			for _, sz in ipairs({ -1, 1 }) do
 				part({ Name = "Col", Size = V3(1.1, tierH, 1.1), CFrame = CF(x + sx * (w / 2 - 0.5), y + tierH / 2, z + sz * (w / 2 - 0.5)), Color = redCol, Material = Enum.Material.Wood }, m)
@@ -382,7 +566,6 @@ function Context:PagodaTower(x: number, eaveY: number, z: number, tiers: number,
 		end
 		part({ Name = "Railing", Size = V3(w + 1.6, 1.2, w + 1.6), CFrame = CF(x, y + 0.7, z), Color = redCol, Material = Enum.Material.Wood }, m)
 		y += tierH
-		-- Sweeping dark eave slab + upturned corner tips
 		part({ Name = "EaveRoof", Size = V3(eaveW, roofH, eaveW), CFrame = CF(x, y + roofH / 2, z), Color = roofCol, Material = Enum.Material.Slate }, m)
 		part({ Name = "EaveUnder", Size = V3(eaveW - 1.2, 0.55, eaveW - 1.2), CFrame = CF(x, y - 0.15, z), Color = redCol, Material = Enum.Material.Wood }, m)
 		for _, sx in ipairs({ -1, 1 }) do
@@ -398,7 +581,6 @@ function Context:PagodaTower(x: number, eaveY: number, z: number, tiers: number,
 		y += roofH
 	end
 
-	-- Pyramid roof crown + shining golden spire (상륜부)
 	local topW = math.max(baseW - (tiers - 1) * 2.1, 7) + 4
 	part({ Name = "Crown1", Size = V3(topW * 0.72, 2.4, topW * 0.72), CFrame = CF(x, y + 1.2, z), Color = roofCol, Material = Enum.Material.Slate }, m)
 	part({ Name = "Crown2", Size = V3(topW * 0.4, 2.2, topW * 0.4), CFrame = CF(x, y + 3.4, z), Color = roofCol, Material = Enum.Material.Slate }, m)
@@ -407,8 +589,14 @@ function Context:PagodaTower(x: number, eaveY: number, z: number, tiers: number,
 end
 
 ------------------------------------------------------------------------
--- gameplay props
+-- gameplay props (Wire Anchors: Tower Crane Hook / Glowing Cyan-Magenta Neon Ring)
 ------------------------------------------------------------------------
+local function tagAnchorGlow(p: BasePart, baseCol: Color3, anchorPos: Vector3)
+	p:SetAttribute("BaseColor", baseCol)
+	p:SetAttribute("AnchorPos", anchorPos)
+	CollectionService:AddTag(p, "AnchorGlow")
+end
+
 function Context:Anchor(pos: Vector3, withTower: boolean?)
 	local t = self.Theme
 	local m = Instance.new("Model")
@@ -418,10 +606,77 @@ function Context:Anchor(pos: Vector3, withTower: boolean?)
 	CollectionService:AddTag(hook, "WireAnchor")
 	m.PrimaryPart = hook
 
-	-- Glowing golden hook ring (faces camera)
+	if t.AnchorStyle == "TowerCrane" then
+		-- Alternate signature Cyan & Magenta glowing neon anchors!
+		local neonCol = (self.Rng:NextNumber() < 0.55) and Color3.fromRGB(0, 236, 255) or Color3.fromRGB(255, 62, 212)
+		local craneCol = t.CraneColor or Color3.fromRGB(186, 114, 62)
+
+		-- Outer glowing Neon Ring (10 segments for smooth luminous circle facing camera)
+		for i = 1, 10 do
+			local a = (i / 10) * math.pi * 2
+			local seg = part({
+				Name = "NeonRing",
+				Size = V3(0.42, 1.18, 0.42),
+				CFrame = CF(pos) * CFrame.Angles(0, 0, a) * CF(0, 1.65, 0),
+				Color = neonCol,
+				Material = Enum.Material.Neon,
+			}, m)
+			tagAnchorGlow(seg, neonCol, pos)
+		end
+		-- Inner concentric neon core ring
+		for i = 1, 8 do
+			local a = (i / 8) * math.pi * 2
+			local inner = part({
+				Name = "NeonRingInner",
+				Size = V3(0.24, 0.72, 0.24),
+				CFrame = CF(pos) * CFrame.Angles(0, 0, a) * CF(0, 0.9, 0),
+				Color = neonCol:Lerp(Color3.new(1, 1, 1), 0.35),
+				Material = Enum.Material.Neon,
+			}, m)
+			tagAnchorGlow(inner, neonCol, pos)
+		end
+
+		if withTower ~= false then
+			-- Towering urban Construction Crane behind the chasm (z = -18) + glowing laser drop cable!
+			local craneZ = -18
+			local jibY = pos.Y + 18
+			local mastX = pos.X + (self.Rng:NextNumber() < 0.5 and 16 or -16)
+			local dir = mastX > pos.X and -1 or 1
+
+			-- Crane steel lattice mast extending down into the dusk mist
+			part({ Name = "CraneMast", Size = V3(3.4, 140, 3.4), CFrame = CF(mastX, jibY - 66, craneZ), Color = craneCol, Material = Enum.Material.Metal }, m)
+			-- Operator cab
+			part({ Name = "CraneCab", Size = V3(4.6, 5.2, 4.6), CFrame = CF(mastX + dir * 2.2, jibY - 4.2, craneZ + 1.8), Color = Color3.fromRGB(64, 68, 82), Material = Enum.Material.Metal }, m)
+			part({ Name = "CraneCabWin", Size = V3(3.6, 2.4, 0.3), CFrame = CF(mastX + dir * 2.2, jibY - 3.6, craneZ + 4.2), Color = Color3.fromRGB(255, 198, 116), Material = Enum.Material.Neon }, m)
+			-- Horizontal jib arm extending across the gap + forward trolley boom to z = 0
+			part({ Name = "CraneJib", Size = V3(36, 2.6, 2.8), CFrame = CF(mastX + dir * 12, jibY, craneZ), Color = craneCol, Material = Enum.Material.Metal }, m)
+			part({ Name = "CraneApex", ClassName = "WedgePart", Size = V3(3.0, 9.0, 3.0), CFrame = CF(mastX, jibY + 5.6, craneZ), Color = craneCol, Material = Enum.Material.Metal }, m)
+			-- Forward boom reaching to the runner plane (z = 0)
+			part({ Name = "CraneBoom", Size = V3(1.6, 1.6, math.abs(craneZ) + 2), CFrame = CF(pos.X, jibY - 0.5, craneZ / 2), Color = craneCol, Material = Enum.Material.Metal }, m)
+			-- Trolley clamp + glowing neon drop cable straight down to the grapple ring!
+			part({ Name = "CraneTrolley", Size = V3(2.8, 1.8, 2.4), CFrame = CF(pos.X, jibY - 1.4, 0), Color = Color3.fromRGB(54, 58, 72), Material = Enum.Material.Metal }, m)
+			local cable = part({ Name = "NeonCable", Size = V3(0.32, jibY - pos.Y - 2.6, 0.32), CFrame = CF(pos.X, (jibY + pos.Y) * 0.5 - 0.3, 0), Color = neonCol, Material = Enum.Material.Neon }, m)
+			tagAnchorGlow(cable, neonCol, pos)
+		else
+			-- Floating glowing hover-clamp above roofs (clean & readable)
+			local cap = part({ Name = "HoverCap", Size = V3(2.4, 0.7, 2.4), CFrame = CF(pos + V3(0, 2.3, 0)), Color = Color3.fromRGB(48, 52, 68), Material = Enum.Material.Metal }, m)
+			local trim = part({ Name = "HoverTrim", Size = V3(2.7, 0.28, 2.7), CFrame = CF(pos + V3(0, 2.3, 0)), Color = neonCol, Material = Enum.Material.Neon }, m)
+			tagAnchorGlow(trim, neonCol, pos)
+			local _ = cap
+		end
+
+		local anchorLight = self:Light(hook, neonCol, 22, 1.6)
+		anchorLight:SetAttribute("BaseBrightness", 1.6)
+		anchorLight:SetAttribute("AnchorPos", pos)
+		CollectionService:AddTag(anchorLight, "AnchorLight")
+		return hook
+	end
+
+	-- Fallback ring for OrientalNight / CyberNeon themes
 	for i = 1, 8 do
 		local a = (i / 8) * math.pi * 2
-		part({ Name = "Ring", Size = V3(0.38, 0.95, 0.38), CFrame = CF(pos) * CFrame.Angles(0, 0, a) * CF(0, 1.15, 0), Color = Color3.fromRGB(255, 218, 96), Material = Enum.Material.Neon }, m)
+		local seg = part({ Name = "Ring", Size = V3(0.38, 0.95, 0.38), CFrame = CF(pos) * CFrame.Angles(0, 0, a) * CF(0, 1.15, 0), Color = Color3.fromRGB(255, 218, 96), Material = Enum.Material.Neon }, m)
+		tagAnchorGlow(seg, Color3.fromRGB(255, 218, 96), pos)
 	end
 
 	if t.AnchorStyle == "Drone" then
@@ -431,28 +686,33 @@ function Context:Anchor(pos: Vector3, withTower: boolean?)
 			part({ Name = "Rotor", Shape = Enum.PartType.Cylinder, Size = V3(0.15, 2.2, 2.2), CFrame = CF(pos + V3(0, 2.6, 0) + d) * CFrame.Angles(0, 0, RAD(90)), Color = t.AnchorColor, Material = Enum.Material.Neon, Transparency = 0.35 }, m)
 		end
 		part({ Name = "Eye", Shape = Enum.PartType.Ball, Size = V3(1.2, 1.2, 1.2), CFrame = CF(pos + V3(0, 1.6, 0.9)), Color = t.AnchorColor, Material = Enum.Material.Neon }, m)
-		self:Light(body, t.AnchorColor, 18, 2)
+		local l = self:Light(body, t.AnchorColor, 18, 2)
+		l:SetAttribute("BaseBrightness", 2)
+		l:SetAttribute("AnchorPos", pos)
+		CollectionService:AddTag(l, "AnchorLight")
 	elseif t.AnchorStyle == "PagodaEave" and withTower ~= false then
-		-- Iconic multi-tier glowing Pagoda Tower rising behind the wire gap + projecting vermilion crane arm!
 		local towerZ = -15
 		self:PagodaTower(pos.X, pos.Y + 4, towerZ, 4, 15, m)
-		-- Projecting Dancheong timber crane beam extending forward from the pagoda eave to z = 0
 		part({ Name = "CraneArm", Size = V3(1.1, 1.1, math.abs(towerZ) + 2), CFrame = CF(pos.X, pos.Y + 4.2, towerZ / 2), Color = t.PagodaRed or Color3.fromRGB(168, 36, 30), Material = Enum.Material.Wood }, m)
 		part({ Name = "CraneGoldTip", Size = V3(1.4, 1.4, 1.4), CFrame = CF(pos.X, pos.Y + 4.2, 0.8), Color = Color3.fromRGB(255, 210, 88), Material = Enum.Material.Metal }, m)
 		part({ Name = "Cord", Size = V3(0.16, 2.8, 0.16), CFrame = CF(pos + V3(0, 2.6, 0)), Color = Color3.fromRGB(48, 30, 24) }, m)
-		-- Warm glowing lantern right above the golden wire ring
 		local lantern = part({ Name = "PaperLantern", Shape = Enum.PartType.Cylinder, Size = V3(3.0, 2.6, 2.6), CFrame = CF(pos + V3(0, 2.4, 0)) * CFrame.Angles(0, 0, RAD(90)), Color = t.AnchorColor, Material = Enum.Material.Neon }, m)
 		part({ Name = "CapTop", Shape = Enum.PartType.Cylinder, Size = V3(0.4, 2.9, 2.9), CFrame = CF(pos + V3(0, 4.0, 0)) * CFrame.Angles(0, 0, RAD(90)), Color = Color3.fromRGB(58, 26, 20), Material = Enum.Material.Wood }, m)
 		part({ Name = "CapBot", Shape = Enum.PartType.Cylinder, Size = V3(0.4, 2.9, 2.9), CFrame = CF(pos + V3(0, 0.8, 0)) * CFrame.Angles(0, 0, RAD(90)), Color = Color3.fromRGB(58, 26, 20), Material = Enum.Material.Wood }, m)
-		self:Light(lantern, t.AnchorColor, 24, 2.2)
+		local l = self:Light(lantern, t.AnchorColor, 24, 2.2)
+		l:SetAttribute("BaseBrightness", 2.2)
+		l:SetAttribute("AnchorPos", pos)
+		CollectionService:AddTag(l, "AnchorLight")
 	else
-		-- Floating sky-lantern holding the hook (used above roofs so towers never clip roofs)
 		part({ Name = "Cord", Size = V3(0.12, 2, 0.12), CFrame = CF(pos + V3(0, 2.2, 0)), Color = Color3.fromRGB(40, 30, 30) }, m)
 		local body = part({ Name = "Paper", Shape = Enum.PartType.Cylinder, Size = V3(3.6, 3, 3), CFrame = CF(pos + V3(0, 5, 0)) * CFrame.Angles(0, 0, RAD(90)), Color = t.AnchorColor, Material = Enum.Material.Neon }, m)
 		part({ Name = "Cap", Shape = Enum.PartType.Cylinder, Size = V3(0.5, 3.3, 3.3), CFrame = CF(pos + V3(0, 6.9, 0)) * CFrame.Angles(0, 0, RAD(90)), Color = Color3.fromRGB(60, 20, 20), Material = Enum.Material.Wood }, m)
 		part({ Name = "Cap", Shape = Enum.PartType.Cylinder, Size = V3(0.5, 3.3, 3.3), CFrame = CF(pos + V3(0, 3.1, 0)) * CFrame.Angles(0, 0, RAD(90)), Color = Color3.fromRGB(60, 20, 20), Material = Enum.Material.Wood }, m)
 		part({ Name = "Tassel", Size = V3(0.3, 1.4, 0.3), CFrame = CF(pos + V3(0, 1.8, 0.8)), Color = Color3.fromRGB(255, 220, 80), Material = Enum.Material.Neon }, m)
-		self:Light(body, t.AnchorColor, 20, 2)
+		local l = self:Light(body, t.AnchorColor, 20, 2)
+		l:SetAttribute("BaseBrightness", 2)
+		l:SetAttribute("AnchorPos", pos)
+		CollectionService:AddTag(l, "AnchorLight")
 	end
 	return hook
 end
@@ -464,13 +724,15 @@ function Context:Obstacle(x: number, top: number)
 	m.Parent = self.Folder
 	local hit = part({ Name = "Hitbox", Size = V3(3.6, 5.2, 6), CFrame = CF(x, top + 2.6, 0), Transparency = 1, CanQuery = true }, m)
 	CollectionService:AddTag(hit, "Obstacle")
-	if t.AnchorStyle == "Drone" then
+	if t.AnchorStyle == "Drone" or t.AnchorStyle == "TowerCrane" then
+		-- Urban rooftop neon hazard barricade (clear visual silhouette!)
 		for _, z in ipairs({ -3.2, 3.2 }) do
-			part({ Name = "Post", Size = V3(0.8, 5.4, 0.8), CFrame = CF(x, top + 2.7, z), Color = Color3.fromRGB(50, 50, 60), Material = Enum.Material.Metal }, m)
+			part({ Name = "Post", Size = V3(0.8, 5.2, 0.8), CFrame = CF(x, top + 2.6, z), Color = Color3.fromRGB(52, 54, 68), Material = Enum.Material.Metal }, m)
 		end
-		for _, y in ipairs({ 1.6, 3.2, 4.8 }) do
-			part({ Name = "Laser", Size = V3(0.25, 0.25, 6.4), CFrame = CF(x, top + y, 0), Color = Color3.fromRGB(255, 40, 120), Material = Enum.Material.Neon }, m)
+		for _, y in ipairs({ 1.6, 3.2, 4.7 }) do
+			part({ Name = "Laser", Size = V3(0.28, 0.28, 6.4), CFrame = CF(x, top + y, 0), Color = Color3.fromRGB(255, 58, 160), Material = Enum.Material.Neon }, m)
 		end
+		part({ Name = "BarricadeBase", Size = V3(2.8, 1.2, 6.6), CFrame = CF(x, top + 0.6, 0), Color = Color3.fromRGB(255, 208, 42), Material = Enum.Material.Concrete }, m)
 	else
 		part({ Name = "Crate", Size = V3(3.6, 3.4, 4.4), CFrame = CF(x, top + 1.7, 0) * CFrame.Angles(0, RAD(self.Rng:NextNumber(-8, 8)), 0), Color = t.ObstacleColor, Material = Enum.Material.WoodPlanks }, m)
 		part({ Name = "Crate", Size = V3(2.6, 2.2, 3), CFrame = CF(x + 0.2, top + 4.5, 0) * CFrame.Angles(0, RAD(self.Rng:NextNumber(-20, 20)), 0), Color = t.ObstacleColor:Lerp(Color3.new(1, 1, 1), 0.15), Material = Enum.Material.WoodPlanks }, m)
@@ -524,12 +786,12 @@ Chunks.Hops = {
 			local gap = rng:NextInteger(11, 16)
 			if i < n then
 				ctx:CoinArc(V3(cx + len - 1, h + 3.5, 0), V3(cx + len + gap + 1, heights[i + 1] + 3.5, 0), 6, 4)
-				-- Overhead sky-lantern anchor lets skilled runners wire-sling across multiple roofs!
+				-- Overhead anchor lets skilled runners wire-sling across multiple roofs for Bonus coins!
 				if i % 2 == 1 then
 					local ax = cx + len + gap * 0.5
 					local ay = math.max(h, heights[i + 1]) + 28
 					ctx:Anchor(V3(ax, ay, 0))
-					ctx:CoinArc(V3(ax - 12, ay - 14, 0), V3(ax + 16, ay - 12, 0), -4, 5)
+					ctx:CoinArc(V3(ax - 12, ay - 14, 0), V3(ax + 16, ay - 12, 0), -4, 5, "Bonus")
 				end
 			end
 			cx += len + gap
@@ -553,8 +815,12 @@ Chunks.LongRun = {
 			ctx:Obstacle(ox, top)
 			ctx:CoinLine(V3(last, top + 3, 0), V3(ox - 12, top + 3, 0), math.max(2, math.floor((ox - 12 - last) / 5)))
 			ctx:CoinArc(V3(ox - 9, top + 4, 0), V3(ox + 9, top + 4, 0), 7, 5)
-			-- High-speed wire route right above the obstacles (floating lantern so no tower clips the roof)
+			-- High-speed wire route right above the obstacles + Bonus coin in the sky!
 			ctx:Anchor(V3(ox + 4, top + 30 + (idx % 2) * 3, 0), false)
+			ctx:Coin(V3(ox + 4, top + 16, 0), "Bonus")
+			if idx == 1 then
+				ctx:Coin(V3(ox + 15, top + 3.4, 0), "Boost")
+			end
 			last = ox + 12
 		end
 		ctx:CoinLine(V3(last, top + 3, 0), V3(x + len - 6, top + 3, 0), math.max(2, math.floor((x + len - 6 - last) / 5)))
@@ -575,13 +841,17 @@ Chunks.WireGap = {
 		local ay = top + rng:NextInteger(28, 33)
 		ctx:Anchor(V3(ax, ay, 0))
 		local top2 = ctx:NextTop(top, -5, 3)
-		ctx:CoinArc(V3(gx + 6, top + 4, 0), V3(gx + gap - 4, top2 + 5, 0), -8, 9)
+		-- Airborne wire swing arc filled with high-score Bonus coins!
+		ctx:CoinArc(V3(gx + 6, top + 4, 0), V3(gx + gap - 4, top2 + 5, 0), -8, 7, "Bonus")
 		if rng:NextNumber() < 0.55 then
 			ctx:BoostRing(V3(ax + 22, ay - 13, 0))
+		else
+			ctx:Coin(V3(ax + 18, ay - 14, 0), "Boost")
 		end
 		local l2 = rng:NextInteger(44, 58)
 		ctx:Building(gx + gap, l2, top2)
-		ctx:CoinLine(V3(gx + gap + 8, top2 + 3, 0), V3(gx + gap + l2 - 5, top2 + 3, 0), math.floor(l2 / 7))
+		ctx:Coin(V3(gx + gap + 6, top2 + 3.4, 0), "Boost")
+		ctx:CoinLine(V3(gx + gap + 12, top2 + 3, 0), V3(gx + gap + l2 - 5, top2 + 3, 0), math.max(2, math.floor((l2 - 12) / 7)))
 		return gx + gap + l2 + rng:NextInteger(10, 14), top2
 	end,
 }
@@ -603,11 +873,11 @@ Chunks.WireChain = {
 			local ay = top + ((i % 2 == 0) and rng:NextInteger(31, 35) or rng:NextInteger(27, 31))
 			ctx:Anchor(V3(ax, ay, 0))
 			if prev then
-				ctx:CoinArc(V3(prev.X + 4, prev.Y - 20, 0), V3(ax - 4, ay - 20, 0), -6, 5)
+				ctx:CoinArc(V3(prev.X + 4, prev.Y - 20, 0), V3(ax - 4, ay - 20, 0), -6, 5, "Bonus")
 			end
 			prev = V3(ax, ay, 0)
 		end
-		ctx:BoostRing(V3((first + lastX) / 2, top + 16, 0))
+		ctx:Coin(V3((first + lastX) / 2, top + 16, 0), "Boost")
 		local top2 = ctx:NextTop(top, -6, 2)
 		local l2 = rng:NextInteger(50, 64)
 		ctx:Building(gx + gap, l2, top2)
@@ -625,11 +895,12 @@ Chunks.CoinArch = {
 		local gx = x + l1
 		local gap = rng:NextInteger(18, 24)
 		local top2 = ctx:NextTop(top, -3, 2)
-		ctx:CoinArc(V3(gx - 6, top + 4, 0), V3(gx + gap + 6, top2 + 4, 0), 15, 13)
+		ctx:CoinArc(V3(gx - 6, top + 4, 0), V3(gx + gap + 6, top2 + 4, 0), 15, 9, "Bonus")
 		ctx:Anchor(V3(gx + gap * 0.5, top + 36, 0))
 		local l2 = rng:NextInteger(38, 48)
 		ctx:Building(gx + gap, l2, top2)
-		ctx:CoinLine(V3(gx + gap + 8, top2 + 3, 0), V3(gx + gap + l2 - 5, top2 + 3, 0), math.floor(l2 / 7))
+		ctx:Coin(V3(gx + gap + 7, top2 + 3.4, 0), "Boost")
+		ctx:CoinLine(V3(gx + gap + 13, top2 + 3, 0), V3(gx + gap + l2 - 5, top2 + 3, 0), math.max(2, math.floor((l2 - 12) / 7)))
 		return gx + gap + l2 + rng:NextInteger(9, 12), top2
 	end,
 }
@@ -643,7 +914,11 @@ Chunks.Steps = {
 		for i = 1, 4 do
 			local len = rng:NextInteger(22, 26)
 			ctx:Building(cx, len, h)
-			ctx:CoinLine(V3(cx + 4, h + 3, 0), V3(cx + len - 4, h + 3, 0), 3)
+			if i == 4 then
+				ctx:Coin(V3(cx + len * 0.5, h + 3.4, 0), "Boost")
+			else
+				ctx:CoinLine(V3(cx + 4, h + 3, 0), V3(cx + len - 4, h + 3, 0), 3)
+			end
 			cx += len + 7
 			if i < 4 then
 				h = math.min(h + 3, 20)
@@ -651,7 +926,7 @@ Chunks.Steps = {
 		end
 		cx += 9
 		local low = math.max(h - 10, -12)
-		ctx:CoinArc(V3(cx - 16, h + 4, 0), V3(cx + 4, low + 4, 0), 4, 5)
+		ctx:CoinArc(V3(cx - 16, h + 4, 0), V3(cx + 4, low + 4, 0), 4, 5, "Bonus")
 		local len = rng:NextInteger(46, 56)
 		ctx:Building(cx, len, low)
 		ctx:CoinLine(V3(cx + 8, low + 3, 0), V3(cx + len - 5, low + 3, 0), math.floor(len / 7))
@@ -670,10 +945,11 @@ Chunks.DropWire = {
 		local gap = rng:NextInteger(34, 42)
 		local low = math.max(top - rng:NextInteger(7, 11), -12)
 		ctx:Anchor(V3(gx + gap * 0.45, top + 34, 0))
-		ctx:CoinArc(V3(gx + 4, top + 5, 0), V3(gx + gap, low + 5, 0), 10, 8)
+		ctx:CoinArc(V3(gx + 4, top + 5, 0), V3(gx + gap, low + 5, 0), 10, 7, "Bonus")
 		local l2 = rng:NextInteger(50, 62)
 		ctx:Building(gx + gap, l2, low)
-		ctx:CoinLine(V3(gx + gap + 8, low + 3, 0), V3(gx + gap + l2 - 5, low + 3, 0), math.floor(l2 / 7))
+		ctx:Coin(V3(gx + gap + 8, low + 3.4, 0), "Boost")
+		ctx:CoinLine(V3(gx + gap + 14, low + 3, 0), V3(gx + gap + l2 - 5, low + 3, 0), math.max(2, math.floor((l2 - 14) / 7)))
 		return gx + gap + l2 + rng:NextInteger(9, 12), low
 	end,
 }
@@ -704,12 +980,32 @@ local function toriiGate(ctx, x: number, top: number, color: Color3, width: numb
 	return m
 end
 
+local function urbanNeonGate(ctx, x: number, top: number, color: Color3, width: number, height: number, label: string)
+	local m = Instance.new("Model")
+	m.Name = "NeonGate"
+	m.Parent = ctx.Folder
+	local steel = Color3.fromRGB(48, 50, 64)
+	for _, z in ipairs({ -width / 2, width / 2 }) do
+		part({ Name = "Pillar", Size = V3(1.6, height, 1.6), CFrame = CF(x, top + height / 2, z), Color = steel, Material = Enum.Material.Metal }, m)
+		part({ Name = "PillarStrip", Size = V3(1.75, height - 1, 0.35), CFrame = CF(x, top + height / 2, z + (z > 0 and 0.7 or -0.7)), Color = color, Material = Enum.Material.Neon }, m)
+	end
+	part({ Name = "GantryTop", Size = V3(2.2, 1.8, width + 3.6), CFrame = CF(x, top + height + 0.6, 0), Color = steel, Material = Enum.Material.Metal }, m)
+	part({ Name = "GantryNeon", Size = V3(2.5, 0.45, width + 4.0), CFrame = CF(x, top + height + 1.6, 0), Color = color, Material = Enum.Material.Neon }, m)
+	local front = part({ Name = "FrontSign", Size = V3(11.5, 3.8, 0.55), CFrame = CF(x, top + height + 3.8, width / 2 + 0.4), Color = Color3.fromRGB(20, 16, 32) }, m)
+	signGui(front, Enum.NormalId.Back, label, color, Enum.Font.GothamBlack)
+	return m
+end
+
 function ChunkLibrary.BuildStart(ctx, top: number)
 	local x0 = Config.Track.StartX - 40
 	local len = 110
 	ctx:Building(x0, len, top)
-	local color = ctx.Theme.AccentColor
-	toriiGate(ctx, Config.Track.StartX + 16, top, color, 11, 14, "START")
+	local color = ctx.Theme.RidgeColor or ctx.Theme.AccentColor
+	if ctx.Theme.BackgroundStyle == "SunsetCity" or ctx.Theme.BackgroundStyle == "Skyscraper" then
+		urbanNeonGate(ctx, Config.Track.StartX + 16, top, color, 11, 14, "출발")
+	else
+		toriiGate(ctx, Config.Track.StartX + 16, top, ctx.Theme.AccentColor, 11, 14, "출발")
+	end
 	part({ Name = "StartLine", Size = V3(1.2, 0.12, 8), CFrame = CF(Config.Track.StartX + 16, top + 0.06, 0), Color = Color3.new(1, 1, 1), Material = Enum.Material.Neon }, ctx.Folder)
 	ctx:CoinLine(V3(Config.Track.StartX + 24, top + 3, 0), V3(x0 + len - 6, top + 3, 0), 8)
 	local spawn = CFrame.new(Config.Track.StartX + 4, top + 4, 0) * CFrame.Angles(0, -math.pi / 2, 0)
@@ -720,7 +1016,11 @@ function ChunkLibrary.BuildFinish(ctx, x: number, top: number)
 	local len = 170
 	ctx:Building(x, len, top)
 	local finishX = x + 34
-	toriiGate(ctx, finishX, top, Color3.fromRGB(255, 200, 60), 11, 16, "FINISH")
+	if ctx.Theme.BackgroundStyle == "SunsetCity" or ctx.Theme.BackgroundStyle == "Skyscraper" then
+		urbanNeonGate(ctx, finishX, top, Color3.fromRGB(255, 212, 72), 11, 16, "결승선")
+	else
+		toriiGate(ctx, finishX, top, Color3.fromRGB(255, 200, 60), 11, 16, "결승선")
+	end
 	for i = 0, 7 do
 		for j = 0, 1 do
 			local white = (i + j) % 2 == 0
@@ -739,10 +1039,10 @@ function ChunkLibrary.BuildFinish(ctx, x: number, top: number)
 		local e = Instance.new("ParticleEmitter")
 		e.Texture = "rbxasset://textures/particles/sparkles_main.dds"
 		e.Color = ColorSequence.new({
-			ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 80, 80)),
+			ColorSequenceKeypoint.new(0, Color3.fromRGB(0, 236, 255)),
 			ColorSequenceKeypoint.new(0.33, Color3.fromRGB(255, 220, 60)),
-			ColorSequenceKeypoint.new(0.66, Color3.fromRGB(80, 220, 255)),
-			ColorSequenceKeypoint.new(1, Color3.fromRGB(200, 90, 255)),
+			ColorSequenceKeypoint.new(0.66, Color3.fromRGB(255, 70, 210)),
+			ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 255, 255)),
 		})
 		e.LightEmission = 1
 		e.Size = NumberSequence.new(0.5, 0.2)
@@ -767,22 +1067,48 @@ function ChunkLibrary.BuildBackground(ctx, x0: number, x1: number)
 	local bg = Instance.new("Folder")
 	bg.Name = "Background"
 	bg.Parent = ctx.Folder
+	local sunset = t.BackgroundStyle == "SunsetCity"
 	local cyber = t.BackgroundStyle == "Skyscraper"
 
-	-- glowing mist floor between the roofs
+	-- glowing purple-pink mist floor between the buildings
 	local span = x1 - x0
-	local mist = part({ Name = "Mist", Size = V3(span + 600, 1, 900), CFrame = CF((x0 + x1) / 2, -62, -300), Color = t.Lighting.Atmosphere.Color, Material = Enum.Material.Neon, Transparency = 0.82 }, bg)
-	local _ = mist
+	part({
+		Name = "Mist",
+		Size = V3(span + 600, 1, 900),
+		CFrame = CF((x0 + x1) / 2, -62, -300),
+		Color = sunset and Color3.fromRGB(168, 86, 152) or t.Lighting.Atmosphere.Color,
+		Material = Enum.Material.Neon,
+		Transparency = sunset and 0.78 or 0.82,
+	}, bg)
 
-	-- MID LAYER (z -55..-130)
+	-- MID LAYER (z -55..-135): Midground dusk apartment buildings with warm lit windows
 	local x = x0
 	while x < x1 do
-		local w = rng:NextInteger(18, 34)
-		local z = -rng:NextInteger(58, 130)
-		local h = rng:NextInteger(-18, 30)
-		local col = t.MidColor:Lerp(Color3.new(0, 0, 0), rng:NextNumber() * 0.3)
-		part({ Name = "Mid", Size = V3(w, 140, 16), CFrame = CF(x, h - 70, z), Color = col, Material = cyber and Enum.Material.Metal or Enum.Material.Wood }, bg)
-		if cyber then
+		local w = rng:NextInteger(20, 38)
+		local z = -rng:NextInteger(58, 132)
+		local h = rng:NextInteger(-14, 34)
+		local col = t.MidColor:Lerp(Color3.new(0, 0, 0), rng:NextNumber() * 0.28)
+		part({ Name = "Mid", Size = V3(w, 150, 18), CFrame = CF(x, h - 75, z), Color = col, Material = (sunset or cyber) and Enum.Material.Concrete or Enum.Material.Wood }, bg)
+		if sunset then
+			-- Warm apartment window grid + occasional cyan/magenta rooftop trim
+			if rng:NextNumber() < 0.45 then
+				part({ Name = "MidNeon", Size = V3(w + 0.4, 0.5, 0.5), CFrame = CF(x, h - 0.3, z + 9.2), Color = ctx:Pick(t.NeonColors), Material = Enum.Material.Neon }, bg)
+			end
+			for r = 0, 3 do
+				for c = -1, 1 do
+					if rng:NextNumber() < 0.65 then
+						part({
+							Name = "MidWin",
+							Size = V3(w * 0.22, 3.6, 0.3),
+							CFrame = CF(x + c * (w * 0.28), h - 6 - r * 8.5, z + 9.15),
+							Color = ctx:Pick(t.WindowColors),
+							Material = Enum.Material.Neon,
+							Transparency = 0.2,
+						}, bg)
+					end
+				end
+			end
+		elseif cyber then
 			local nc = ctx:Pick(t.WindowColors)
 			for k = 0, 2 do
 				part({ Name = "MidBand", Size = V3(w - 2, 0.5, 0.3), CFrame = CF(x, h - 6 - k * 10, z + 8.1), Color = nc, Material = Enum.Material.Neon }, bg)
@@ -794,14 +1120,46 @@ function ChunkLibrary.BuildBackground(ctx, x0: number, x1: number)
 				part({ Name = "MidWindow", Size = V3(w * 0.6, 3.5, 0.3), CFrame = CF(x, h - 5, z + 8.1), Color = ctx:Pick(t.WindowColors), Material = Enum.Material.Neon }, bg)
 			end
 		end
-		x += w + rng:NextInteger(4, 14)
+		x += w + rng:NextInteger(5, 16)
 	end
 
-	-- FAR LAYER (z -260..-460): pagodas / skyscrapers
-	x = x0 - 100
-	while x < x1 + 200 do
-		local z = -rng:NextInteger(260, 460)
-		if cyber then
+	-- FAR LAYER (z -240..-460): Dark skyscraper silhouettes with glowing lit office windows!
+	x = x0 - 120
+	while x < x1 + 240 do
+		local z = -rng:NextInteger(240, 460)
+		if sunset then
+			local w = rng:NextInteger(28, 52)
+			local h = rng:NextInteger(110, 240)
+			local towerCol = t.FarColor:Lerp(Color3.fromRGB(30, 20, 46), rng:NextNumber() * 0.45)
+			local topY = h - 70
+			part({ Name = "Skyscraper", Size = V3(w, h + 90, w * 0.8), CFrame = CF(x, topY - (h + 90) / 2, z), Color = towerCol, Material = Enum.Material.SmoothPlastic }, bg)
+			-- Optional stepped crown & thin spire antenna
+			if rng:NextNumber() < 0.55 then
+				part({ Name = "SkyCrown", Size = V3(w * 0.62, 16, w * 0.55), CFrame = CF(x, topY + 8, z), Color = towerCol, Material = Enum.Material.SmoothPlastic }, bg)
+				part({ Name = "SkySpire", Size = V3(1.1, 24, 1.1), CFrame = CF(x, topY + 28, z), Color = towerCol, Material = Enum.Material.Metal }, bg)
+				part({ Name = "SkyBeacon", Shape = Enum.PartType.Ball, Size = V3(2.4, 2.4, 2.4), CFrame = CF(x, topY + 40.5, z), Color = Color3.fromRGB(255, 70, 90), Material = Enum.Material.Neon }, bg)
+			end
+			-- Warm lit skyscraper window clusters (depth + lively dusk city vibe!)
+			local winRows = rng:NextInteger(5, 10)
+			for r = 1, winRows do
+				local wy = topY - r * rng:NextInteger(10, 16)
+				if wy > -50 then
+					for c = -1, 1 do
+						if rng:NextNumber() < 0.62 then
+							part({
+								Name = "FarWin",
+								Size = V3(rng:NextNumber(w * 0.16, w * 0.28), 3.2, 0.5),
+								CFrame = CF(x + c * (w * 0.28), wy, z + w * 0.4 + 0.3),
+								Color = t.FarLightColor,
+								Material = Enum.Material.Neon,
+								Transparency = 0.25,
+							}, bg)
+						end
+					end
+				end
+			end
+			x += w + rng:NextInteger(14, 42)
+		elseif cyber then
 			local w = rng:NextInteger(26, 46)
 			local h = rng:NextInteger(90, 240)
 			part({ Name = "Tower", Size = V3(w, h + 100, w), CFrame = CF(x, (h - 100) / 2 - 50, z), Color = t.FarColor, Material = Enum.Material.Glass }, bg)
@@ -827,7 +1185,6 @@ function ChunkLibrary.BuildBackground(ctx, x0: number, x1: number)
 				local w = base - k * 3.0
 				local th = (k == 0) and 58 or 11.5
 				part({ Name = "PagodaBody", Size = V3(w, th, w), CFrame = CF(x, y + th / 2, z), Color = k == 0 and t.FarColor or redCol, Material = Enum.Material.Wood }, bg)
-				-- Glowing amber interior lantern slit across every tier (matches Pagoda reference!)
 				part({ Name = "PagodaGlow", Size = V3(w * 0.72, k == 0 and 6 or 4.5, 0.5), CFrame = CF(x, y + th - 5.2, z + w / 2 + 0.2), Color = t.FarLightColor, Material = Enum.Material.Neon }, bg)
 				y += th
 				part({ Name = "PagodaRoof", Size = V3(w + 12, 2.0, w + 12), CFrame = CF(x, y + 1.0, z), Color = t.RoofTileColor, Material = Enum.Material.Slate }, bg)
@@ -841,30 +1198,32 @@ function ChunkLibrary.BuildBackground(ctx, x0: number, x1: number)
 		end
 	end
 
-	-- MOUNTAINS / MEGA SILHOUETTES (z ~ -1000)
+	-- HORIZON MEGA SILHOUETTES (z ~ -860..-1050)
 	x = x0 - 400
 	while x < x1 + 600 do
-		local z = -rng:NextInteger(950, 1150)
-		local w = rng:NextInteger(320, 520)
+		local z = -rng:NextInteger(860, 1080)
+		local w = rng:NextInteger(220, 400)
 		local h = rng:NextInteger(220, 380)
-		if cyber then
+		if sunset then
+			part({ Name = "HorizonTower", Size = V3(w * 0.34, h * 1.35, 70), CFrame = CF(x, h * 0.65 - 150, z), Color = t.MountainColor, Material = Enum.Material.SmoothPlastic }, bg)
+		elseif cyber then
 			part({ Name = "Mega", Size = V3(w * 0.35, h * 1.6, 80), CFrame = CF(x, h * 0.8 - 160, z), Color = t.MountainColor, Material = Enum.Material.Glass }, bg)
 			part({ Name = "MegaCrown", Size = V3(w * 0.35, 4, 4), CFrame = CF(x, h * 1.6 - 160, z + 40), Color = ctx:Pick(t.WindowColors), Material = Enum.Material.Neon }, bg)
 		else
 			part({ ClassName = "WedgePart", Name = "Mountain", Size = V3(w, h, 200), CFrame = CF(x - w / 4, h / 2 - 140, z) * CFrame.Angles(0, RAD(90), 0), Color = t.MountainColor, Material = Enum.Material.Rock }, bg)
 			part({ ClassName = "WedgePart", Name = "Mountain", Size = V3(w, h, 200), CFrame = CF(x + w / 4, h / 2 - 140, z) * CFrame.Angles(0, RAD(-90), 0), Color = t.MountainColor, Material = Enum.Material.Rock }, bg)
 		end
-		x += w * 0.8
+		x += sunset and (w * 0.42) or (w * 0.8)
 	end
 
-	-- FLOATING SKY LANTERNS / FLYING CARS (animated client-side)
-	for _ = 1, math.floor(span / 45) do
+	-- FLOATING AMBIENT CITY DRONES / SKY LANTERNS (animated client-side)
+	for _ = 1, math.floor(span / 55) do
 		local px = x0 + rng:NextNumber() * span
-		local pz = -rng:NextNumber(40, 260)
+		local pz = -rng:NextNumber(55, 280)
 		local py = rng:NextNumber(18, 120)
-		if cyber then
-			local car = part({ Name = "FlyingCar", Size = V3(3.4, 0.9, 1.6), CFrame = CF(px, py, pz), Color = ctx:Pick(t.WindowColors), Material = Enum.Material.Neon }, bg)
-			car:SetAttribute("Speed", rng:NextNumber(-40, 60))
+		if sunset or cyber then
+			local car = part({ Name = "FlyingCar", Size = V3(3.2, 0.8, 1.4), CFrame = CF(px, py, pz), Color = ctx:Pick(t.NeonColors or t.WindowColors), Material = Enum.Material.Neon }, bg)
+			car:SetAttribute("Speed", rng:NextNumber(-36, 52))
 			CollectionService:AddTag(car, "FlyingCar")
 		else
 			local l = part({ Name = "SkyLantern", Size = V3(1.4, 1.8, 1.4), CFrame = CF(px, py, pz), Color = Color3.fromRGB(255, 150, 70), Material = Enum.Material.Neon }, bg)
@@ -873,15 +1232,14 @@ function ChunkLibrary.BuildBackground(ctx, x0: number, x1: number)
 		end
 	end
 
-	-- FOREGROUND (z +18..+26, below roof line => depth framing at the bottom of the screen)
+	-- FOREGROUND PARALLAX (z +19..+26, below roof line)
 	x = x0
 	while x < x1 do
 		local z = rng:NextNumber(19, 26)
 		local fy = rng:NextNumber(-26, -16)
-		if cyber then
-			part({ Name = "FgPole", Size = V3(0.8, 60, 0.8), CFrame = CF(x, fy - 30, z), Color = Color3.fromRGB(20, 20, 28), Material = Enum.Material.Metal }, bg)
-			local sign = part({ Name = "FgSign", Size = V3(1, 9, 4), CFrame = CF(x, fy + 2, z), Color = ctx:Pick(t.WindowColors), Material = Enum.Material.Neon, Transparency = 0.15 }, bg)
-			local _ = sign
+		if sunset or cyber then
+			part({ Name = "FgPole", Size = V3(0.8, 60, 0.8), CFrame = CF(x, fy - 30, z), Color = Color3.fromRGB(34, 30, 44), Material = Enum.Material.Metal }, bg)
+			part({ Name = "FgSign", Size = V3(1.1, 8.5, 3.6), CFrame = CF(x, fy + 2, z), Color = ctx:Pick(t.NeonColors or t.WindowColors), Material = Enum.Material.Neon, Transparency = 0.2 }, bg)
 		else
 			part({ Name = "FgTrunk", Size = V3(1.6, 50, 1.6), CFrame = CF(x, fy - 25, z) * CFrame.Angles(0, 0, RAD(rng:NextNumber(-8, 8))), Color = Color3.fromRGB(50, 32, 30), Material = Enum.Material.Wood }, bg)
 			for _ = 1, 4 do
@@ -896,7 +1254,7 @@ function ChunkLibrary.BuildBackground(ctx, x0: number, x1: number)
 				}, bg)
 			end
 		end
-		x += rng:NextInteger(70, 130)
+		x += rng:NextInteger(75, 135)
 	end
 
 	return bg
@@ -919,8 +1277,9 @@ function ChunkLibrary.BakeAll()
 			model.Name = "Baked_" .. name
 			local ctx = ChunkLibrary.NewContext(theme, Random.new(), model, model)
 			local endX, endTop = chunk.Build(ctx, 0, 0)
-			for _, pos in ipairs(ctx.Coins) do
-				part({ Name = "CoinSpot", Size = V3(1, 1, 1), CFrame = CF(pos), Transparency = 1 }, model)
+			for _, entry in ipairs(ctx.Coins) do
+				local spot = part({ Name = "CoinSpot", Size = V3(1, 1, 1), CFrame = CF(entry.Pos), Transparency = 1 }, model)
+				spot:SetAttribute("Kind", entry.Kind)
 			end
 			model:SetAttribute("Length", endX)
 			model:SetAttribute("ExitY", endTop)

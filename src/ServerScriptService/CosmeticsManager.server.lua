@@ -64,7 +64,7 @@ local function applyNameplate(player: Player, character: Model)
 		vip.BackgroundColor3 = Color3.fromRGB(30, 20, 48)
 		vip.BackgroundTransparency = 0.2
 		vip.Size = UDim2.fromOffset(110, 24)
-		vip.Font = Enum.Font.LuckiestGuy
+		vip.Font = Enum.Font.GothamBlack
 		vip.Text = "👑 VIP"
 		vip.TextScaled = true
 		vip.TextColor3 = Color3.fromRGB(255, 224, 90)
@@ -89,8 +89,8 @@ local function applyNameplate(player: Player, character: Model)
 		w.Name = "WinsBadge"
 		w.BackgroundTransparency = 1
 		w.Size = UDim2.fromOffset(180, 22)
-		w.Font = Enum.Font.FredokaOne
-		w.Text = string.format("🏆 %d %s", wins, wins == 1 and "WIN" or "WINS")
+		w.Font = Enum.Font.GothamBold
+		w.Text = string.format("🏆 %d승", wins)
 		w.TextScaled = true
 		w.TextColor3 = Color3.fromRGB(255, 244, 210)
 		w.LayoutOrder = 2
@@ -229,15 +229,17 @@ local function grantCrateRoll(player: Player, crateId: string)
 		DataService.AddCoins(player, refund, false)
 	end
 
-	-- Server-wide flex announcement for Epic+ pulls!
+	-- Server-wide flex announcement for Legendary+ pulls!
 	if item.Rarity == "Legendary" or item.Rarity == "Mythic" then
 		local rarityInfo = CosmeticsData.Rarities[item.Rarity]
+		local catInfo = CosmeticsData.CategoryInfo[item.Category]
+		local catDisplay = catInfo and catInfo.Display or item.Category
 		local icon = item.Rarity == "Mythic" and "🐉" or "🌟"
 		Remotes.Announce:FireAllClients({
 			Kind = "Gacha",
 			Icon = icon,
-			Title = string.format("%s UNBOXED %s!", string.upper(player.DisplayName), rarityInfo.Display),
-			Body = string.format("%s (%s)", item.Name, item.Category),
+			Title = string.format("%s님이 [%s] 등급 획득!", player.DisplayName, rarityInfo.Display),
+			Body = string.format("%s (%s)", item.Name, catDisplay),
 			Color = rarityInfo.Color,
 		})
 	end
@@ -259,23 +261,23 @@ rollBindable.Parent = ServerScriptService
 
 Remotes.GachaRoll.OnServerInvoke = function(player: Player, crateId: any)
 	if type(crateId) ~= "string" then
-		return { Ok = false, Error = "Invalid crate" }
+		return { Ok = false, Error = "잘못된 상자입니다." }
 	end
 	local now = os.clock()
 	if rollCooldown[player] and now - rollCooldown[player] < 0.7 then
-		return { Ok = false, Error = "Slow down!" }
+		return { Ok = false, Error = "잠시 후 다시 시도하세요!" }
 	end
 	rollCooldown[player] = now
 
 	local crate = CosmeticsData.CrateById[crateId]
 	if not crate then
-		return { Ok = false, Error = "Unknown crate" }
+		return { Ok = false, Error = "알 수 없는 상자입니다." }
 	end
 	if crate.Currency ~= "Coins" then
-		return { Ok = false, Error = "Use Robux shop for this crate" }
+		return { Ok = false, Error = "로벅스 상점에서 구매해 주세요." }
 	end
 	if not DataService.SpendCoins(player, crate.Price) then
-		return { Ok = false, Error = "Not enough coins!" }
+		return { Ok = false, Error = "코인이 부족합니다!" }
 	end
 	return grantCrateRoll(player, crateId)
 end

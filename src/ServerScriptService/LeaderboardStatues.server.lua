@@ -38,7 +38,7 @@ local function getUsername(userId: number): string
 		nameCache[userId] = name
 		return name
 	end
-	return "Runner #" .. tostring(userId)
+	return "러너 #" .. tostring(userId)
 end
 
 -- Merge OrderedDataStore results with live players in this server so fresh/Studio
@@ -177,8 +177,8 @@ local function updateHallBoard(lobby: Instance, topWins: { { UserId: number, Val
 	local header = Instance.new("TextLabel")
 	header.BackgroundTransparency = 1
 	header.Size = UDim2.new(1, 0, 0, 48)
-	header.Font = Enum.Font.LuckiestGuy
-	header.Text = "🏆 TOP WINS"
+	header.Font = Enum.Font.GothamBlack
+	header.Text = "🏆 최다 우승 TOP 10"
 	header.TextScaled = true
 	header.TextColor3 = Color3.fromRGB(255, 214, 80)
 	header.LayoutOrder = 0
@@ -194,8 +194,8 @@ local function updateHallBoard(lobby: Instance, topWins: { { UserId: number, Val
 		local empty = Instance.new("TextLabel")
 		empty.BackgroundTransparency = 1
 		empty.Size = UDim2.new(1, 0, 0, 44)
-		empty.Font = Enum.Font.FredokaOne
-		empty.Text = "Win a race to claim #1!"
+		empty.Font = Enum.Font.GothamBold
+		empty.Text = "레이스에서 우승해 1위를 차지하세요!"
 		empty.TextScaled = true
 		empty.TextColor3 = Color3.fromRGB(190, 180, 220)
 		empty.LayoutOrder = 1
@@ -226,9 +226,9 @@ local function updateHallBoard(lobby: Instance, topWins: { { UserId: number, Val
 		local rankLabel = Instance.new("TextLabel")
 		rankLabel.BackgroundTransparency = 1
 		rankLabel.Position = UDim2.fromOffset(12, 0)
-		rankLabel.Size = UDim2.new(0, 52, 1, 0)
-		rankLabel.Font = Enum.Font.LuckiestGuy
-		rankLabel.Text = "#" .. tostring(i)
+		rankLabel.Size = UDim2.new(0, 56, 1, 0)
+		rankLabel.Font = Enum.Font.GothamBlack
+		rankLabel.Text = tostring(i) .. "위"
 		rankLabel.TextScaled = true
 		rankLabel.TextColor3 = col
 		rankLabel.TextXAlignment = Enum.TextXAlignment.Left
@@ -236,9 +236,9 @@ local function updateHallBoard(lobby: Instance, topWins: { { UserId: number, Val
 
 		local nameLabel = Instance.new("TextLabel")
 		nameLabel.BackgroundTransparency = 1
-		nameLabel.Position = UDim2.fromOffset(68, 0)
-		nameLabel.Size = UDim2.new(1, -165, 1, 0)
-		nameLabel.Font = Enum.Font.FredokaOne
+		nameLabel.Position = UDim2.fromOffset(72, 0)
+		nameLabel.Size = UDim2.new(1, -168, 1, 0)
+		nameLabel.Font = Enum.Font.GothamBold
 		nameLabel.Text = getUsername(entry.UserId)
 		nameLabel.TextScaled = true
 		nameLabel.TextColor3 = Color3.new(1, 1, 1)
@@ -249,8 +249,8 @@ local function updateHallBoard(lobby: Instance, topWins: { { UserId: number, Val
 		valLabel.BackgroundTransparency = 1
 		valLabel.Position = UDim2.new(1, -92, 0, 0)
 		valLabel.Size = UDim2.new(0, 82, 1, 0)
-		valLabel.Font = Enum.Font.LuckiestGuy
-		valLabel.Text = tostring(entry.Value) .. " 🏆"
+		valLabel.Font = Enum.Font.GothamBlack
+		valLabel.Text = tostring(entry.Value) .. "승 🏆"
 		valLabel.TextScaled = true
 		valLabel.TextColor3 = Color3.fromRGB(255, 224, 110)
 		valLabel.TextXAlignment = Enum.TextXAlignment.Right
@@ -269,7 +269,7 @@ local function refresh()
 	local winsPedestal = lobby:FindFirstChild("Pedestal_Wins")
 	if winsPedestal and topWins[1] then
 		local w = topWins[1].Value
-		buildStatue(winsPedestal, "Wins", topWins[1].UserId, string.format("🏆 %d %s", w, w == 1 and "WIN" or "WINS"), "aura_halo")
+		buildStatue(winsPedestal, "Wins", topWins[1].UserId, string.format("🏆 %d승", w), "aura_halo")
 	end
 
 	local donorPedestal = lobby:FindFirstChild("Pedestal_Donor")

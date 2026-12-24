@@ -38,8 +38,8 @@ UIKit.Palette = {
 local P = UIKit.Palette
 
 UIKit.Fonts = {
-	Title = Enum.Font.LuckiestGuy,
-	Bold = Enum.Font.FredokaOne,
+	Title = Enum.Font.GothamBlack,
+	Bold = Enum.Font.GothamBlack,
 	Body = Enum.Font.GothamBold,
 	Black = Enum.Font.GothamBlack,
 }
@@ -492,7 +492,7 @@ end
 ------------------------------------------------------------------------
 -- widgets
 ------------------------------------------------------------------------
--- Authentic Korean Yeopjeon (엽전 — golden coin with square center hole)
+-- Sunset-Neon urban coin icon (gold disc + glowing cyan rim)
 function UIKit.CoinIcon(parent: Instance, size: number, position: UDim2?, anchor: Vector2?)
 	local coin = Create("Frame", {
 		Name = "CoinIcon",
@@ -503,28 +503,27 @@ function UIKit.CoinIcon(parent: Instance, size: number, position: UDim2?, anchor
 		Parent = parent,
 	})
 	UIKit.Round(coin)
-	UIKit.Gradient(coin, { C3(255, 244, 160), P.Gold, P.GoldDeep }, 65)
-	UIKit.Stroke(coin, C3(110, 56, 8), math.max(2, size / 14))
+	UIKit.Gradient(coin, { C3(255, 244, 150), P.Gold, P.GoldDeep }, 65)
+	UIKit.Stroke(coin, C3(0, 240, 255), math.max(2.2, size / 12))
 	local inner = Create("Frame", {
 		BackgroundTransparency = 1,
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromScale(0.76, 0.76),
+		Size = UDim2.fromScale(0.72, 0.72),
 		Parent = coin,
 	})
 	UIKit.Round(inner)
-	UIKit.Stroke(inner, C3(186, 106, 16), math.max(1.5, size / 18), 0.15)
-	-- Iconic square hole in the center of the Yeopjeon coin
-	local hole = Create("Frame", {
-		Name = "SquareHole",
-		BackgroundColor3 = P.Ink,
+	UIKit.Stroke(inner, C3(186, 106, 16), math.max(1.5, size / 18), 0.2)
+	local core = Create("Frame", {
+		Name = "StarCore",
+		BackgroundColor3 = C3(255, 250, 210),
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromScale(0.32, 0.32),
+		Size = UDim2.fromScale(0.28, 0.28),
+		Rotation = 45,
 		Parent = coin,
 	})
-	UIKit.Corner(hole, 2)
-	UIKit.Stroke(hole, C3(154, 82, 12), math.max(1.5, size / 20))
+	UIKit.Corner(core, 2)
 	return coin
 end
 
@@ -719,19 +718,7 @@ function UIKit.Format(n: number): string
 end
 
 function UIKit.Ordinal(n: number): string
-	local suffix = "th"
-	local m100 = n % 100
-	if m100 < 11 or m100 > 13 then
-		local m = n % 10
-		if m == 1 then
-			suffix = "st"
-		elseif m == 2 then
-			suffix = "nd"
-		elseif m == 3 then
-			suffix = "rd"
-		end
-	end
-	return tostring(n) .. suffix
+	return tostring(n) .. "위"
 end
 
 function UIKit.RankColor(rank: number): { Color3 }

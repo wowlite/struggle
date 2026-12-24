@@ -74,7 +74,7 @@ local function placePrefab(ctx, prefab: Model, x: number, top: number): (number,
 	for _, d in ipairs(clone:GetDescendants()) do
 		if d:IsA("BasePart") then
 			if d.Name == "CoinSpot" then
-				ctx:Coin(d.Position)
+				ctx:Coin(d.Position, d:GetAttribute("Kind") :: string?)
 				d:Destroy()
 			elseif d.Name == "Roof" then
 				ctx:Safe(Vector3.new(d.Position.X - d.Size.X / 2 + math.min(8, d.Size.X / 2), d.Position.Y + 4.5, 0))

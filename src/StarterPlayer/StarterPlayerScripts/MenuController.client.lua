@@ -397,7 +397,7 @@ end
 ------------------------------------------------------------------------
 -- 1. SHOP MODAL
 ------------------------------------------------------------------------
-local _, shopBody = makeModal("Shop", "🪙 WIRE SHOP", P.Gold, 880, 620)
+local _, shopBody = makeModal("Shop", "🪙 와이어 상점", P.Gold, 880, 620)
 
 local shopScroll = UIKit.Create("ScrollingFrame", {
 	BackgroundTransparency = 1,
@@ -421,7 +421,7 @@ local function sectionTitle(parent: Instance, order: number, text: string, color
 		TextColor3 = color,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		Size = UDim2.new(1, -8, 0, 32),
-		MaxTextSize = 24,
+		MaxTextSize = 23,
 		LayoutOrder = order,
 		ZIndex = 9,
 		Parent = parent,
@@ -461,12 +461,12 @@ local function shopCard(parent: Instance, width: number, height: number, info: a
 		Parent = card,
 	})
 	UIKit.Text({
-		Text = string.upper(info.Name),
+		Text = info.Name,
 		Font = UIKit.Fonts.Title,
 		TextColor3 = P.White,
 		Position = UDim2.fromOffset(12, 66),
 		Size = UDim2.new(1, -24, 0, 30),
-		MaxTextSize = 24,
+		MaxTextSize = 23,
 		ZIndex = 12,
 		Parent = card,
 	})
@@ -477,7 +477,7 @@ local function shopCard(parent: Instance, width: number, height: number, info: a
 		TextWrapped = true,
 		Position = UDim2.fromOffset(14, 98),
 		Size = UDim2.new(1, -28, 0, 52),
-		MaxTextSize = 15,
+		MaxTextSize = 14,
 		StrokeThickness = 1.5,
 		ZIndex = 12,
 		Parent = card,
@@ -503,13 +503,13 @@ local function shopCard(parent: Instance, width: number, height: number, info: a
 	return card
 end
 
-sectionTitle(shopScroll, 1, "👑 PERMANENT GAMEPASSES", P.Gold)
+sectionTitle(shopScroll, 1, "👑 영구 게임패스", P.Gold)
 local passRow = makeRow(shopScroll, 2, 224)
 shopCard(passRow, 256, 220, Config.GamePasses.DoubleCoins, "Pass", "DoubleCoins", 1)
 shopCard(passRow, 256, 220, Config.GamePasses.CoinMagnet, "Pass", "CoinMagnet", 2)
 shopCard(passRow, 256, 220, Config.GamePasses.VIP, "Pass", "VIP", 3)
 
-sectionTitle(shopScroll, 3, "🎆 SERVER FLEX & COIN PACKS", P.Cyan)
+sectionTitle(shopScroll, 3, "🎆 서버 부스트 & 코인 팩", P.Cyan)
 local prodRow = makeRow(shopScroll, 4, 224)
 shopCard(prodRow, 256, 220, Config.Products.ServerBoost, "Product", "ServerBoost", 1)
 shopCard(prodRow, 256, 220, Config.Products.CoinsSmall, "Product", "CoinsSmall", 2)
@@ -518,7 +518,7 @@ shopCard(prodRow, 256, 220, Config.Products.CoinsLarge, "Product", "CoinsLarge",
 local function refreshShopState()
 	for key, btn in pairs(passButtons) do
 		if profile.Passes and profile.Passes[key] then
-			btn.SetText("✓ OWNED")
+			btn.SetText("✓ 보유 중")
 			btn.SetColors({ P.Green, P.GreenDeep })
 		else
 			local info = Config.GamePasses[key]
@@ -531,7 +531,7 @@ end
 ------------------------------------------------------------------------
 -- 2. WARDROBE / SKINS MODAL (with 3D ViewportFrame Showcase!)
 ------------------------------------------------------------------------
-local _, invBody = makeModal("Inventory", "🥷 COSMETIC WARDROBE", P.Cyan, 920, 620)
+local _, invBody = makeModal("Inventory", "🥷 스킨 옷장", P.Cyan, 920, 620)
 
 local tabBar = UIKit.Create("Frame", {
 	BackgroundTransparency = 1,
@@ -600,7 +600,7 @@ local showcaseVp = UIKit.Create("ViewportFrame", {
 })
 
 local showcaseRarity = UIKit.Text({
-	Text = "LEGENDARY",
+	Text = "전설",
 	Font = UIKit.Fonts.Title,
 	TextColor3 = P.Gold,
 	Position = UDim2.fromOffset(16, 276),
@@ -610,35 +610,35 @@ local showcaseRarity = UIKit.Text({
 	Parent = showcasePanel,
 })
 local showcaseName = UIKit.Text({
-	Text = "Dragon Fire",
+	Text = "화룡의 불꽃",
 	Font = UIKit.Fonts.Title,
 	TextColor3 = P.White,
 	Position = UDim2.fromOffset(16, 304),
 	Size = UDim2.new(1, -32, 0, 38),
-	MaxTextSize = 30,
+	MaxTextSize = 28,
 	ZIndex = 12,
 	Parent = showcasePanel,
 })
 local showcaseDesc = UIKit.Text({
-	Text = "Wire Effect",
+	Text = "와이어 이펙트",
 	Font = UIKit.Fonts.Body,
 	TextColor3 = P.TextDim,
 	TextWrapped = true,
 	Position = UDim2.fromOffset(16, 346),
-	Size = UDim2.new(1, -32, 0, 44),
-	MaxTextSize = 15,
+	Size = UDim2.new(1, -32, 0, 46),
+	MaxTextSize = 14,
 	StrokeThickness = 1.5,
 	ZIndex = 12,
 	Parent = showcasePanel,
 })
 
 local equipBtn = UIKit.Button({
-	Text = "EQUIP",
+	Text = "장착하기",
 	AnchorPoint = Vector2.new(0.5, 1),
 	Position = UDim2.new(0.5, 0, 1, -18),
 	Size = UDim2.new(1, -36, 0, 62),
 	Colors = { P.Green, P.GreenDeep },
-	TextSize = 26,
+	TextSize = 24,
 	Radius = 18,
 	ZIndex = 12,
 	OnClick = function()
@@ -672,7 +672,9 @@ local function updateShowcase(itemId: string)
 		return
 	end
 	local rar = CosmeticsData.Rarities[item.Rarity] or CosmeticsData.Rarities.Common
-	showcaseRarity.Text = "★ " .. rar.Display .. " " .. string.upper(item.Category)
+	local catInfo = CosmeticsData.CategoryInfo[item.Category]
+	local catDisplay = catInfo and catInfo.Display or item.Category
+	showcaseRarity.Text = "★ " .. rar.Display .. " " .. catDisplay
 	showcaseRarity.TextColor3 = rar.Color
 	showcaseName.Text = item.Name
 
@@ -691,26 +693,26 @@ local function updateShowcase(itemId: string)
 	if owned then
 		if equipped then
 			if item.Category == "Aura" or item.Category == "Outfit" then
-				equipBtn.SetText("UNEQUIP")
+				equipBtn.SetText("해제하기")
 				equipBtn.SetColors({ P.Red, P.RedDeep })
 			else
-				equipBtn.SetText("✓ EQUIPPED")
+				equipBtn.SetText("✓ 장착 중")
 				equipBtn.SetColors({ C3(90, 82, 130), C3(54, 48, 86) })
 			end
 		else
-			equipBtn.SetText("EQUIP NOW")
+			equipBtn.SetText("장착하기")
 			equipBtn.SetColors({ P.Green, P.GreenDeep })
 		end
-		showcaseDesc.Text = item.Exclusive == "VIP" and "👑 Exclusive VIP Cosmetic — Ready to Flex!" or "✨ Unlocked! Equip to flex in Sky Plaza & races."
+		showcaseDesc.Text = item.Exclusive == "VIP" and "👑 VIP 전용 스킨 — 광장과 레이스에서 뽐내보세요!" or "✨ 보유 중! 장착하여 광장과 레이스에서 자랑하세요."
 	else
 		if item.Exclusive == "VIP" then
-			equipBtn.SetText("👑 UNLOCK WITH VIP")
+			equipBtn.SetText("👑 VIP로 잠금 해제")
 			equipBtn.SetColors({ P.Gold, P.GoldDeep })
-			showcaseDesc.Text = "Included exclusively with the permanent VIP GamePass."
+			showcaseDesc.Text = "영구 VIP 게임패스 구매 시 전용으로 지급됩니다."
 		else
-			equipBtn.SetText("✨ GET IN GACHA")
+			equipBtn.SetText("✨ 뽑기에서 획득")
 			equipBtn.SetColors({ C3(215, 95, 255), C3(130, 35, 210) })
-			showcaseDesc.Text = "Locked — Open crates in the Lucky Shrine Gacha to unlock!"
+			showcaseDesc.Text = "미보유 — 행운의 뽑기 상자에서 획득할 수 있습니다!"
 		end
 	end
 
@@ -791,12 +793,12 @@ local function rebuildWardrobeGrid()
 			TextColor3 = owned and P.White or P.TextDim,
 			Position = UDim2.fromOffset(8, 90),
 			Size = UDim2.new(1, -16, 0, 32),
-			MaxTextSize = 17,
+			MaxTextSize = 16,
 			ZIndex = 12,
 			Parent = card,
 		})
 		UIKit.Text({
-			Text = equipped and "✓ EQUIPPED" or (item.Exclusive == "VIP" and "👑 VIP" or rar.Display),
+			Text = equipped and "✓ 장착 중" or (item.Exclusive == "VIP" and "👑 VIP" or rar.Display),
 			Font = UIKit.Fonts.Title,
 			TextColor3 = equipped and P.Green or rar.Color,
 			Position = UDim2.fromOffset(8, 122),
@@ -849,7 +851,7 @@ end
 ------------------------------------------------------------------------
 -- 3. GACHA MODAL + DRAMATIC UNBOX CEREMONY
 ------------------------------------------------------------------------
-local _, gachaBody = makeModal("Gacha", "✨ LUCKY SHRINE GACHA", C3(215, 95, 255), 900, 580)
+local _, gachaBody = makeModal("Gacha", "✨ 행운의 뽑기", C3(215, 95, 255), 900, 580)
 
 local crateRow = UIKit.Create("Frame", {
 	BackgroundTransparency = 1,
@@ -885,12 +887,12 @@ local revealCard = UIKit.Panel({
 	Parent = revealOverlay,
 })
 local revealBadge = UIKit.Text({
-	Text = "MYTHIC UNBOXED!",
+	Text = "신화 획득!",
 	Font = UIKit.Fonts.Title,
 	TextColor3 = P.Gold,
 	Position = UDim2.fromOffset(20, 18),
 	Size = UDim2.new(1, -40, 0, 44),
-	MaxTextSize = 38,
+	MaxTextSize = 36,
 	StrokeThickness = 4,
 	ZIndex = 54,
 	Parent = revealCard,
@@ -911,17 +913,17 @@ local revealVp = UIKit.Create("ViewportFrame", {
 	Parent = revealVpHolder,
 })
 local revealName = UIKit.Text({
-	Text = "Celestial Dragon",
+	Text = "천상의 청룡",
 	Font = UIKit.Fonts.Title,
 	TextColor3 = P.White,
 	Position = UDim2.fromOffset(20, 324),
 	Size = UDim2.new(1, -40, 0, 44),
-	MaxTextSize = 36,
+	MaxTextSize = 34,
 	ZIndex = 54,
 	Parent = revealCard,
 })
 local revealSub = UIKit.Text({
-	Text = "NEW AURA UNLOCKED!",
+	Text = "✨ 신규 아이템 획득!",
 	Font = UIKit.Fonts.Body,
 	TextColor3 = P.Green,
 	Position = UDim2.fromOffset(20, 370),
@@ -933,7 +935,7 @@ local revealSub = UIKit.Text({
 
 local revealEquipItem: any = nil
 local revealEquipBtn = UIKit.Button({
-	Text = "✨ EQUIP NOW",
+	Text = "✨ 바로 장착",
 	AnchorPoint = Vector2.new(0, 1),
 	Position = UDim2.new(0, 26, 1, -22),
 	Size = UDim2.fromOffset(220, 62),
@@ -951,7 +953,7 @@ local revealEquipBtn = UIKit.Button({
 	Parent = revealCard,
 })
 UIKit.Button({
-	Text = "AWESOME!",
+	Text = "확인!",
 	AnchorPoint = Vector2.new(1, 1),
 	Position = UDim2.new(1, -26, 1, -22),
 	Size = UDim2.fromOffset(192, 62),
@@ -1021,14 +1023,16 @@ local function playRevealSequence(result: any)
 		vpStroke.Color = rar.Color
 	end
 
-	revealBadge.Text = "★ " .. rar.Display .. " " .. string.upper(item.Category) .. " ★"
+	local catInfo = CosmeticsData.CategoryInfo[item.Category]
+	local catDisplay = catInfo and catInfo.Display or item.Category
+	revealBadge.Text = "★ " .. rar.Display .. " " .. catDisplay .. " ★"
 	revealBadge.TextColor3 = rar.Color
 	revealName.Text = item.Name
 	if result.IsNew then
-		revealSub.Text = "✨ BRAND NEW UNLOCK!"
+		revealSub.Text = "✨ 신규 아이템 획득!"
 		revealSub.TextColor3 = P.Green
 	else
-		revealSub.Text = string.format("DUPLICATE REFUND: +%s COINS 🪙", UIKit.Format(result.Refund or 0))
+		revealSub.Text = string.format("중복 환급: +%s 코인 🪙", UIKit.Format(result.Refund or 0))
 		revealSub.TextColor3 = P.Gold
 	end
 
@@ -1073,7 +1077,7 @@ for idx, crate in ipairs(CosmeticsData.Crates) do
 	build3DPreview(vp, { Category = "Crate", Colors = crate.Colors })
 
 	UIKit.Text({
-		Text = crate.Icon .. " " .. string.upper(crate.Name),
+		Text = crate.Icon .. " " .. crate.Name,
 		Font = UIKit.Fonts.Title,
 		TextColor3 = P.White,
 		Position = UDim2.fromOffset(12, 194),
@@ -1134,7 +1138,7 @@ for idx, crate in ipairs(CosmeticsData.Crates) do
 	end
 
 	local priceText = crate.Currency == "Robux"
-		and string.format("R$ %d OPEN", crate.Price)
+		and string.format("R$ %d 열기", crate.Price)
 		or string.format("🪙 %s", UIKit.Format(crate.Price))
 
 	local openBtn = UIKit.Button({

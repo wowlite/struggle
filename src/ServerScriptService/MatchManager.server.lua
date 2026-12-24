@@ -138,7 +138,7 @@ local function broadcastState(extra: { [string]: any }?)
 		EndsAt = phaseEndsAt,
 		ServerTime = workspace:GetServerTimeNow(),
 		ThemeId = currentTrack and currentTrack.ThemeId or "Lobby",
-		ThemeName = currentTrack and currentTrack.ThemeName or "SKY PLAZA",
+		ThemeName = currentTrack and currentTrack.ThemeName or "스카이 플라자",
 		StartX = currentTrack and currentTrack.StartX or 0,
 		FinishX = currentTrack and currentTrack.FinishX or Config.Track.LengthStuds,
 		ServerBoostUntil = DataService.ServerBoostUntil,
@@ -157,7 +157,7 @@ local function sendStateTo(player: Player)
 		EndsAt = phaseEndsAt,
 		ServerTime = workspace:GetServerTimeNow(),
 		ThemeId = currentTrack and currentTrack.ThemeId or "Lobby",
-		ThemeName = currentTrack and currentTrack.ThemeName or "SKY PLAZA",
+		ThemeName = currentTrack and currentTrack.ThemeName or "스카이 플라자",
 		StartX = currentTrack and currentTrack.StartX or 0,
 		FinishX = currentTrack and currentTrack.FinishX or Config.Track.LengthStuds,
 		ServerBoostUntil = DataService.ServerBoostUntil,
@@ -292,8 +292,13 @@ Remotes.CoinCollect.OnServerEvent:Connect(function(player: Player, coinId: any)
 	if not r or r.State ~= States.Racing or r.ClaimedCoins[coinId] then
 		return
 	end
-	local coinPos: Vector3? = currentTrack.Coins[coinId]
-	if not coinPos then
+	local coinEntry = currentTrack.Coins[coinId]
+	if not coinEntry then
+		return
+	end
+	local coinPos: Vector3 = typeof(coinEntry) == "Vector3" and coinEntry or coinEntry.Pos
+	local coinKind: string = typeof(coinEntry) == "table" and (coinEntry.Kind or "Normal") or "Normal"
+	if typeof(coinPos) ~= "Vector3" then
 		return
 	end
 	local char = player.Character
@@ -308,7 +313,13 @@ Remotes.CoinCollect.OnServerEvent:Connect(function(player: Player, coinId: any)
 	end
 
 	r.ClaimedCoins[coinId] = true
-	r.Coins += Config.Rewards.CoinValue
+	local val = Config.Rewards.CoinValue
+	if coinKind == "Bonus" then
+		val = Config.Rewards.BonusCoinValue or 5
+	elseif coinKind == "Boost" then
+		val = Config.Rewards.BoostCoinValue or 3
+	end
+	r.Coins += val
 
 	local now = os.clock()
 	if now - r.LastCoinTime <= Config.Rewards.ComboWindow then
@@ -327,7 +338,7 @@ Remotes.CoinCollect.OnServerEvent:Connect(function(player: Player, coinId: any)
 		r.ComboBonus += bonus
 	end
 
-	Remotes.CoinCollect:FireClient(player, coinId, r.Coins + r.ComboBonus, r.Combo, bonus)
+	Remotes.CoinCollect:FireClient(player, coinId, r.Coins + r.ComboBonus, r.Combo, bonus, coinKind, val)
 end)
 
 ------------------------------------------------------------------------
@@ -421,7 +432,7 @@ local function runIntermission()
 
 	-- Wait for minimum players
 	while #Players:GetPlayers() < Config.Match.MinPlayers do
-		setLobbyBoardText("WAITING FOR RUNNERS...", Color3.fromRGB(255, 220, 120))
+		setLobbyBoardText("러너 대기 중...", Color3.fromRGB(255, 220, 120))
 		phaseEndsAt = 0
 		broadcastState()
 		task.wait(1)
@@ -433,7 +444,7 @@ local function runIntermission()
 
 	while workspace:GetServerTimeNow() < phaseEndsAt do
 		local rem = math.max(0, math.ceil(phaseEndsAt - workspace:GetServerTimeNow()))
-		setLobbyBoardText(string.format("NEXT RACE IN %ds", rem), Color3.fromRGB(120, 240, 255))
+		setLobbyBoardText(string.format("다음 레이스까지 %d초", rem), Color3.fromRGB(120, 240, 255))
 		lobbySafetyTick()
 		if #Players:GetPlayers() < Config.Match.MinPlayers then
 			return false
@@ -447,9 +458,9 @@ local raceNumber = 0
 
 local function runRace()
 	raceNumber += 1
-	-- Build track (showcase Hanok Moonlit Roofs on race #1, then cycle themes)
-	setLobbyBoardText("BUILDING ROOFTOPS...", Color3.fromRGB(255, 210, 90))
-	currentTrack = TrackService.Build(raceNumber == 1 and "OrientalNight" or nil)
+	-- Build track (Sunset Neon City rooftops)
+	setLobbyBoardText("옥상 맵 생성 중...", Color3.fromRGB(255, 210, 90))
+	currentTrack = TrackService.Build("SunsetCity")
 	racers = {}
 	finishOrder = {}
 
@@ -491,7 +502,7 @@ local function runRace()
 	broadcastState({ Coins = currentTrack.Coins })
 
 	for n = Config.Match.Countdown, 1, -1 do
-		setLobbyBoardText(string.format("STARTING IN %d...", n), Color3.fromRGB(255, 210, 70))
+		setLobbyBoardText(string.format("%d초 후 출발...", n), Color3.fromRGB(255, 210, 70))
 		Remotes.RaceEvent:FireAllClients({ Kind = "Countdown", Count = n })
 		task.wait(1)
 	end
@@ -610,7 +621,7 @@ local function runRace()
 			lastHudBroadcast = os.clock()
 			local standings = computeStandings()
 			local rem = math.max(0, math.ceil(phaseEndsAt - nowServer))
-			setLobbyBoardText(string.format("RACING • %ds LEFT", rem), Color3.fromRGB(255, 110, 120))
+			setLobbyBoardText(string.format("레이스 진행 중 • %d초 남음", rem), Color3.fromRGB(255, 110, 120))
 			Remotes.RaceEvent:FireAllClients({
 				Kind = "Standings",
 				Standings = standings,
@@ -632,7 +643,7 @@ local function runRace()
 	------------------------------------------------------------------------
 	phase = "Results"
 	phaseEndsAt = workspace:GetServerTimeNow() + Config.Match.ResultsTime
-	setLobbyBoardText("RACE COMPLETE!", Color3.fromRGB(255, 220, 80))
+	setLobbyBoardText("레이스 종료!", Color3.fromRGB(255, 220, 80))
 
 	local standings = computeStandings()
 	local totalRacers = #standings
