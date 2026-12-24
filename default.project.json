@@ -20,12 +20,16 @@
         "Stumble": { "$className": "RemoteEvent" },
         "GachaRoll": { "$className": "RemoteFunction" },
         "EquipItem": { "$className": "RemoteFunction" },
-        "GetProfile": { "$className": "RemoteFunction" }
+        "GetProfile": { "$className": "RemoteFunction" },
+        "GetLeaderboard": { "$className": "RemoteFunction" }
       },
       "MapChunks": {
         "$className": "Folder"
       },
       "CoinTemplates": {
+        "$className": "Folder"
+      },
+      "HookTemplates": {
         "$className": "Folder"
       },
       "Cosmetics": {

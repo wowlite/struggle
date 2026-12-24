@@ -117,14 +117,27 @@ Config.Camera = {
 -- Track
 ------------------------------------------------------------------------
 Config.Track = {
-	LengthStuds = 3000, -- ~1,500 m
+	LengthStuds = 7200, -- ~3,600 m (완주까지 약 2.5~3분 소요되는 긴 코스)
 	StudsPerMeter = 2,
 	StartX = 0,
 	RoofY = 0,
 	FallY = -30, -- Y -30 이하 추락 판정
 	Depth = 26,
 	SafeZ = 0,
+	GuidePhaseEnd = 0.30, -- 0~30% 가이드 구간 / 30~100% 낚시·함정 구간
 	BackgroundEnabled = true,
+}
+
+------------------------------------------------------------------------
+-- Score (순위표 및 완주 점수 계산 — 코인 보상 밸런스 무변경)
+------------------------------------------------------------------------
+Config.Score = {
+	PerMeter = 10,
+	PerCoin = 50,
+	PerMaxCombo = 100,
+	ClearBonus = 5000,
+	TimeBonusRefSec = 240,
+	TimeBonusPerSec = 25,
 }
 
 ------------------------------------------------------------------------
@@ -134,9 +147,9 @@ Config.Match = {
 	MinPlayers = 1,
 	Intermission = 15,
 	Countdown = 3,
-	RaceMaxTime = 130, -- 여유로운 템포에 맞춰 넉넉한 완주 제한 시간
-	AfterFirstFinish = 18,
-	ResultsTime = 8,
+	RaceMaxTime = 260, -- 긴 코스 완주까지 넉넉한 제한 시간 (4분 20초)
+	AfterFirstFinish = 22,
+	ResultsTime = 10,
 	MinPlayersForWin = 2, -- 1인 연습 주행 시 우승 횟수 악용 방지
 	HUDBroadcastRate = 0.25,
 }
@@ -199,7 +212,7 @@ Config.GamePasses = {
 		Id = 0,
 		Price = 349,
 		Name = "VIP 패스",
-		Description = "황금 VIP 칭호, 매 레이스 +35 보너스 엽전, 전용 '황금 황제' 와이어 스킨 지급!",
+		Description = "황금 VIP 칭호, 매 레이스 +35 보너스 엽전, 전용 '흑금 장군' 스킨 & '붉은 화염 & 황금 용머리' 와이어 지급!",
 		Icon = "👑",
 		Colors = { Color3.fromRGB(255, 230, 120), Color3.fromRGB(214, 150, 20) },
 	},
@@ -258,6 +271,9 @@ Config.Data = {
 	ProfileStore = "WireRush_Profile_v1",
 	WinsStore = "WireRush_Wins_v1",
 	DonationStore = "WireRush_Robux_v1",
+	BestTimeStore = "WireRush_BestTime_v1",
+	BestScoreStore = "WireRush_BestScore_v1",
+	BestDistanceStore = "WireRush_BestDist_v1",
 	AutoSaveInterval = 120,
 }
 

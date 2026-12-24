@@ -326,6 +326,8 @@ function LobbyBuilder.Build()
 	bg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
 	bg.PixelsPerStud = 30
 	bg.Parent = board
+	local hallAnchor = part({ Name = "HallPromptAnchor", Size = V3(4, 4, 2), CFrame = CF(C.X, floorY + 6.5, stageZ - 11.5), Transparency = 1 }, lobby)
+	prompt(hallAnchor, "순위표 열기", "명예의 전당", "Leaderboard")
 	local hallTitle = part({ Name = "HallTitle", Size = V3(40, 5, 0.5), CFrame = CF(C.X, floorY + 30.5, stageZ - 14.3), Transparency = 1 }, lobby)
 	signGui(hallTitle, Enum.NormalId.Back, "명예의 전당", Color3.fromRGB(255, 214, 110), Enum.Font.GothamBlack)
 	for _, side in ipairs({ -1, 1 }) do

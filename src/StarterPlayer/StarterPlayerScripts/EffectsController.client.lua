@@ -210,7 +210,8 @@ local function burstAt(pos: Vector3, preset: string, color: Color3, count: numbe
 end
 
 local function getWireColor(): Color3
-	local skinId = (LocalPlayer:GetAttribute("WireSkin") :: string?) or "wire_hemp"
+	local raw = (LocalPlayer:GetAttribute("WireSkin") :: string?) or "wire_classic_rope"
+	local skinId = CosmeticsData.ResolveId(raw) or "wire_classic_rope"
 	local def = CosmeticsData.ById[skinId]
 	if def and def.Colors and def.Colors[1] then
 		return def.Colors[1]
@@ -283,8 +284,9 @@ local function playWireMissAnimation(originAtt: Attachment?, missPos: Vector3)
 	if not originAtt or not originAtt.Parent then
 		return
 	end
-	local skinId = (LocalPlayer:GetAttribute("WireSkin") :: string?) or "wire_hemp"
-	local def = CosmeticsData.ById[skinId] or CosmeticsData.ById["wire_hemp"]
+	local raw = (LocalPlayer:GetAttribute("WireSkin") :: string?) or "wire_classic_rope"
+	local skinId = CosmeticsData.ResolveId(raw) or "wire_classic_rope"
+	local def = CosmeticsData.ById[skinId] or CosmeticsData.ById["wire_classic_rope"]
 
 	local tipAtt = Instance.new("Attachment")
 	tipAtt.Name = "WireMissTip"
@@ -616,7 +618,8 @@ Remotes.WireAction.OnClientEvent:Connect(function(player: Player, action: string
 		targetAtt.WorldPosition = anchorPos
 		targetAtt.Parent = workspace.Terrain
 
-		local def = CosmeticsData.ById[skinId or "wire_hemp"] or CosmeticsData.ById["wire_hemp"]
+		local resolvedWire = CosmeticsData.ResolveId(skinId) or "wire_classic_rope"
+		local def = CosmeticsData.ById[resolvedWire] or CosmeticsData.ById["wire_classic_rope"]
 		local handle = CosmeticBuilder.CreateWire(def, originAtt, targetAtt, fxFolder)
 		handle.Flash()
 		remoteWires[player] = {
@@ -686,6 +689,41 @@ end
 Remotes.Announce.OnClientEvent:Connect(function(data)
 	if type(data) == "table" and data.Fireworks then
 		launchFireworks()
+	end
+end)
+
+-- 완주(클리어) 축하 금빛 폭죽 & 충격파 연출
+local function launchFinishCelebration(origin: Vector3)
+	task.spawn(function()
+		local cols = {
+			Color3.fromRGB(255, 224, 96),
+			Color3.fromRGB(238, 72, 62),
+			Color3.fromRGB(92, 240, 194),
+			Color3.fromRGB(255, 248, 224),
+		}
+		for i = 1, 8 do
+			local burstPos = origin + Vector3.new(math.random(-20, 20), math.random(18, 36), math.random(-12, 12))
+			local col = cols[((i - 1) % #cols) + 1]
+			spawnShockwave(burstPos, col, 14)
+			burstAt(burstPos, "star", col, 42, {
+				Speed = NumberRange.new(14, 32),
+				Size = NumberSequence.new(1.05, 0),
+				Lifetime = NumberRange.new(0.7, 1.3),
+				Acceleration = Vector3.new(0, -14, 0),
+				Drag = 1.4,
+			})
+			UIKit.PlaySound(Config.Sounds.Go, 0.35, 1.1 + (i % 3) * 0.14)
+			task.wait(0.24)
+		end
+	end)
+end
+
+Remotes.RaceEvent.OnClientEvent:Connect(function(msg)
+	if type(msg) == "table" and msg.Kind == "PlayerFinished" and msg.UserId == LocalPlayer.UserId then
+		local char = LocalPlayer.Character
+		local root = char and (char:FindFirstChild("HumanoidRootPart") :: BasePart?)
+		local center = root and root.Position or Vector3.new(ClientBus.State.TrackFinishX or 0, 12, 0)
+		launchFinishCelebration(center)
 	end
 end)
 
@@ -883,9 +921,14 @@ RunService.RenderStepped:Connect(function(dt: number)
 		if inst:IsA("Weld") and inst.Parent then
 			local base = inst:GetAttribute("BaseC0")
 			local speed = (inst:GetAttribute("SpinSpeed") :: number?) or 1.4
+			local axis = inst:GetAttribute("SpinAxis")
 			if typeof(base) == "CFrame" then
 				local bob = math.sin(elapsed * 2.5) * 0.14
-				inst.C0 = base * CFrame.new(0, bob, 0) * CFrame.Angles(0, elapsed * speed, 0)
+				if axis == "Z" then
+					inst.C0 = base * CFrame.new(0, bob, 0) * CFrame.Angles(0, 0, elapsed * speed)
+				else
+					inst.C0 = base * CFrame.new(0, bob, 0) * CFrame.Angles(0, elapsed * speed, 0)
+				end
 			end
 		end
 	end
@@ -928,4 +971,84 @@ RunService.RenderStepped:Connect(function(dt: number)
 			end
 		end
 	end
+end)
+
+------------------------------------------------------------------------
+-- 포즈 복제 풀바디 잔상 (산데비스탄 / 사이버 글리치 / 수묵화 먹물)
+------------------------------------------------------------------------
+local SANDEVISTAN_COLORS = {
+	Color3.fromRGB(48, 240, 255), -- 시안
+	Color3.fromRGB(148, 255, 68), -- 라임
+	Color3.fromRGB(255, 226, 56), -- 노랑
+	Color3.fromRGB(255, 58, 198), -- 마젠타
+}
+local GLITCH_COLORS = {
+	Color3.fromRGB(54, 240, 255),
+	Color3.fromRGB(255, 56, 186),
+}
+local afterimageTimers: { [Player]: number } = {}
+local afterimageCycle: { [Player]: number } = {}
+
+local function clonePoseGhost(character: Model, color: Color3, material: Enum.Material, startAlpha: number, fadeDur: number, offset: Vector3)
+	local ghost = Instance.new("Model")
+	ghost.Name = "PoseAfterimage"
+	ghost.Parent = fxFolder
+	for _, p in ipairs(character:GetChildren()) do
+		if p:IsA("BasePart") and p.Name ~= "HumanoidRootPart" and p.Transparency < 0.9 then
+			local clone = Instance.new("Part")
+			clone.Size = p.Size
+			clone.CFrame = p.CFrame + offset
+			clone.Color = color
+			clone.Material = material
+			clone.Transparency = startAlpha
+			clone.Anchored = true
+			clone.CanCollide = false
+			clone.CanQuery = false
+			clone.CanTouch = false
+			clone.CastShadow = false
+			clone.Parent = ghost
+			TweenService:Create(clone, TweenInfo.new(fadeDur, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+				Transparency = 1,
+			}):Play()
+		end
+	end
+	Debris:AddItem(ghost, fadeDur + 0.05)
+end
+
+RunService.Heartbeat:Connect(function(dt: number)
+	for _, plr in ipairs(Players:GetPlayers()) do
+		local rawAura = plr:GetAttribute("AuraId")
+		local auraId = type(rawAura) == "string" and CosmeticsData.ResolveId(rawAura) or nil
+		if auraId == "aura_sandevistan" or auraId == "aura_cyber_glitch" or auraId == "aura_sumi_ink" then
+			local char = plr.Character
+			local root = char and (char:FindFirstChild("HumanoidRootPart") :: BasePart?)
+			if char and root and root.AssemblyLinearVelocity.Magnitude > 8 then
+				local acc = (afterimageTimers[plr] or 0) + dt
+				if acc >= 0.065 then
+					afterimageTimers[plr] = 0
+					local idx = (afterimageCycle[plr] or 0) + 1
+					afterimageCycle[plr] = idx
+					if auraId == "aura_sandevistan" then
+						local col = SANDEVISTAN_COLORS[((idx - 1) % #SANDEVISTAN_COLORS) + 1]
+						local mat = (idx % 2 == 0) and Enum.Material.Neon or Enum.Material.ForceField
+						clonePoseGhost(char, col, mat, 0.2, 0.42, Vector3.zero)
+					elseif auraId == "aura_cyber_glitch" then
+						local col = GLITCH_COLORS[((idx - 1) % #GLITCH_COLORS) + 1]
+						local ox = (math.random() * 2 - 1) * 0.28
+						local oy = (math.random() * 2 - 1) * 0.28
+						clonePoseGhost(char, col, Enum.Material.Neon, 0.28, 0.28, Vector3.new(ox, oy, 0))
+					elseif auraId == "aura_sumi_ink" then
+						clonePoseGhost(char, Color3.fromRGB(16, 16, 22), Enum.Material.SmoothPlastic, 0.45, 0.34, Vector3.new(-0.08, 0, 0))
+					end
+				else
+					afterimageTimers[plr] = acc
+				end
+			end
+		end
+	end
+end)
+
+Players.PlayerRemoving:Connect(function(plr)
+	afterimageTimers[plr] = nil
+	afterimageCycle[plr] = nil
 end)

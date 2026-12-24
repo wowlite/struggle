@@ -74,16 +74,16 @@ local function grantGamePass(player: Player, key: string)
 	DataService.AddRobuxSpent(player, info.Price or 0)
 
 	if key == "VIP" then
-		-- Equip the exclusive Golden Emperor wire automatically if they still have default
+		-- Equip the exclusive Dragon Flame wire & Gold Shogun skin automatically if still on default
 		local profile = DataService.Get(player)
-		if profile and (profile.Equipped.Wire == "wire_hemp" or not profile.Equipped.Wire) then
-			DataService.Equip(player, "Wire", "wire_emperor")
+		if profile and (profile.Equipped.Wire == "wire_classic_rope" or profile.Equipped.Wire == "wire_hemp" or not profile.Equipped.Wire) then
+			DataService.Equip(player, "Wire", "wire_dragon_flame")
 		end
 		Remotes.Announce:FireAllClients({
 			Kind = "VIP",
 			Icon = "👑",
 			Title = string.format("%s님이 VIP가 되었습니다!", player.DisplayName),
-			Body = "'황금 황제' 와이어 스킨 & 매 레이스 +35 보너스 엽전 획득!",
+			Body = "'흑금 장군' 스킨 · '붉은 화염 & 황금 용머리' 와이어 & 매 레이스 +35 엽전!",
 			Color = Color3.fromRGB(255, 214, 70),
 			Fireworks = true,
 		})

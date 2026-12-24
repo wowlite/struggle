@@ -321,13 +321,13 @@ local boostPillText = UIKit.Text({
 	Parent = boostPill,
 })
 
--- Left Lacquered Dock (Gacha, Shop, Wardrobe, 2x Boost)
+-- Left Lacquered Dock (Gacha, Shop, Wardrobe, Ranking, 2x Boost)
 local dock = UIKit.Create("Frame", {
 	Name = "LeftDock",
 	BackgroundTransparency = 1,
 	AnchorPoint = Vector2.new(0, 0.5),
 	Position = UDim2.new(0, 22, 0.52, 0),
-	Size = UDim2.fromOffset(186, 310),
+	Size = UDim2.fromOffset(186, 376),
 	ZIndex = 10,
 	Parent = lobbyGroup,
 })
@@ -337,6 +337,7 @@ local dockDefs = {
 	{ Name = "Gacha", Icon = "🏮", Text = "뽑기", Colors = { P.Red, P.RedDeep }, Shine = true, Click = function() ClientBus.Fire("OpenPanel", "Gacha") end },
 	{ Name = "Shop", Icon = "🪙", Text = "상점", Colors = { P.Gold, P.GoldDeep }, Shine = true, Click = function() ClientBus.Fire("OpenPanel", "Shop") end },
 	{ Name = "Wardrobe", Icon = "🥷", Text = "스킨", Colors = { P.Cyan, P.CyanDeep }, Shine = false, Click = function() ClientBus.Fire("OpenPanel", "Inventory") end },
+	{ Name = "Ranking", Icon = "🏆", Text = "랭킹", Colors = { C3(255, 194, 56), C3(186, 118, 22) }, Shine = true, Click = function() ClientBus.Fire("OpenPanel", "Leaderboard") end },
 	{ Name = "Boost", Icon = "🎆", Text = "서버 2배", Colors = { P.Purple, P.PurpleDeep }, Shine = false, Click = function() Remotes.BuyItem:FireServer("Product", "ServerBoost") end },
 }
 for i, d in ipairs(dockDefs) do
@@ -397,8 +398,8 @@ local raceGroup = UIKit.Create("Frame", {
 local topRacePanel = UIKit.Panel({
 	Name = "RaceBar",
 	AnchorPoint = Vector2.new(0.5, 0),
-	Position = UDim2.new(0.5, 0, 0, 20),
-	Size = UDim2.fromOffset(676, 78),
+	Position = UDim2.new(0.5, 0, 0, 18),
+	Size = UDim2.fromOffset(704, 86),
 	Colors = { P.PanelLight, P.Panel },
 	StrokeColor = P.Line,
 	Radius = 18,
@@ -413,7 +414,7 @@ local rankBadge = UIKit.Panel({
 	Name = "RankBadge",
 	AnchorPoint = Vector2.new(0, 0.5),
 	Position = UDim2.new(0, 14, 0.5, 0),
-	Size = UDim2.fromOffset(92, 54),
+	Size = UDim2.fromOffset(92, 56),
 	Colors = UIKit.RankColor(1),
 	StrokeColor = P.Ink,
 	Radius = 14,
@@ -430,12 +431,12 @@ local rankLabel = UIKit.Text({
 	Parent = rankBadge,
 })
 
--- Distance & Timer on Right of Progress Bar
+-- Distance, Score & Timer on Right of Progress Bar
 local timerBox = UIKit.Create("Frame", {
 	BackgroundTransparency = 1,
 	AnchorPoint = Vector2.new(1, 0.5),
 	Position = UDim2.new(1, -16, 0.5, 0),
-	Size = UDim2.fromOffset(124, 58),
+	Size = UDim2.fromOffset(146, 70),
 	ZIndex = 12,
 	Parent = topRacePanel,
 })
@@ -444,20 +445,32 @@ local distLabel = UIKit.Text({
 	Font = UIKit.Fonts.Title,
 	TextColor3 = P.Gold,
 	TextXAlignment = Enum.TextXAlignment.Right,
-	Position = UDim2.fromOffset(0, 2),
-	Size = UDim2.new(1, 0, 0, 30),
-	MaxTextSize = 26,
+	Position = UDim2.fromOffset(0, 0),
+	Size = UDim2.new(1, 0, 0, 26),
+	MaxTextSize = 24,
+	ZIndex = 14,
+	Parent = timerBox,
+})
+local scoreLabel = UIKit.Text({
+	Text = "점수: 0",
+	Font = UIKit.Fonts.Body,
+	TextColor3 = P.White,
+	TextXAlignment = Enum.TextXAlignment.Right,
+	Position = UDim2.fromOffset(0, 26),
+	Size = UDim2.new(1, 0, 0, 20),
+	MaxTextSize = 15,
+	StrokeThickness = 1.5,
 	ZIndex = 14,
 	Parent = timerBox,
 })
 local timerLabel = UIKit.Text({
-	Text = "⏱ 130초",
+	Text = "⏱ 260초",
 	Font = UIKit.Fonts.Body,
 	TextColor3 = P.Cyan,
 	TextXAlignment = Enum.TextXAlignment.Right,
-	Position = UDim2.fromOffset(0, 32),
-	Size = UDim2.new(1, 0, 0, 22),
-	MaxTextSize = 18,
+	Position = UDim2.fromOffset(0, 46),
+	Size = UDim2.new(1, 0, 0, 20),
+	MaxTextSize = 16,
 	StrokeThickness = 1.5,
 	ZIndex = 14,
 	Parent = timerBox,
@@ -467,8 +480,8 @@ local timerLabel = UIKit.Text({
 local railHolder = UIKit.Create("Frame", {
 	Name = "TrackRail",
 	BackgroundColor3 = P.Ink,
-	Position = UDim2.fromOffset(120, 36),
-	Size = UDim2.new(1, -268, 0, 16),
+	Position = UDim2.fromOffset(120, 42),
+	Size = UDim2.new(1, -296, 0, 16),
 	ZIndex = 12,
 	Parent = topRacePanel,
 })
@@ -483,6 +496,18 @@ local railFill = UIKit.Create("Frame", {
 })
 UIKit.Round(railFill)
 UIKit.Gradient(railFill, { P.Cyan, P.Gold }, 0)
+
+-- 30% Guide -> Trap boundary tick
+UIKit.Create("Frame", {
+	Name = "PhaseTick",
+	BackgroundColor3 = C3(255, 168, 72),
+	BorderSizePixel = 0,
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(Config.Track.GuidePhaseEnd or 0.30, 0.5),
+	Size = UDim2.fromOffset(3, 22),
+	ZIndex = 15,
+	Parent = railHolder,
+})
 
 UIKit.Text({
 	Text = "⛩️",
@@ -506,10 +531,46 @@ local themeTag = UIKit.Text({
 	Text = "달빛 한옥 기와",
 	Font = UIKit.Fonts.Body,
 	TextColor3 = P.TextDim,
-	Position = UDim2.fromOffset(116, 6),
-	Size = UDim2.new(1, -260, 0, 20),
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Position = UDim2.fromOffset(120, 8),
+	Size = UDim2.fromOffset(126, 22),
 	MaxTextSize = 14,
 	StrokeThickness = 1.5,
+	ZIndex = 13,
+	Parent = topRacePanel,
+})
+local phaseTag = UIKit.Text({
+	Text = "가이드 구간",
+	Font = UIKit.Fonts.Title,
+	TextColor3 = P.Cyan,
+	Position = UDim2.fromOffset(252, 8),
+	Size = UDim2.new(1, -518, 0, 22),
+	MaxTextSize = 15,
+	StrokeThickness = 1.5,
+	ZIndex = 13,
+	Parent = topRacePanel,
+})
+local progressPctLabel = UIKit.Text({
+	Text = "0%",
+	Font = UIKit.Fonts.Title,
+	TextColor3 = P.Gold,
+	TextXAlignment = Enum.TextXAlignment.Right,
+	AnchorPoint = Vector2.new(1, 0),
+	Position = UDim2.new(1, -176, 0, 6),
+	Size = UDim2.fromOffset(82, 24),
+	MaxTextSize = 20,
+	StrokeThickness = 2,
+	ZIndex = 14,
+	Parent = topRacePanel,
+})
+UIKit.Text({
+	Text = "0% 가이드 ⟶ 30% 이후 낚시·심화 구간",
+	Font = UIKit.Fonts.Body,
+	TextColor3 = P.TextDim,
+	Position = UDim2.fromOffset(120, 62),
+	Size = UDim2.new(1, -296, 0, 16),
+	MaxTextSize = 11,
+	StrokeThickness = 1,
 	ZIndex = 13,
 	Parent = topRacePanel,
 })
@@ -868,9 +929,9 @@ ClientBus.On("CoinCollected", function(combo: number, worldPos: Vector3, kind: s
 	end
 	UIKit.Punch(comboBox, 0.22)
 	if kind == "Bonus" then
-		spawnWorldPopup(worldPos + Vector3.new(0, 2.5, 0), "✨ 금괴 +5!", P.Gold, 40)
+		spawnWorldPopup(worldPos + Vector3.new(0, 2.5, 0), "🐉 은화 +5!", C3(108, 245, 178), 40)
 	elseif kind == "Boost" then
-		spawnWorldPopup(worldPos + Vector3.new(0, 2.7, 0), "💎 보석 +3! 가속!", C3(106, 242, 188), 42)
+		spawnWorldPopup(worldPos + Vector3.new(0, 2.7, 0), "💎 보석 결정 +3! 가속!", C3(255, 128, 168), 42)
 	else
 		spawnWorldPopup(worldPos + Vector3.new(0, 2, 0), "+1 엽전", P.Gold, 28)
 	end
@@ -990,7 +1051,7 @@ local function flashCountdown(text: string, color: Color3, pitch: number)
 	local s = UIKit.GetScale(countdownLabel)
 	s.Scale = 2.1
 	UIKit.Tween(s, 0.35, { Scale = 1 }, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
-	UIKit.PlaySound((text == "출발!!" or text == "골인!!") and Config.Sounds.Go or Config.Sounds.Countdown, 0.65, pitch)
+	UIKit.PlaySound((text == "출발!!" or text == "완주 성공!!") and Config.Sounds.Go or Config.Sounds.Countdown, 0.65, pitch)
 	task.delay(0.75, function()
 		if countdownLabel.Text == text then
 			UIKit.Tween(countdownLabel, 0.2, { TextTransparency = 1 })
@@ -1226,7 +1287,7 @@ local resultsCard = UIKit.Panel({
 	Name = "ResultsCard",
 	AnchorPoint = Vector2.new(0.5, 0.5),
 	Position = UDim2.fromScale(0.5, 0.5),
-	Size = UDim2.fromOffset(590, 500),
+	Size = UDim2.fromOffset(620, 560),
 	Colors = { P.PanelLight, P.Panel },
 	StrokeColor = P.Gold,
 	Radius = 24,
@@ -1239,20 +1300,20 @@ local resultsRankTitle = UIKit.Text({
 	Text = "👑 1위 우승!",
 	Font = UIKit.Fonts.Title,
 	TextColor3 = P.Gold,
-	Position = UDim2.fromOffset(20, 20),
-	Size = UDim2.new(1, -40, 0, 56),
-	MaxTextSize = 46,
+	Position = UDim2.fromOffset(20, 18),
+	Size = UDim2.new(1, -40, 0, 54),
+	MaxTextSize = 44,
 	StrokeThickness = 4,
 	ZIndex = 32,
 	Parent = resultsCard,
 })
 local resultsSub = UIKit.Text({
-	Text = "거리 1,500m • 최고 기록 1,500m • 최대 콤보 x24",
+	Text = "거리 0m (0%) • 클리어 타임 --:--.-- • 최대 콤보 x0",
 	Font = UIKit.Fonts.Body,
 	TextColor3 = P.Cyan,
-	Position = UDim2.fromOffset(20, 78),
+	Position = UDim2.fromOffset(20, 74),
 	Size = UDim2.new(1, -40, 0, 26),
-	MaxTextSize = 18,
+	MaxTextSize = 17,
 	ZIndex = 32,
 	Parent = resultsCard,
 })
@@ -1261,21 +1322,21 @@ local breakdownFrame = UIKit.Create("Frame", {
 	Name = "Breakdown",
 	BackgroundColor3 = C3(16, 12, 36),
 	BackgroundTransparency = 0.25,
-	Position = UDim2.fromOffset(34, 118),
-	Size = UDim2.new(1, -68, 0, 238),
+	Position = UDim2.fromOffset(32, 110),
+	Size = UDim2.new(1, -64, 0, 262),
 	ZIndex = 32,
 	Parent = resultsCard,
 })
 UIKit.Corner(breakdownFrame, 18)
 UIKit.Stroke(breakdownFrame, P.Line, 2)
-UIKit.Padding(breakdownFrame, 18, 12)
-UIKit.List(breakdownFrame, true, 8, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Top)
+UIKit.Padding(breakdownFrame, 16, 10)
+UIKit.List(breakdownFrame, true, 6, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Top)
 
 local totalBox = UIKit.Panel({
 	Name = "TotalBox",
 	AnchorPoint = Vector2.new(0.5, 1),
-	Position = UDim2.new(0.5, 0, 1, -24),
-	Size = UDim2.new(1, -68, 0, 84),
+	Position = UDim2.new(0.5, 0, 1, -86),
+	Size = UDim2.new(1, -64, 0, 78),
 	Colors = { P.Gold, P.GoldDeep },
 	StrokeColor = P.Ink,
 	Radius = 20,
@@ -1303,16 +1364,44 @@ local totalCoinsLabel = UIKit.Text({
 	TextXAlignment = Enum.TextXAlignment.Right,
 	Position = UDim2.new(0.45, 0, 0, 0),
 	Size = UDim2.new(0.55, -24, 1, 0),
-	MaxTextSize = 44,
+	MaxTextSize = 42,
 	StrokeThickness = 3.5,
 	ZIndex = 34,
 	Parent = totalBox,
 })
 
+UIKit.Button({
+	Name = "OpenLeaderboardFromResults",
+	Icon = "🏆",
+	Text = "순위표 보기",
+	AnchorPoint = Vector2.new(0.5, 1),
+	Position = UDim2.new(0.5, 0, 1, -18),
+	Size = UDim2.fromOffset(248, 52),
+	Colors = { P.Cyan, P.CyanDeep },
+	TextSize = 22,
+	Radius = 16,
+	ZIndex = 34,
+	OnClick = function()
+		resultsOverlay.Visible = false
+		ClientBus.Fire("OpenPanel", "Leaderboard")
+	end,
+	Parent = resultsCard,
+})
+
+local function formatTimeSec(sec: number?): string
+	if not sec or sec <= 0 then
+		return "미완주"
+	end
+	local mins = math.floor(sec / 60)
+	local s = math.floor(sec % 60)
+	local cs = math.floor((sec - math.floor(sec)) * 100)
+	return string.format("%02d:%02d.%02d", mins, s, cs)
+end
+
 local function addBreakdownRow(order: number, label: string, value: string, color: Color3?)
 	local row = UIKit.Create("Frame", {
 		BackgroundTransparency = 1,
-		Size = UDim2.new(1, 0, 0, 34),
+		Size = UDim2.new(1, 0, 0, 30),
 		LayoutOrder = order,
 		ZIndex = 34,
 		Parent = breakdownFrame,
@@ -1322,8 +1411,8 @@ local function addBreakdownRow(order: number, label: string, value: string, colo
 		Font = UIKit.Fonts.Body,
 		TextColor3 = P.TextDim,
 		TextXAlignment = Enum.TextXAlignment.Left,
-		Size = UDim2.fromScale(0.6, 1),
-		MaxTextSize = 20,
+		Size = UDim2.fromScale(0.54, 1),
+		MaxTextSize = 18,
 		StrokeThickness = 1.5,
 		ZIndex = 34,
 		Parent = row,
@@ -1333,9 +1422,9 @@ local function addBreakdownRow(order: number, label: string, value: string, colo
 		Font = UIKit.Fonts.Title,
 		TextColor3 = color or P.Gold,
 		TextXAlignment = Enum.TextXAlignment.Right,
-		Position = UDim2.fromScale(0.6, 0),
-		Size = UDim2.fromScale(0.4, 1),
-		MaxTextSize = 22,
+		Position = UDim2.fromScale(0.54, 0),
+		Size = UDim2.fromScale(0.46, 1),
+		MaxTextSize = 19,
 		StrokeThickness = 2,
 		ZIndex = 34,
 		Parent = row,
@@ -1351,10 +1440,10 @@ local function showResults(msg: any)
 	local rank = msg.MyRank or 1
 	if msg.Finished then
 		if rank == 1 then
-			resultsRankTitle.Text = "👑 1위 우승!"
+			resultsRankTitle.Text = "👑 1위 완주 우승!"
 		else
 			local icon = rank == 2 and "🥈 " or (rank == 3 and "🥉 " or "🏁 ")
-			resultsRankTitle.Text = icon .. string.format("%d위 완주!", rank)
+			resultsRankTitle.Text = icon .. string.format("%d위 완주 성공!", rank)
 		end
 		resultsRankTitle.TextColor3 = UIKit.RankColor(rank)[2]
 	else
@@ -1363,9 +1452,10 @@ local function showResults(msg: any)
 	end
 
 	local meters = msg.Meters or 0
-	local bestMeters = math.max(profileBestDistance, meters)
-	local timeStr = msg.FinishTime and string.format("%.1f초", msg.FinishTime) or "미완주"
-	resultsSub.Text = string.format("거리 %dm  •  최고 기록 %dm  •  %s  •  최대 콤보 x%d", meters, bestMeters, timeStr, msg.MaxCombo or 0)
+	local progPct = math.floor(math.clamp(msg.Progress or 0, 0, 1) * 100 + 0.5)
+	local bestMeters = math.max(profileBestDistance, msg.BestDistance or meters)
+	local timeStr = formatTimeSec(msg.FinishTime)
+	resultsSub.Text = string.format("거리 %dm (%d%%)  •  최고 %dm  •  최대 콤보 x%d", meters, progPct, bestMeters, msg.MaxCombo or 0)
 
 	for _, c in ipairs(breakdownFrame:GetChildren()) do
 		if c:IsA("Frame") then
@@ -1373,14 +1463,18 @@ local function showResults(msg: any)
 		end
 	end
 	local bd = msg.Breakdown or {}
-	addBreakdownRow(1, "🏁 순위 보상", "+" .. UIKit.Format(bd.Placement or 0), P.Gold)
-	addBreakdownRow(2, "🪙 획득 엽전·보석", "+" .. UIKit.Format(bd.PickedCoins or 0), P.Gold)
-	addBreakdownRow(3, "🔥 콤보 보너스", "+" .. UIKit.Format(bd.ComboBonus or 0), C3(255, 140, 80))
+	local timeBadge = msg.IsNewTimeRecord and "  🎉 신기록!" or ""
+	local scoreBadge = msg.IsNewScoreRecord and "  🎉 신기록!" or ""
+	addBreakdownRow(1, "⏱ 클리어 타임", timeStr .. timeBadge, msg.IsNewTimeRecord and P.Green or P.Cyan)
+	addBreakdownRow(2, "⭐ 최종 점수", UIKit.Format(msg.FinalScore or 0) .. "점" .. scoreBadge, msg.IsNewScoreRecord and P.Green or P.Gold)
+	addBreakdownRow(3, "🏁 순위 보상", "+" .. UIKit.Format(bd.Placement or 0), P.Gold)
+	addBreakdownRow(4, "🪙 획득 엽전·보석", "+" .. UIKit.Format(bd.PickedCoins or 0), P.Gold)
+	addBreakdownRow(5, "🔥 콤보 보너스", "+" .. UIKit.Format(bd.ComboBonus or 0), C3(255, 140, 80))
 	if (bd.VIPBonus or 0) > 0 then
-		addBreakdownRow(4, "👑 VIP 보너스", "+" .. UIKit.Format(bd.VIPBonus), C3(255, 224, 100))
+		addBreakdownRow(6, "👑 VIP 보너스", "+" .. UIKit.Format(bd.VIPBonus), C3(255, 224, 100))
 	end
 	if (bd.Multiplier or 1) > 1 then
-		addBreakdownRow(5, "⚡ 엽전 배율", string.format("x%d 적용!", bd.Multiplier), P.Cyan)
+		addBreakdownRow(7, "⚡ 엽전 배율", string.format("x%d 적용!", bd.Multiplier), P.Cyan)
 	end
 
 	UIKit.PlaySound(Config.Sounds.Go, 0.7, rank == 1 and 1.35 or 1.0)
@@ -1427,6 +1521,16 @@ local function updateStandingsUI(standings: { any }, timeLeft: number?, firstFin
 		if uid == LocalPlayer.UserId then
 			railFill.Size = UDim2.fromScale(prog, 1)
 			distLabel.Text = string.format("%dm", entry.Meters or 0)
+			scoreLabel.Text = string.format("점수: %s", UIKit.Format(entry.Score or 0))
+			progressPctLabel.Text = string.format("%d%%", math.floor(prog * 100 + 0.5))
+			local guideEnd = Config.Track.GuidePhaseEnd or 0.30
+			if prog < guideEnd then
+				phaseTag.Text = "가이드 구간"
+				phaseTag.TextColor3 = P.Cyan
+			else
+				phaseTag.Text = "심화 · 낚시 구간"
+				phaseTag.TextColor3 = C3(255, 178, 72)
+			end
 			rankLabel.Text = UIKit.Ordinal(entry.Rank or i)
 			if rankGrad then
 				local cols = UIKit.RankColor(entry.Rank or i)
@@ -1533,6 +1637,12 @@ Remotes.MatchState.OnClientEvent:Connect(function(payload)
 		raceCoinLabel.Text = "+0"
 		comboBox.Visible = false
 		distLabel.Text = "0m"
+		scoreLabel.Text = "점수: 0"
+		progressPctLabel.Text = "0%"
+		phaseTag.Text = "가이드 구간"
+		phaseTag.TextColor3 = P.Cyan
+		timerLabel.Text = string.format("⏱ %d초", Config.Match.RaceMaxTime)
+		timerLabel.TextColor3 = P.Cyan
 		railFill.Size = UDim2.fromScale(0, 1)
 	end
 end)
@@ -1553,7 +1663,7 @@ Remotes.RaceEvent.OnClientEvent:Connect(function(msg)
 		showResults(msg)
 	elseif msg.Kind == "PlayerFinished" then
 		if msg.UserId == LocalPlayer.UserId then
-			flashCountdown("골인!!", P.Gold, 1.4)
+			flashCountdown("완주 성공!!", P.Gold, 1.4)
 		end
 	end
 end)

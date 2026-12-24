@@ -98,30 +98,48 @@ local function build3DPreview(vp: ViewportFrame, item: any)
 	local c2 = colors[2] or c1
 	local c3 = colors[3] or c2
 
-	if item.Category == "Outfit" then
-		-- Render the real procedural hood/mask welded onto a sleek mannequin head!
+	if item.Category == "Skin" or item.Category == "Outfit" then
+		-- 실제 BuildSkin을 장착한 마네킹(머리/상체/하체/양팔/양다리) 3D 미리보기!
+		local torso = makePart({
+			Name = "UpperTorso",
+			Size = Vector3.new(2.0, 1.8, 1.0),
+			CFrame = CFrame.new(0, 0.2, 0),
+			Color = C3(38, 36, 56),
+			Material = Enum.Material.SmoothPlastic,
+		}, model)
+		makePart({
+			Name = "LowerTorso",
+			Size = Vector3.new(1.9, 0.6, 0.96),
+			CFrame = CFrame.new(0, -1.0, 0),
+			Color = C3(34, 32, 50),
+			Material = Enum.Material.SmoothPlastic,
+		}, model)
 		local head = makePart({
 			Name = "Head",
-			Size = Vector3.new(2, 2, 2),
-			CFrame = CFrame.new(0, 0, 0),
-			Color = C3(46, 42, 68),
+			Size = Vector3.new(1.3, 1.3, 1.3),
+			CFrame = CFrame.new(0, 1.85, 0),
+			Color = C3(54, 48, 72),
 			Material = Enum.Material.SmoothPlastic,
 		}, model)
 		local mesh = Instance.new("SpecialMesh")
 		mesh.MeshType = Enum.MeshType.Head
-		mesh.Scale = Vector3.new(1.25, 1.25, 1.25)
+		mesh.Scale = Vector3.new(1.2, 1.2, 1.2)
 		mesh.Parent = head
+		makePart({ Name = "LeftUpperArm", Size = Vector3.new(0.85, 1.7, 0.85), CFrame = CFrame.new(-1.45, 0.15, 0), Color = C3(36, 34, 54) }, model)
+		makePart({ Name = "RightUpperArm", Size = Vector3.new(0.85, 1.7, 0.85), CFrame = CFrame.new(1.45, 0.15, 0), Color = C3(36, 34, 54) }, model)
+		makePart({ Name = "LeftLowerLeg", Size = Vector3.new(0.85, 1.7, 0.85), CFrame = CFrame.new(-0.52, -2.15, 0), Color = C3(32, 30, 48) }, model)
+		makePart({ Name = "RightLowerLeg", Size = Vector3.new(0.85, 1.7, 0.85), CFrame = CFrame.new(0.52, -2.15, 0), Color = C3(32, 30, 48) }, model)
 
-		CosmeticBuilder.BuildOutfit(item, model)
+		CosmeticBuilder.BuildSkin(item, model)
 		for _, d in ipairs(model:GetDescendants()) do
 			if d:IsA("BasePart") then
 				d.Anchored = true
 			end
 		end
-		model.PrimaryPart = head
-		cam.CFrame = CFrame.lookAt(Vector3.new(0, 0.5, -5.8), Vector3.new(0, 0.1, 0))
+		model.PrimaryPart = torso
+		cam.CFrame = CFrame.lookAt(Vector3.new(1.8, 0.85, -8.2), Vector3.new(0, 0.05, 0))
 	elseif item.Category == "Wire" then
-		-- Glowing lantern hook + stylized wire arc in 3D space
+		-- 실제 3D 갈고리 모델(HookKind) + 휘어지는 와이어 줄 미리보기!
 		local anchor = makePart({
 			Name = "Hub",
 			Size = Vector3.new(0.2, 0.2, 0.2),
@@ -130,39 +148,30 @@ local function build3DPreview(vp: ViewportFrame, item: any)
 		}, model)
 		model.PrimaryPart = anchor
 
-		makePart({
-			Shape = Enum.PartType.Ball,
-			Size = Vector3.new(1.1, 1.1, 1.1),
-			CFrame = CFrame.new(2.2, 1.5, 0),
-			Color = P.Gold,
-			Material = Enum.Material.Neon,
-		}, model)
-		makePart({
-			Shape = Enum.PartType.Ball,
-			Size = Vector3.new(0.75, 0.75, 0.75),
-			CFrame = CFrame.new(-2.2, -1.5, 0),
-			Color = c1,
-			Material = Enum.Material.Neon,
-		}, model)
+		local hookKind = (item.Style and item.Style.HookKind) or "IronClaw"
+		local hookModel = CosmeticBuilder.BuildHookModel(hookKind, item.Colors, model)
+		hookModel:PivotTo(CFrame.lookAt(Vector3.new(1.2, 0.85, 0), Vector3.new(3.2, 2.0, 0)))
 
 		local segs = 12
-		local prev = Vector3.new(-2.2, -1.5, 0)
+		local startPt = Vector3.new(-2.8, -1.6, 0)
+		local endPt = Vector3.new(0.75, 0.58, 0)
+		local prev = startPt
 		local isLightning = item.Style and item.Style.Lightning
 		for i = 1, segs do
 			local t = i / segs
-			local nextPt = Vector3.new(-2.2 + 4.4 * t, -1.5 + 3.0 * t + math.sin(t * math.pi) * (isLightning and ((i % 2 == 0) and 0.45 or -0.45) or -0.4), 0)
+			local nextPt = startPt:Lerp(endPt, t) + Vector3.new(0, math.sin(t * math.pi) * (isLightning and ((i % 2 == 0) and 0.42 or -0.42) or -0.35), 0)
 			local mid = (prev + nextPt) / 2
 			local len = (nextPt - prev).Magnitude
 			local col = (t < 0.5) and c1:Lerp(c2, t * 2) or c2:Lerp(c3, (t - 0.5) * 2)
 			makePart({
-				Size = Vector3.new(0.32, 0.32, len + 0.08),
+				Size = Vector3.new(0.28, 0.28, len + 0.08),
 				CFrame = CFrame.lookAt(mid, nextPt),
 				Color = col,
-				Material = (item.Style and (item.Style.Emission or 0) > 0) and Enum.Material.Neon or Enum.Material.Fabric,
+				Material = (item.Style and (item.Style.Emission or 0) > 0.3) and Enum.Material.Neon or Enum.Material.Fabric,
 			}, model)
 			if item.Style and item.Style.Glow then
 				makePart({
-					Size = Vector3.new(0.62, 0.62, len + 0.05),
+					Size = Vector3.new(0.56, 0.56, len + 0.05),
 					CFrame = CFrame.lookAt(mid, nextPt),
 					Color = col,
 					Material = Enum.Material.Neon,
@@ -171,49 +180,49 @@ local function build3DPreview(vp: ViewportFrame, item: any)
 			end
 			prev = nextPt
 		end
-		cam.CFrame = CFrame.lookAt(Vector3.new(0, 0.2, 7.2), Vector3.new(0, 0, 0))
-	elseif item.Category == "Trail" then
-		local hub = makePart({ Name = "Hub", Size = Vector3.new(0.2, 0.2, 0.2), Transparency = 1, CFrame = CFrame.new() }, model)
-		model.PrimaryPart = hub
-		local segs = 16
-		local prev: Vector3? = nil
-		for i = 0, segs do
-			local t = i / segs
-			local angle = t * math.pi * 1.45 - math.pi * 0.7
-			local p = Vector3.new(math.cos(angle) * 2.1, math.sin(angle * 2) * 0.65, math.sin(angle) * 1.6)
-			if prev then
-				local mid = (prev + p) / 2
-				local len = (p - prev).Magnitude
-				local col = (t < 0.5) and c1:Lerp(c2, t * 2) or c2:Lerp(c3, (t - 0.5) * 2)
-				makePart({
-					Size = Vector3.new(0.18, 1.35 * (1 - t * 0.55), len + 0.08),
-					CFrame = CFrame.lookAt(mid, p),
-					Color = col,
-					Material = Enum.Material.Neon,
-					Transparency = t * 0.5,
-				}, model)
-			end
-			prev = p
-		end
-		cam.CFrame = CFrame.lookAt(Vector3.new(0, 1.6, 6.8), Vector3.new(0, 0, 0))
+		cam.CFrame = CFrame.lookAt(Vector3.new(0.3, 0.4, 6.8), Vector3.new(0, 0, 0))
 	elseif item.Category == "Aura" then
-		-- Stylized ninja silhouette surrounded by 3D glowing aura rings & floating crystals!
+		-- 오라 고리 + 산데비스탄/글리치/수묵화 잔상 실루엣 미리보기!
 		local core = makePart({
 			Name = "Torso",
-			Size = Vector3.new(1.5, 2.0, 0.9),
+			Size = Vector3.new(1.4, 1.9, 0.85),
 			CFrame = CFrame.new(0, 0, 0),
-			Color = C3(38, 34, 62),
+			Color = C3(36, 34, 58),
 			Material = Enum.Material.SmoothPlastic,
 		}, model)
 		model.PrimaryPart = core
 		makePart({
 			Shape = Enum.PartType.Ball,
-			Size = Vector3.new(1.2, 1.2, 1.2),
-			CFrame = CFrame.new(0, 1.7, 0),
-			Color = C3(46, 42, 74),
+			Size = Vector3.new(1.15, 1.15, 1.15),
+			CFrame = CFrame.new(0, 1.6, 0),
+			Color = C3(46, 42, 72),
 		}, model)
 
-		-- Multi-layered tilted 3D aura rings
+		local afterKind = item.Style and item.Style.Afterimage
+		if afterKind then
+			for gi = 1, 3 do
+				local gc = colors[((gi - 1) % #colors) + 1] or c1
+				local mat = (afterKind == "SumiInk") and Enum.Material.SmoothPlastic or ((gi % 2 == 0) and Enum.Material.Neon or Enum.Material.ForceField)
+				local offX = -gi * 0.85
+				local offY = (afterKind == "CyberGlitch") and ((gi % 2 == 0) and 0.18 or -0.18) or 0
+				makePart({
+					Size = Vector3.new(1.3, 1.85, 0.78),
+					CFrame = CFrame.new(offX, offY, -gi * 0.2),
+					Color = gc,
+					Material = mat,
+					Transparency = 0.25 + gi * 0.18,
+				}, model)
+				makePart({
+					Shape = Enum.PartType.Ball,
+					Size = Vector3.new(1.05, 1.05, 1.05),
+					CFrame = CFrame.new(offX, 1.55 + offY, -gi * 0.2),
+					Color = gc,
+					Material = mat,
+					Transparency = 0.25 + gi * 0.18,
+				}, model)
+			end
+		end
+
 		for rIdx, cfg in ipairs({
 			{ Radius = 2.1, Y = -0.9, Tilt = 8, Col = c1 },
 			{ Radius = 1.9, Y = 0.2, Tilt = -24, Col = c2 },
@@ -227,22 +236,21 @@ local function build3DPreview(vp: ViewportFrame, item: any)
 					Size = Vector3.new(0.18, 0.16, cfg.Radius * 2 * math.pi / segs * 1.12),
 					CFrame = cf,
 					Color = cfg.Col,
-					Material = Enum.Material.Neon,
+					Material = (item.Style and item.Style.Kind == "SumiInk") and Enum.Material.SmoothPlastic or Enum.Material.Neon,
 					Transparency = rIdx == 1 and 0.1 or 0.25,
 				}, model)
 			end
 		end
-		-- Floating energy sparks
 		for i = 1, 8 do
 			local a = (i / 8) * math.pi * 2
 			makePart({
-				Size = Vector3.new(0.32, 0.32, 0.32),
+				Size = Vector3.new(0.3, 0.3, 0.3),
 				CFrame = CFrame.new(math.cos(a) * 1.8, -0.8 + (i % 4) * 0.9, math.sin(a) * 1.8) * CFrame.Angles(a, a, 0),
 				Color = (i % 2 == 0) and c1 or c2,
 				Material = Enum.Material.Neon,
 			}, model)
 		end
-		cam.CFrame = CFrame.lookAt(Vector3.new(0, 1.2, 7.6), Vector3.new(0, 0.35, 0))
+		cam.CFrame = CFrame.lookAt(Vector3.new(0.4, 1.2, 8.2), Vector3.new(-0.35, 0.3, 0))
 	else
 		-- 3D Glowing Crate (for Gacha cards)
 		local body = makePart({
@@ -541,9 +549,31 @@ local tabBar = UIKit.Create("Frame", {
 })
 UIKit.List(tabBar, false, 12, Enum.HorizontalAlignment.Left, Enum.VerticalAlignment.Center)
 
-local selectedCategory = "Wire"
-local selectedItemId = "wire_hemp"
+local selectedCategory = "Skin"
+local selectedItemId = "skin_ninja_basic"
 local tabButtons: { [string]: any } = {}
+
+-- 순수 치장 안내 배지
+local cosBadge = UIKit.Panel({
+	Name = "CosmeticOnlyBadge",
+	AnchorPoint = Vector2.new(1, 0),
+	Position = UDim2.new(1, 0, 0, 4),
+	Size = UDim2.fromOffset(252, 42),
+	Colors = { C3(38, 62, 66), C3(20, 34, 42) },
+	StrokeColor = P.Cyan,
+	Radius = 14,
+	ZIndex = 11,
+	Parent = invBody,
+})
+UIKit.Text({
+	Text = "✨ 능력치 변화 없음 (순수 치장)",
+	Font = UIKit.Fonts.Title,
+	TextColor3 = P.Cyan,
+	MaxTextSize = 14,
+	StrokeThickness = 1.5,
+	ZIndex = 13,
+	Parent = cosBadge,
+})
 
 -- Left: Scrollable grid of items
 local gridScroll = UIKit.Create("ScrollingFrame", {
@@ -583,7 +613,7 @@ local showcasePanel = UIKit.Panel({
 local showcaseVpFrame = UIKit.Create("Frame", {
 	BackgroundColor3 = C3(12, 10, 28),
 	Position = UDim2.fromOffset(16, 16),
-	Size = UDim2.new(1, -32, 0, 250),
+	Size = UDim2.new(1, -32, 0, 240),
 	ZIndex = 10,
 	Parent = showcasePanel,
 })
@@ -603,42 +633,53 @@ local showcaseRarity = UIKit.Text({
 	Text = "전설",
 	Font = UIKit.Fonts.Title,
 	TextColor3 = P.Gold,
-	Position = UDim2.fromOffset(16, 276),
-	Size = UDim2.new(1, -32, 0, 26),
-	MaxTextSize = 20,
+	Position = UDim2.fromOffset(16, 266),
+	Size = UDim2.new(1, -32, 0, 24),
+	MaxTextSize = 18,
 	ZIndex = 12,
 	Parent = showcasePanel,
 })
 local showcaseName = UIKit.Text({
-	Text = "화룡의 불꽃",
+	Text = "기본 닌자",
 	Font = UIKit.Fonts.Title,
 	TextColor3 = P.White,
-	Position = UDim2.fromOffset(16, 304),
-	Size = UDim2.new(1, -32, 0, 38),
-	MaxTextSize = 28,
+	Position = UDim2.fromOffset(16, 290),
+	Size = UDim2.new(1, -32, 0, 34),
+	MaxTextSize = 26,
+	ZIndex = 12,
+	Parent = showcasePanel,
+})
+local showcaseAcquire = UIKit.Text({
+	Text = "획득: 기본 지급",
+	Font = UIKit.Fonts.Title,
+	TextColor3 = P.Gold,
+	Position = UDim2.fromOffset(16, 326),
+	Size = UDim2.new(1, -32, 0, 22),
+	MaxTextSize = 14,
+	StrokeThickness = 1.5,
 	ZIndex = 12,
 	Parent = showcasePanel,
 })
 local showcaseDesc = UIKit.Text({
-	Text = "와이어 이펙트",
+	Text = "",
 	Font = UIKit.Fonts.Body,
 	TextColor3 = P.TextDim,
 	TextWrapped = true,
-	Position = UDim2.fromOffset(16, 346),
-	Size = UDim2.new(1, -32, 0, 46),
-	MaxTextSize = 14,
+	Position = UDim2.fromOffset(16, 350),
+	Size = UDim2.new(1, -32, 0, 56),
+	MaxTextSize = 13,
 	StrokeThickness = 1.5,
 	ZIndex = 12,
 	Parent = showcasePanel,
 })
 
 local equipBtn = UIKit.Button({
-	Text = "장착하기",
+	Text = "장착 / 테스트",
 	AnchorPoint = Vector2.new(0.5, 1),
 	Position = UDim2.new(0.5, 0, 1, -18),
-	Size = UDim2.new(1, -36, 0, 62),
+	Size = UDim2.new(1, -36, 0, 58),
 	Colors = { P.Green, P.GreenDeep },
-	TextSize = 24,
+	TextSize = 22,
 	Radius = 18,
 	ZIndex = 12,
 	OnClick = function()
@@ -647,7 +688,8 @@ local equipBtn = UIKit.Button({
 			return
 		end
 		local owned = profile.Owned and profile.Owned[item.Id]
-		if not owned then
+		local canTest = CosmeticsData.EnableFreeTestEquip == true
+		if not owned and not canTest then
 			if item.Exclusive == "VIP" then
 				openPanel("Shop")
 			else
@@ -656,7 +698,7 @@ local equipBtn = UIKit.Button({
 			return
 		end
 		local isEq = profile.Equipped and profile.Equipped[item.Category] == item.Id
-		if isEq and (item.Category == "Aura" or item.Category == "Outfit") then
+		if isEq and item.Category == "Aura" then
 			Remotes.EquipItem:InvokeServer(item.Category, nil)
 		elseif not isEq then
 			Remotes.EquipItem:InvokeServer(item.Category, item.Id)
@@ -677,6 +719,14 @@ local function updateShowcase(itemId: string)
 	showcaseRarity.Text = "★ " .. rar.Display .. " " .. catDisplay
 	showcaseRarity.TextColor3 = rar.Color
 	showcaseName.Text = item.Name
+	local acq = item.Acquire or "기본 지급"
+	if item.PriceRobux then
+		acq = string.format("%s · %d R$", acq, item.PriceRobux)
+	elseif item.PriceCoins then
+		acq = string.format("%s · %s 엽전", acq, UIKit.Format(item.PriceCoins))
+	end
+	showcaseAcquire.Text = "획득: " .. acq
+	showcaseDesc.Text = item.Description or "능력치 변화 없는 순수 치장 아이템입니다."
 
 	local stroke = showcasePanel:FindFirstChildOfClass("UIStroke")
 	if stroke then
@@ -690,29 +740,28 @@ local function updateShowcase(itemId: string)
 
 	local owned = profile.Owned and profile.Owned[item.Id]
 	local equipped = profile.Equipped and profile.Equipped[item.Category] == item.Id
-	if owned then
-		if equipped then
-			if item.Category == "Aura" or item.Category == "Outfit" then
-				equipBtn.SetText("해제하기")
-				equipBtn.SetColors({ P.Red, P.RedDeep })
-			else
-				equipBtn.SetText("✓ 장착 중")
-				equipBtn.SetColors({ C3(90, 82, 130), C3(54, 48, 86) })
-			end
+	local canTest = CosmeticsData.EnableFreeTestEquip == true
+	if equipped then
+		if item.Category == "Aura" then
+			equipBtn.SetText("해제하기")
+			equipBtn.SetColors({ P.Red, P.RedDeep })
 		else
-			equipBtn.SetText("장착하기")
-			equipBtn.SetColors({ P.Green, P.GreenDeep })
+			equipBtn.SetText("✓ 장착 중")
+			equipBtn.SetColors({ C3(90, 82, 130), C3(54, 48, 86) })
 		end
-		showcaseDesc.Text = item.Exclusive == "VIP" and "👑 VIP 전용 스킨 — 광장과 레이스에서 뽐내보세요!" or "✨ 보유 중! 장착하여 광장과 레이스에서 자랑하세요."
+	elseif owned then
+		equipBtn.SetText("장착하기")
+		equipBtn.SetColors({ P.Green, P.GreenDeep })
+	elseif canTest then
+		equipBtn.SetText("✨ 장착 / 테스트")
+		equipBtn.SetColors({ P.Cyan, P.CyanDeep })
 	else
 		if item.Exclusive == "VIP" then
 			equipBtn.SetText("👑 VIP로 잠금 해제")
 			equipBtn.SetColors({ P.Gold, P.GoldDeep })
-			showcaseDesc.Text = "영구 VIP 게임패스 구매 시 전용으로 지급됩니다."
 		else
 			equipBtn.SetText("✨ 뽑기에서 획득")
 			equipBtn.SetColors({ C3(215, 95, 255), C3(130, 35, 210) })
-			showcaseDesc.Text = "미보유 — 행운의 뽑기 상자에서 획득할 수 있습니다!"
 		end
 	end
 
@@ -742,6 +791,7 @@ local function rebuildWardrobeGrid()
 	end)
 
 	local foundSelected = false
+	local canTest = CosmeticsData.EnableFreeTestEquip == true
 	for idx, item in ipairs(items) do
 		if item.Id == selectedItemId then
 			foundSelected = true
@@ -749,6 +799,7 @@ local function rebuildWardrobeGrid()
 		local rar = CosmeticsData.Rarities[item.Rarity] or CosmeticsData.Rarities.Common
 		local owned = profile.Owned and profile.Owned[item.Id] == true
 		local equipped = profile.Equipped and profile.Equipped[item.Category] == item.Id
+		local unlocked = owned or canTest
 
 		local card = UIKit.Create("TextButton", {
 			Name = item.Id,
@@ -761,17 +812,16 @@ local function rebuildWardrobeGrid()
 		})
 		UIKit.Corner(card, 18)
 		UIKit.Gradient(card, {
-			owned and rar.Color:Lerp(C3(36, 28, 70), 0.55) or C3(34, 30, 50),
+			unlocked and rar.Color:Lerp(C3(36, 28, 70), 0.55) or C3(34, 30, 50),
 			C3(18, 15, 36),
 		}, 90)
 		UIKit.Stroke(card, equipped and P.Green or (selectedItemId == item.Id and P.White or rar.Color), equipped and 4 or 3)
 
-		-- Vibrant color swatch orb inside card
 		local orb = UIKit.Create("Frame", {
 			BackgroundColor3 = Color3.new(1, 1, 1),
 			AnchorPoint = Vector2.new(0.5, 0),
-			Position = UDim2.new(0.5, 0, 0, 16),
-			Size = UDim2.fromOffset(66, 66),
+			Position = UDim2.new(0.5, 0, 0, 14),
+			Size = UDim2.fromOffset(62, 62),
 			ZIndex = 11,
 			Parent = card,
 		})
@@ -780,7 +830,7 @@ local function rebuildWardrobeGrid()
 		UIKit.Stroke(orb, P.Ink, 3)
 
 		UIKit.Text({
-			Text = owned and (CosmeticsData.CategoryInfo[item.Category].Icon or "✨") or "🔒",
+			Text = unlocked and (CosmeticsData.CategoryInfo[item.Category].Icon or "✨") or "🔒",
 			Size = UDim2.fromScale(1, 1),
 			StrokeColor = false,
 			ZIndex = 12,
@@ -790,20 +840,22 @@ local function rebuildWardrobeGrid()
 		UIKit.Text({
 			Text = item.Name,
 			Font = UIKit.Fonts.Bold,
-			TextColor3 = owned and P.White or P.TextDim,
-			Position = UDim2.fromOffset(8, 90),
-			Size = UDim2.new(1, -16, 0, 32),
-			MaxTextSize = 16,
+			TextColor3 = unlocked and P.White or P.TextDim,
+			Position = UDim2.fromOffset(6, 84),
+			Size = UDim2.new(1, -12, 0, 34),
+			MaxTextSize = 14,
+			TextWrapped = true,
 			ZIndex = 12,
 			Parent = card,
 		})
+		local badgeText = equipped and "✓ 장착 중" or (owned and rar.Display or (canTest and "미리보기" or "🔒 미보유"))
 		UIKit.Text({
-			Text = equipped and "✓ 장착 중" or (item.Exclusive == "VIP" and "👑 VIP" or rar.Display),
+			Text = badgeText,
 			Font = UIKit.Fonts.Title,
-			TextColor3 = equipped and P.Green or rar.Color,
-			Position = UDim2.fromOffset(8, 122),
-			Size = UDim2.new(1, -16, 0, 20),
-			MaxTextSize = 14,
+			TextColor3 = equipped and P.Green or (owned and rar.Color or (canTest and P.Cyan or P.TextDim)),
+			Position = UDim2.fromOffset(6, 122),
+			Size = UDim2.new(1, -12, 0, 20),
+			MaxTextSize = 13,
 			StrokeThickness = 1.5,
 			ZIndex = 12,
 			Parent = card,
@@ -828,10 +880,10 @@ for idx, cat in ipairs(CosmeticsData.Categories) do
 	local btn = UIKit.Button({
 		Icon = info.Icon,
 		Text = info.Display,
-		Size = UDim2.fromOffset(172, 48),
+		Size = UDim2.fromOffset(188, 48),
 		Colors = (cat == selectedCategory) and { P.Cyan, P.CyanDeep } or { C3(64, 52, 114), C3(36, 28, 74) },
-		TextSize = 20,
-		IconSize = 24,
+		TextSize = 18,
+		IconSize = 22,
 		LipDepth = 4,
 		Radius = 15,
 		LayoutOrder = idx,
@@ -1186,6 +1238,218 @@ Remotes.RaceEvent.OnClientEvent:Connect(function(msg)
 end)
 
 ------------------------------------------------------------------------
+-- 4. LEADERBOARD MODAL (OrderedDataStore 순위 경쟁 리더보드)
+------------------------------------------------------------------------
+local _, lbBody = makeModal("Leaderboard", "🏆 순위 경쟁 리더보드", P.Gold, 800, 600)
+
+local lbTabBar = UIKit.Create("Frame", {
+	BackgroundTransparency = 1,
+	Size = UDim2.new(1, 0, 0, 50),
+	ZIndex = 10,
+	Parent = lbBody,
+})
+UIKit.List(lbTabBar, false, 10, Enum.HorizontalAlignment.Left, Enum.VerticalAlignment.Center)
+
+local lbTabKey = "FastestTime"
+local lbTabBtns: { [string]: any } = {}
+local lbCache: any = nil
+
+local lbScroll = UIKit.Create("ScrollingFrame", {
+	BackgroundColor3 = C3(16, 12, 36),
+	BackgroundTransparency = 0.25,
+	Position = UDim2.fromOffset(0, 62),
+	Size = UDim2.new(1, 0, 1, -134),
+	CanvasSize = UDim2.new(0, 0, 0, 0),
+	AutomaticCanvasSize = Enum.AutomaticSize.Y,
+	ScrollBarThickness = 6,
+	ScrollBarImageColor3 = P.Gold,
+	ZIndex = 9,
+	Parent = lbBody,
+})
+UIKit.Corner(lbScroll, 18)
+UIKit.Stroke(lbScroll, P.Line, 2)
+UIKit.Padding(lbScroll, 14, 12)
+UIKit.List(lbScroll, true, 8, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Top)
+
+local lbSelfBar = UIKit.Panel({
+	Name = "SelfBestBar",
+	AnchorPoint = Vector2.new(0.5, 1),
+	Position = UDim2.new(0.5, 0, 1, 0),
+	Size = UDim2.new(1, 0, 0, 56),
+	Colors = { C3(54, 42, 98), C3(26, 20, 56) },
+	StrokeColor = P.Gold,
+	Radius = 16,
+	ZIndex = 10,
+	Parent = lbBody,
+})
+local lbSelfText = UIKit.Text({
+	Text = "내 최고 기록: 불러오는 중...",
+	Font = UIKit.Fonts.Title,
+	TextColor3 = P.Gold,
+	Position = UDim2.fromOffset(18, 0),
+	Size = UDim2.new(1, -36, 1, 0),
+	MaxTextSize = 18,
+	StrokeThickness = 1.5,
+	ZIndex = 12,
+	Parent = lbSelfBar,
+})
+
+local function formatLbTimeMs(ms: number?): string
+	if not ms or ms <= 0 then
+		return "미완주"
+	end
+	local totalSec = ms / 1000
+	local mins = math.floor(totalSec / 60)
+	local secs = math.floor(totalSec % 60)
+	local cs = math.floor((totalSec - math.floor(totalSec)) * 100)
+	return string.format("%02d:%02d.%02d", mins, secs, cs)
+end
+
+local function renderLeaderboard()
+	for _, c in ipairs(lbScroll:GetChildren()) do
+		if c:IsA("Frame") or c:IsA("TextLabel") then
+			c:Destroy()
+		end
+	end
+
+	local selfData = lbCache and lbCache.Self
+	if selfData then
+		lbSelfText.Text = string.format(
+			"내 기록  •  완주: %s  •  최고 점수: %s점  •  최고 거리: %sm",
+			formatLbTimeMs(selfData.BestTimeMs),
+			UIKit.Format(selfData.BestScore or 0),
+			UIKit.Format(selfData.BestDistance or 0)
+		)
+	else
+		lbSelfText.Text = "내 기록: 아직 기록이 없습니다. 한옥 지붕을 달려보세요!"
+	end
+
+	local list = (lbCache and lbCache[lbTabKey]) or {}
+	if #list == 0 then
+		UIKit.Text({
+			Text = "아직 등록된 랭킹 기록이 없습니다.\n지금 레이스에 참가해 첫 1위를 차지하세요!",
+			Font = UIKit.Fonts.Body,
+			TextColor3 = P.TextDim,
+			TextWrapped = true,
+			Size = UDim2.new(1, -20, 0, 110),
+			MaxTextSize = 20,
+			StrokeThickness = 1.5,
+			ZIndex = 11,
+			Parent = lbScroll,
+		})
+		return
+	end
+
+	local medals = { "🥇", "🥈", "🥉" }
+	for i, entry in ipairs(list) do
+		local isMe = (entry.UserId == LocalPlayer.UserId)
+		local row = UIKit.Panel({
+			Name = "Row_" .. i,
+			Size = UDim2.new(1, 0, 0, 48),
+			Colors = isMe and { C3(82, 62, 34), C3(46, 34, 22) } or { i <= 3 and C3(48, 38, 86) or C3(28, 24, 52), C3(18, 16, 36) },
+			StrokeColor = isMe and P.Gold or (i <= 3 and UIKit.RankColor(i)[2] or P.Line),
+			Radius = 14,
+			LayoutOrder = i,
+			ZIndex = 11,
+			Parent = lbScroll,
+		})
+		UIKit.Text({
+			Text = medals[i] or (tostring(i) .. "위"),
+			Font = UIKit.Fonts.Title,
+			TextColor3 = i <= 3 and UIKit.RankColor(i)[2] or P.White,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			Position = UDim2.fromOffset(16, 0),
+			Size = UDim2.new(0, 74, 1, 0),
+			MaxTextSize = 21,
+			ZIndex = 13,
+			Parent = row,
+		})
+		UIKit.Text({
+			Text = (entry.Name or "러너") .. (isMe and "  (나)" or ""),
+			Font = UIKit.Fonts.Title,
+			TextColor3 = isMe and P.Gold or P.White,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			Position = UDim2.fromOffset(92, 0),
+			Size = UDim2.new(1, -264, 1, 0),
+			MaxTextSize = 20,
+			ZIndex = 13,
+			Parent = row,
+		})
+		local valText = ""
+		if lbTabKey == "FastestTime" then
+			valText = formatLbTimeMs(entry.Value)
+		elseif lbTabKey == "TopScore" then
+			valText = UIKit.Format(entry.Value or 0) .. "점"
+		else
+			valText = UIKit.Format(entry.Value or 0) .. "m"
+		end
+		UIKit.Text({
+			Text = valText,
+			Font = UIKit.Fonts.Title,
+			TextColor3 = (lbTabKey == "FastestTime") and P.Cyan or P.Gold,
+			TextXAlignment = Enum.TextXAlignment.Right,
+			Position = UDim2.new(1, -172, 0, 0),
+			Size = UDim2.new(0, 156, 1, 0),
+			MaxTextSize = 21,
+			ZIndex = 13,
+			Parent = row,
+		})
+	end
+end
+
+local function fetchLeaderboard()
+	lbSelfText.Text = "순위표 불러오는 중..."
+	task.spawn(function()
+		local ok, snap = pcall(function()
+			return Remotes.GetLeaderboard:InvokeServer()
+		end)
+		if ok and type(snap) == "table" then
+			lbCache = snap
+		end
+		renderLeaderboard()
+	end)
+end
+
+for idx, tab in ipairs({
+	{ Key = "FastestTime", Text = "⏱ 최단 클리어" },
+	{ Key = "TopScore", Text = "⭐ 최고 점수" },
+	{ Key = "TopDistance", Text = "🏃 최고 도달 거리" },
+}) do
+	local btn = UIKit.Button({
+		Text = tab.Text,
+		Size = UDim2.fromOffset(198, 46),
+		Colors = (tab.Key == lbTabKey) and { P.Gold, P.GoldDeep } or { C3(64, 52, 114), C3(36, 28, 74) },
+		TextSize = 18,
+		LipDepth = 4,
+		Radius = 14,
+		LayoutOrder = idx,
+		ZIndex = 11,
+		OnClick = function()
+			lbTabKey = tab.Key
+			for k, tb in pairs(lbTabBtns) do
+				tb.SetColors((k == lbTabKey) and { P.Gold, P.GoldDeep } or { C3(64, 52, 114), C3(36, 28, 74) })
+			end
+			renderLeaderboard()
+		end,
+		Parent = lbTabBar,
+	})
+	lbTabBtns[tab.Key] = btn
+end
+
+UIKit.Button({
+	Text = "↻ 새로고침",
+	Size = UDim2.fromOffset(124, 46),
+	Colors = { P.Cyan, P.CyanDeep },
+	TextSize = 16,
+	LipDepth = 4,
+	Radius = 14,
+	LayoutOrder = 4,
+	ZIndex = 11,
+	OnClick = fetchLeaderboard,
+	Parent = lbTabBar,
+})
+
+------------------------------------------------------------------------
 -- Sync & ClientBus panel triggers
 ------------------------------------------------------------------------
 local function syncProfile(snap: any)
@@ -1214,6 +1478,9 @@ ClientBus.On("OpenPanel", function(panelName: string)
 		rebuildWardrobeGrid()
 	elseif panelName == "Shop" then
 		refreshShopState()
+	elseif panelName == "Leaderboard" then
+		renderLeaderboard()
+		fetchLeaderboard()
 	end
 	openPanel(panelName)
 end)

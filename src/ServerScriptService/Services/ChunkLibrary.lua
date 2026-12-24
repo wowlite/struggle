@@ -577,7 +577,7 @@ Chunks.LongRun = {
 
 Chunks.WireGap = {
 	Weight = 3.5,
-	Build = function(ctx, x: number, top: number)
+	Build = function(ctx, x: number, top: number, progress: number?)
 		local rng = ctx.Rng
 		local l1 = rng:NextInteger(28, 38)
 		ctx:Building(x, l1, top)
@@ -594,6 +594,12 @@ Chunks.WireGap = {
 			ctx:BoostRing(V3(ax + 16, ay - 11, 0))
 		else
 			ctx:Coin(V3(ax + 14, ay - 12, 0), "Boost")
+		end
+		-- 중후반(30%~): 안전 스윙 호 아래쪽 허공에 유혹(낚시) 보석 배치
+		if (progress or 0) >= (Config.Track.GuidePhaseEnd or 0.30) then
+			local baitY = math.min(top, top2) - rng:NextNumber(5.5, 8.5)
+			ctx:Coin(V3(gx + gap * 0.68, baitY, 0), "Boost")
+			ctx:Coin(V3(gx + gap * 0.58, baitY + 2.5, 0), "Bonus")
 		end
 		local l2 = rng:NextInteger(40, 52)
 		ctx:Building(gx + gap, l2, top2)
@@ -683,7 +689,7 @@ Chunks.Steps = {
 
 Chunks.DropWire = {
 	Weight = 1.5,
-	Build = function(ctx, x: number, top: number)
+	Build = function(ctx, x: number, top: number, progress: number?)
 		local rng = ctx.Rng
 		local l1 = rng:NextInteger(32, 40)
 		ctx:Building(x, l1, top)
@@ -693,6 +699,10 @@ Chunks.DropWire = {
 		local low = math.max(top - rng:NextInteger(6, 10), -10)
 		ctx:Anchor(V3(gx + gap * 0.45, top + 27, 0))
 		ctx:CoinArc(V3(gx + 4, top + 5, 0), V3(gx + gap, low + 5, 0), 8, 6, "Bonus")
+		-- 중후반(30%~): 낮은 발판보다 더 아래로 유혹하는 낚시 보석 배치 (놓치면 낙사, 와이어로 회수!)
+		if (progress or 0) >= (Config.Track.GuidePhaseEnd or 0.30) then
+			ctx:Coin(V3(gx + gap * 0.55, low - 5.2, 0), "Boost")
+		end
 		local l2 = rng:NextInteger(46, 56)
 		ctx:Building(gx + gap, l2, low)
 		ctx:Coin(V3(gx + gap + 8, low + 3.6, 0), "Boost")
@@ -701,10 +711,103 @@ Chunks.DropWire = {
 	end,
 }
 
+-- [중후반 30~100% 낚시·함정 청크 1] 낭떠러지 유혹 드롭 (코인만 따라 내려가면 낙사, 높은 누각 앵커로 회수!)
+Chunks.BaitDrop = {
+	Weight = 2.6,
+	MinProgress = 0.30,
+	IsTrap = true,
+	Build = function(ctx, x: number, top: number)
+		local rng = ctx.Rng
+		local l1 = rng:NextInteger(28, 36)
+		ctx:Building(x, l1, top)
+		ctx:CoinLine(V3(x + 5, top + 3, 0), V3(x + l1 - 6, top + 3, 0), 4, "Normal")
+
+		local gx = x + l1
+		local gap = rng:NextInteger(56, 68)
+		local top2 = ctx:NextTop(top, -2, 3)
+
+		-- 함정(낚시) 코인 라인: 발판이 없는 허공으로 매끄럽게 떨어지는 고득점 줄
+		ctx:CoinArc(V3(gx + 6, top + 1, 0), V3(gx + gap * 0.55, top - 11, 0), -4, 4, "Bonus")
+		ctx:Coin(V3(gx + gap * 0.52, top - 12.5, 0), "Boost")
+
+		-- 구조/하이리턴용 높은 기와 누각 앵커 2개 (낚시 보석 챙긴 뒤 즉시 걸고 탈출!)
+		ctx:Anchor(V3(gx + gap * 0.34, top + 25, 0))
+		ctx:Anchor(V3(gx + gap * 0.72, top2 + 26, 0))
+		-- 상단 안전 와이어 가이드 코인
+		ctx:CoinArc(V3(gx + 10, top + 9, 0), V3(gx + gap - 8, top2 + 9, 0), 4, 3, "Normal")
+
+		local l2 = rng:NextInteger(44, 56)
+		ctx:Building(gx + gap, l2, top2)
+		ctx:CoinLine(V3(gx + gap + 8, top2 + 3, 0), V3(gx + gap + l2 - 6, top2 + 3, 0), math.floor(l2 / 8), "Normal")
+		return gx + gap + l2 + rng:NextInteger(9, 12), top2
+	end,
+}
+
+-- [중후반 30~100% 낚시·함정 청크 2] 가짜 정점(Fake Peak) — 높이 솟은 코인 아치 아래 낭떠러지
+Chunks.BaitFakePeak = {
+	Weight = 2.2,
+	MinProgress = 0.30,
+	IsTrap = true,
+	Build = function(ctx, x: number, top: number)
+		local rng = ctx.Rng
+		local l1 = rng:NextInteger(30, 38)
+		ctx:Building(x, l1, top)
+		ctx:CoinLine(V3(x + 5, top + 3, 0), V3(x + l1 - 6, top + 3, 0), 4, "Normal")
+
+		local gx = x + l1
+		local gap = rng:NextInteger(54, 66)
+		local top2 = ctx:NextTop(top, -4, 1)
+
+		-- 일반 점프로는 절대 못 건너는 높이의 유혹 코인 피크 (반드시 와이어 스윙 연계!)
+		ctx:CoinArc(V3(gx + 3, top + 6, 0), V3(gx + gap * 0.62, top + 14, 0), 10, 5, "Bonus")
+		ctx:Coin(V3(gx + gap * 0.72, top2 - 2.5, 0), "Boost")
+
+		-- 회수용 처마 누각 앵커 (앞쪽에서 높게 잡아 넘어가야 생존!)
+		ctx:Anchor(V3(gx + gap * 0.44, top + 29, 0))
+
+		local l2 = rng:NextInteger(44, 54)
+		ctx:Building(gx + gap, l2, top2)
+		ctx:Coin(V3(gx + gap + 6, top2 + 3.6, 0), "Boost")
+		ctx:CoinLine(V3(gx + gap + 12, top2 + 3, 0), V3(gx + gap + l2 - 6, top2 + 3, 0), math.floor((l2 - 12) / 8), "Normal")
+		return gx + gap + l2 + rng:NextInteger(8, 12), top2
+	end,
+}
+
+-- [중후반 30~100% 낚시·함정 청크 3] 갈림길 허공 낚시 — 하단 보석 라인 끝이 절벽!
+Chunks.BaitSplitVoid = {
+	Weight = 2.4,
+	MinProgress = 0.30,
+	IsTrap = true,
+	Build = function(ctx, x: number, top: number)
+		local rng = ctx.Rng
+		local l1 = rng:NextInteger(28, 34)
+		ctx:Building(x, l1, top)
+		ctx:CoinLine(V3(x + 5, top + 3, 0), V3(x + l1 - 6, top + 3, 0), 3, "Normal")
+
+		local gx = x + l1
+		local gap = rng:NextInteger(82, 96)
+		local top2 = ctx:NextTop(top, -3, 3)
+
+		-- 상단 안전 연속 와이어 루트
+		ctx:Anchor(V3(gx + 22, top + 26, 0))
+		ctx:Anchor(V3(gx + gap - 22, top2 + 27, 0))
+		ctx:CoinArc(V3(gx + 10, top + 11, 0), V3(gx + gap - 10, top2 + 11, 0), 3, 5, "Normal")
+
+		-- 하단 하이리스크·하이리턴 낚시 루트 (끝에 발판 없음! 2번째 앵커로 복귀해야 함)
+		ctx:CoinLine(V3(gx + 18, top - 6, 0), V3(gx + gap * 0.56, top - 9, 0), 4, "Bonus")
+		ctx:Coin(V3(gx + gap * 0.62, top - 9.5, 0), "Boost")
+
+		local l2 = rng:NextInteger(48, 60)
+		ctx:Building(gx + gap, l2, top2)
+		ctx:CoinLine(V3(gx + gap + 8, top2 + 3, 0), V3(gx + gap + l2 - 6, top2 + 3, 0), math.floor(l2 / 8), "Normal")
+		return gx + gap + l2 + rng:NextInteger(9, 12), top2
+	end,
+}
+
 ChunkLibrary.Chunks = Chunks
 
 ------------------------------------------------------------------------
--- 전통 한옥 출발문 / 결승문
+-- 전통 한옥 출발문 / 대궐 결승 누각 (Finish Pavilion)
 ------------------------------------------------------------------------
 local function hanokGate(ctx, x: number, top: number, color: Color3, width: number, height: number, label: string?)
 	local m = Instance.new("Model")
@@ -739,25 +842,91 @@ function ChunkLibrary.BuildStart(ctx, top: number)
 end
 
 function ChunkLibrary.BuildFinish(ctx, x: number, top: number)
-	local len = 160
+	local len = 190
 	ctx:Building(x, len, top)
-	local finishX = x + 32
-	hanokGate(ctx, finishX, top, Color3.fromRGB(230, 174, 48), 11, 16, "결승선")
+	local finishX = x + 44
+	local roofCol = ctx.Theme.RoofTileColor or Color3.fromRGB(36, 40, 54)
+	local crimson = Color3.fromRGB(186, 36, 38)
+	local gold = Color3.fromRGB(255, 214, 78)
+	local pav = Instance.new("Model")
+	pav.Name = "FinishPavilion"
+	pav.Parent = ctx.Folder
+
+	-- 웅장한 대궐 기둥 4개 + 화강암 주춧돌
+	for _, px in ipairs({ finishX - 10, finishX + 10 }) do
+		for _, pz in ipairs({ -7.5, 7.5 }) do
+			part({ Name = "Foot", Size = V3(3.2, 1.8, 3.2), CFrame = CF(px, top + 0.9, pz), Color = Color3.fromRGB(154, 150, 142), Material = Enum.Material.Cobblestone }, pav)
+			part({ Name = "RoyalPillar", Shape = Enum.PartType.Cylinder, Size = V3(22, 2.0, 2.0), CFrame = CF(px, top + 12.2, pz) * CFrame.Angles(0, 0, RAD(90)), Color = crimson, Material = Enum.Material.Wood }, pav)
+			part({ Name = "GoldBand", Shape = Enum.PartType.Cylinder, Size = V3(1.1, 2.35, 2.35), CFrame = CF(px, top + 18.5, pz) * CFrame.Angles(0, 0, RAD(90)), Color = gold, Material = Enum.Material.Metal }, pav)
+		end
+	end
+
+	-- 양옆 황금 등불 기둥 (접근 시 시선 집중!)
+	for _, lx in ipairs({ finishX - 24, finishX + 24 }) do
+		for _, lz in ipairs({ -6.5, 6.5 }) do
+			part({ Name = "LampPost", Size = V3(0.9, 10, 0.9), CFrame = CF(lx, top + 5, lz), Color = Color3.fromRGB(72, 42, 30), Material = Enum.Material.Wood }, pav)
+			local orb = part({ Name = "LampOrb", Shape = Enum.PartType.Ball, Size = V3(2.4, 2.8, 2.4), CFrame = CF(lx, top + 10.6, lz), Color = gold, Material = Enum.Material.Neon }, pav)
+			ctx:Light(orb, gold, 18, 2.0)
+		end
+	end
+
+	-- 2단 기와 팔작지붕 누각 + 금빛 용마루/첨탑
+	part({ Name = "BeamL1", Size = V3(24, 2.2, 18.5), CFrame = CF(finishX, top + 21.8, 0), Color = crimson, Material = Enum.Material.Wood }, pav)
+	part({ Name = "RoofL1", Size = V3(30, 2.8, 24), CFrame = CF(finishX, top + 24.1, 0), Color = roofCol, Material = Enum.Material.Slate }, pav)
+	part({ Name = "RoofL1Trim", Size = V3(31, 0.7, 25), CFrame = CF(finishX, top + 23.0, 0), Color = gold, Material = Enum.Material.Metal }, pav)
+	part({ Name = "CoreL2", Size = V3(18, 6.5, 13), CFrame = CF(finishX, top + 28.5, 0), Color = Color3.fromRGB(255, 198, 92), Material = Enum.Material.Neon, Transparency = 0.25 }, pav)
+	part({ Name = "RoofL2", Size = V3(24, 2.4, 19), CFrame = CF(finishX, top + 32.8, 0), Color = roofCol, Material = Enum.Material.Slate }, pav)
+	part({ Name = "RidgeGold", Size = V3(25, 0.9, 1.8), CFrame = CF(finishX, top + 34.3, 0), Color = gold, Material = Enum.Material.Neon }, pav)
+	part({ Name = "Spire", Shape = Enum.PartType.Cylinder, Size = V3(9.5, 1.2, 1.2), CFrame = CF(finishX, top + 39.2, 0) * CFrame.Angles(0, 0, RAD(90)), Color = gold, Material = Enum.Material.Neon }, pav)
+
+	for _, sx in ipairs({ -1, 1 }) do
+		part({
+			ClassName = "WedgePart",
+			Name = "CornerCurlL1",
+			Size = V3(3.2, 3.2, 4.4),
+			CFrame = CF(finishX + sx * 16.5, top + 25.0, 11.2) * CFrame.Angles(0, RAD(sx * 90), 0),
+			Color = roofCol,
+			Material = Enum.Material.Slate,
+		}, pav)
+		part({
+			ClassName = "WedgePart",
+			Name = "CornerCurlL2",
+			Size = V3(2.8, 2.8, 3.8),
+			CFrame = CF(finishX + sx * 13.2, top + 33.8, 8.8) * CFrame.Angles(0, RAD(sx * 90), 0),
+			Color = roofCol,
+			Material = Enum.Material.Slate,
+		}, pav)
+	end
+
+	-- 대형 현판 "결승선 · 완주!"
+	local signFront = part({ Name = "FinishSignSide", Size = V3(20, 4.8, 0.7), CFrame = CF(finishX, top + 20.6, 9.6), Color = Color3.fromRGB(28, 16, 22) }, pav)
+	signGui(signFront, Enum.NormalId.Back, "결승선 · 완주!", gold)
+	local signStroke = Instance.new("SelectionBox")
+	signStroke.Adornee = signFront
+	signStroke.Color3 = gold
+	signStroke.LineThickness = 0.08
+	signStroke.Parent = signFront
+	local signIn = part({ Name = "FinishPlaque", Size = V3(0.7, 4.2, 11), CFrame = CF(finishX - 10.6, top + 18.2, 0), Color = Color3.fromRGB(28, 16, 22) }, pav)
+	signGui(signIn, Enum.NormalId.Left, "결승선 · 완주!", gold)
+
+	-- 왕실 홍색 융단 + 체크 무늬 결승선
+	part({ Name = "RoyalCarpet", Size = V3(46, 0.08, 6.2), CFrame = CF(finishX, top + 0.04, 0), Color = crimson, Material = Enum.Material.Fabric }, pav)
 	for i = 0, 7 do
 		for j = 0, 1 do
 			local white = (i + j) % 2 == 0
 			part({
 				Name = "Checker",
-				Size = V3(1, 0.12, 1),
-				CFrame = CF(finishX - 0.5 + j, top + 0.06, -3.5 + i),
+				Size = V3(1.2, 0.14, 1.0),
+				CFrame = CF(finishX - 0.6 + j * 1.2, top + 0.07, -3.5 + i),
 				Color = white and Color3.fromRGB(255, 246, 224) or Color3.fromRGB(28, 24, 30),
 				Material = white and Enum.Material.Neon or Enum.Material.SmoothPlastic,
 			}, ctx.Folder)
 		end
 	end
-	-- 전통 오방색(금/홍/청/백) 축하 꽃가루
-	for _, z in ipairs({ -6, 6 }) do
-		local cannon = part({ Name = "Confetti", Size = V3(1, 1, 1), CFrame = CF(finishX, top + 17, z), Transparency = 1 }, ctx.Folder)
+
+	-- 전통 오방색(금/홍/청/백) 축하 꽃가루 포대 2기
+	for _, z in ipairs({ -7.5, 7.5 }) do
+		local cannon = part({ Name = "Confetti", Size = V3(1, 1, 1), CFrame = CF(finishX, top + 20, z), Transparency = 1 }, pav)
 		local e = Instance.new("ParticleEmitter")
 		e.Texture = "rbxasset://textures/particles/sparkles_main.dds"
 		e.Color = ColorSequence.new({
@@ -766,17 +935,19 @@ function ChunkLibrary.BuildFinish(ctx, x: number, top: number)
 			ColorSequenceKeypoint.new(0.66, Color3.fromRGB(76, 206, 168)),
 			ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 248, 232)),
 		})
-		e.LightEmission = 0.85
-		e.Size = NumberSequence.new(0.5, 0.2)
-		e.Lifetime = NumberRange.new(1.2, 2)
-		e.Rate = 28
-		e.Speed = NumberRange.new(8, 16)
-		e.SpreadAngle = Vector2.new(50, 50)
+		e.LightEmission = 0.9
+		e.Size = NumberSequence.new(0.65, 0.25)
+		e.Lifetime = NumberRange.new(1.4, 2.3)
+		e.Rate = 42
+		e.Speed = NumberRange.new(10, 20)
+		e.SpreadAngle = Vector2.new(55, 55)
 		e.Acceleration = Vector3.new(0, -12, 0)
 		e.RotSpeed = NumberRange.new(-300, 300)
 		e.Parent = cannon
 	end
-	ctx:CoinLine(V3(x + 6, top + 3, 0), V3(finishX - 4, top + 3, 0), 6, "Normal")
+
+	ctx:CoinLine(V3(x + 6, top + 3, 0), V3(finishX - 4, top + 3, 0), 8, "Normal")
+	ctx:Coin(V3(finishX, top + 5.5, 0), "Bonus")
 	return finishX, x + len
 end
 
@@ -803,7 +974,12 @@ function ChunkLibrary.BuildBackground(ctx, x0: number, x1: number)
 
 	-- 중경 (z -58..-135): 어두운 한옥 기와지붕 실루엣 + 따뜻한 주황빛 창문 & 처마 초롱불
 	local x = x0
+	local bgIter = 0
 	while x < x1 do
+		bgIter += 1
+		if bgIter % 30 == 0 then
+			task.wait()
+		end
 		local w = rng:NextInteger(22, 42)
 		local z = -rng:NextInteger(58, 132)
 		local h = rng:NextInteger(-16, 26)
@@ -832,7 +1008,12 @@ function ChunkLibrary.BuildBackground(ctx, x0: number, x1: number)
 
 	-- 원경 누각 (z -220..-390): 어두운 밤 속 다층 한옥 누각/탑 실루엣 + 주황 창문 불빛
 	x = x0 - 120
+	bgIter = 0
 	while x < x1 + 240 do
+		bgIter += 1
+		if bgIter % 15 == 0 then
+			task.wait()
+		end
 		local z = -rng:NextInteger(220, 390)
 		local tiers = rng:NextInteger(4, 6)
 		local base = rng:NextInteger(28, 40)
@@ -861,7 +1042,12 @@ function ChunkLibrary.BuildBackground(ctx, x0: number, x1: number)
 		{ zMin = 820, zMax = 1040, wMin = 240, wMax = 420, hMin = 220, hMax = 360, col = t.MountainColor, yOff = -140 },
 	}) do
 		x = x0 - 420
+		bgIter = 0
 		while x < x1 + 640 do
+			bgIter += 1
+			if bgIter % 30 == 0 then
+				task.wait()
+			end
 			local z = -rng:NextInteger(cfg.zMin, cfg.zMax)
 			local w = rng:NextInteger(cfg.wMin, cfg.wMax)
 			local h = rng:NextInteger(cfg.hMin, cfg.hMax)
@@ -872,7 +1058,11 @@ function ChunkLibrary.BuildBackground(ctx, x0: number, x1: number)
 	end
 
 	-- 밤하늘에 은은히 떠오르는 따뜻한 주황빛 풍등 (SkyLantern)
-	for _ = 1, math.floor(span / 60) do
+	local lanternTotal = math.floor(span / 60)
+	for li = 1, lanternTotal do
+		if li % 40 == 0 then
+			task.wait()
+		end
 		local px = x0 + rng:NextNumber() * span
 		local pz = -rng:NextNumber(55, 290)
 		local py = rng:NextNumber(18, 125)
@@ -883,7 +1073,12 @@ function ChunkLibrary.BuildBackground(ctx, x0: number, x1: number)
 
 	-- 전경 실루엣 (지붕선 아래 z +20..+26 소나무·벚꽃 가지)
 	x = x0
+	bgIter = 0
 	while x < x1 do
+		bgIter += 1
+		if bgIter % 25 == 0 then
+			task.wait()
+		end
 		local z = rng:NextNumber(20, 26)
 		local fy = rng:NextNumber(-26, -16)
 		part({ Name = "FgTrunk", Size = V3(1.6, 50, 1.6), CFrame = CF(x, fy - 25, z) * CFrame.Angles(0, 0, RAD(rng:NextNumber(-8, 8))), Color = Color3.fromRGB(46, 30, 26), Material = Enum.Material.Wood }, bg)

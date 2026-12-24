@@ -275,7 +275,7 @@ Remotes.WireAction.OnServerEvent:Connect(function(player: Player, action: any, a
 	if action == "Attach" and typeof(anchorPos) ~= "Vector3" then
 		return
 	end
-	local skinId = player:GetAttribute("WireSkin") or "wire_hemp"
+	local skinId = player:GetAttribute("WireSkin") or "wire_classic_rope"
 	for _, other in ipairs(Players:GetPlayers()) do
 		if other ~= player then
 			Remotes.WireAction:FireClient(other, player, action, anchorPos, skinId)
@@ -356,6 +356,21 @@ end)
 ------------------------------------------------------------------------
 -- Leaderboard ranking helper
 ------------------------------------------------------------------------
+local function computeScore(meters: number, coins: number, maxCombo: number, finished: boolean, finishTimeSec: number?): number
+	local sc = Config.Score
+	local score = meters * (sc.PerMeter or 10)
+		+ coins * (sc.PerCoin or 50)
+		+ maxCombo * (sc.PerMaxCombo or 100)
+	if finished then
+		score += sc.ClearBonus or 5000
+		if finishTimeSec and finishTimeSec > 0 then
+			local savedSec = math.max(0, (sc.TimeBonusRefSec or 240) - finishTimeSec)
+			score += math.floor(savedSec * (sc.TimeBonusPerSec or 25))
+		end
+	end
+	return math.max(0, math.floor(score))
+end
+
 local function computeStandings(): { { [string]: any } }
 	local list = {}
 	local startX = currentTrack and currentTrack.StartX or 0
@@ -366,6 +381,9 @@ local function computeStandings(): { { [string]: any } }
 		if r.Player.Parent then
 			local progress = math.clamp((r.MaxX - startX) / totalSpan, 0, 1)
 			local meters = math.max(0, math.floor((r.MaxX - startX) / Config.Track.StudsPerMeter))
+			local coinsTotal = r.Coins + r.ComboBonus
+			local finished = r.FinishRank ~= nil
+			local score = computeScore(meters, coinsTotal, r.MaxCombo, finished, r.FinishedAt)
 			table.insert(list, {
 				UserId = r.Player.UserId,
 				Name = r.Player.DisplayName,
@@ -374,7 +392,8 @@ local function computeStandings(): { { [string]: any } }
 				State = r.State,
 				FinishRank = r.FinishRank,
 				FinishedAt = r.FinishedAt,
-				Coins = r.Coins + r.ComboBonus,
+				Coins = coinsTotal,
+				Score = score,
 			})
 		end
 	end
@@ -585,6 +604,8 @@ local function runRace()
 						table.insert(finishOrder, p)
 						r.FinishRank = #finishOrder
 						p:SetAttribute("State", States.Finished)
+						local finishMeters = math.max(0, math.floor((r.MaxX - currentTrack.StartX) / Config.Track.StudsPerMeter))
+						local finishScore = computeScore(finishMeters, r.Coins + r.ComboBonus, r.MaxCombo, true, r.FinishedAt)
 
 						Remotes.RaceEvent:FireAllClients({
 							Kind = "PlayerFinished",
@@ -592,6 +613,7 @@ local function runRace()
 							Name = p.DisplayName,
 							Rank = r.FinishRank,
 							Time = r.FinishedAt,
+							Score = finishScore,
 						})
 
 						if not firstFinished then
@@ -667,8 +689,9 @@ local function runRace()
 			local mult = DataService.CoinMultiplier(p)
 			local finalEarned = DataService.AddCoins(p, rawTotal, true)
 
+			local finalScore = entry.Score or computeScore(entry.Meters, r.Coins + r.ComboBonus, r.MaxCombo, finished, r.FinishedAt)
 			local won = (r.FinishRank == 1) and (totalRacers >= Config.Match.MinPlayersForWin)
-			DataService.RecordRace(p, entry.Meters, won)
+			local rec = DataService.RecordRace(p, entry.Meters, won, r.FinishedAt, finalScore)
 
 			Remotes.RaceEvent:FireClient(p, {
 				Kind = "Results",
@@ -677,7 +700,14 @@ local function runRace()
 				Finished = finished,
 				FinishTime = r.FinishedAt,
 				Meters = entry.Meters,
+				Progress = entry.Progress,
 				MaxCombo = r.MaxCombo,
+				FinalScore = finalScore,
+				BestTimeMs = rec.BestTimeMs,
+				BestScore = rec.BestScore,
+				BestDistance = rec.BestDistance,
+				IsNewTimeRecord = rec.IsNewTimeRecord,
+				IsNewScoreRecord = rec.IsNewScoreRecord,
 				Breakdown = {
 					Placement = placementReward,
 					PickedCoins = r.Coins,

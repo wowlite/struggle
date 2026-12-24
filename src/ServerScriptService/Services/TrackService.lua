@@ -31,21 +31,37 @@ function TrackService.Clear()
 	TrackService.Current = nil
 end
 
-local function weightedPick(rng: Random, exclude: string?): string
+local function weightedPick(rng: Random, exclude: string?, progress: number?): string
+	local prog = progress or 0
 	local total = 0
 	local names = {}
+	local weights: { [string]: number } = {}
 	for name, chunk in pairs(ChunkLibrary.Chunks) do
-		if name ~= exclude then
+		local minProg = chunk.MinProgress or 0
+		if name ~= exclude and prog >= minProg then
 			table.insert(names, name)
+			local w = chunk.Weight
+			if chunk.IsTrap and prog >= 0.55 then
+				w *= 1.35
+			end
+			weights[name] = w
+		end
+	end
+	if #names == 0 then
+		for name, chunk in pairs(ChunkLibrary.Chunks) do
+			if not chunk.MinProgress then
+				table.insert(names, name)
+				weights[name] = chunk.Weight
+			end
 		end
 	end
 	table.sort(names)
 	for _, name in ipairs(names) do
-		total += ChunkLibrary.Chunks[name].Weight
+		total += weights[name]
 	end
 	local roll = rng:NextNumber() * total
 	for _, name in ipairs(names) do
-		roll -= ChunkLibrary.Chunks[name].Weight
+		roll -= weights[name]
 		if roll <= 0 then
 			return name
 		end
@@ -101,12 +117,13 @@ function TrackService.Build(themeId: string?, seed: number?)
 	local i = 0
 	while x < target - 40 do
 		i += 1
+		local progress = math.clamp((x - Config.Track.StartX) / Config.Track.LengthStuds, 0, 1)
 		if #prefabs > 0 and i > 2 and rng:NextNumber() < 0.25 then
 			x, top = placePrefab(ctx, prefabs[rng:NextInteger(1, #prefabs)], x, top)
 			last = nil
 		else
-			local name = intro[i] or weightedPick(rng, last)
-			x, top = ChunkLibrary.Chunks[name].Build(ctx, x, top)
+			local name = intro[i] or weightedPick(rng, last, progress)
+			x, top = ChunkLibrary.Chunks[name].Build(ctx, x, top, progress)
 			last = name
 		end
 		if i % 4 == 0 then

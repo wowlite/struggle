@@ -124,21 +124,22 @@ local function applyCharacterCosmetics(player: Player, character: Model)
 	CosmeticBuilder.ClearCharacter(character)
 
 	local equipped = profile.Equipped or {}
-	player:SetAttribute("WireSkin", equipped.Wire or "wire_hemp")
+	local skinId = CosmeticsData.ResolveId(equipped.Skin) or "skin_ninja_basic"
+	local wireId = CosmeticsData.ResolveId(equipped.Wire) or "wire_classic_rope"
+	local auraId = equipped.Aura and CosmeticsData.ResolveId(equipped.Aura) or nil
 
-	local trailDef = equipped.Trail and CosmeticsData.ById[equipped.Trail]
-	if trailDef then
-		CosmeticBuilder.BuildTrail(trailDef, root)
+	player:SetAttribute("SkinId", skinId)
+	player:SetAttribute("WireSkin", wireId)
+	player:SetAttribute("AuraId", auraId or "")
+
+	local skinDef = CosmeticsData.ById[skinId] or CosmeticsData.ById["skin_ninja_basic"]
+	if skinDef then
+		CosmeticBuilder.BuildSkin(skinDef, character)
 	end
 
-	local auraDef = equipped.Aura and CosmeticsData.ById[equipped.Aura]
+	local auraDef = auraId and CosmeticsData.ById[auraId]
 	if auraDef then
 		CosmeticBuilder.BuildAura(auraDef, character)
-	end
-
-	local outfitDef = equipped.Outfit and CosmeticsData.ById[equipped.Outfit]
-	if outfitDef then
-		CosmeticBuilder.BuildOutfit(outfitDef, character)
 	end
 
 	applyNameplate(player, character)

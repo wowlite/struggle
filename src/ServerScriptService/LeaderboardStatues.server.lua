@@ -155,7 +155,77 @@ local function buildStatue(pedestal: Instance, key: string, userId: number, stat
 	end
 end
 
-local function updateHallBoard(lobby: Instance, topWins: { { UserId: number, Value: number } })
+local function formatTimeMs(ms: number): string
+	if not ms or ms <= 0 then
+		return "--:--.--"
+	end
+	local totalSec = ms / 1000
+	local mins = math.floor(totalSec / 60)
+	local secs = math.floor(totalSec % 60)
+	local cs = math.floor((totalSec - math.floor(totalSec)) * 100)
+	return string.format("%02d:%02d.%02d", mins, secs, cs)
+end
+
+local function addBoardRow(gui: Instance, order: number, rank: number, name: string, valText: string, accent: Color3)
+	local rankColors = {
+		Color3.fromRGB(255, 210, 70),
+		Color3.fromRGB(210, 224, 240),
+		Color3.fromRGB(235, 155, 95),
+	}
+	local row = Instance.new("Frame")
+	row.BackgroundColor3 = rank <= 3 and Color3.fromRGB(48, 38, 86) or Color3.fromRGB(28, 24, 52)
+	row.BackgroundTransparency = 0.15
+	row.Size = UDim2.new(1, 0, 0, 32)
+	row.LayoutOrder = order
+	row.Parent = gui
+
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(0, 8)
+	c.Parent = row
+
+	local col = rankColors[rank] or Color3.fromRGB(220, 214, 244)
+	if rank <= 3 then
+		local st = Instance.new("UIStroke")
+		st.Color = col
+		st.Thickness = 1.5
+		st.Parent = row
+	end
+
+	local rankLabel = Instance.new("TextLabel")
+	rankLabel.BackgroundTransparency = 1
+	rankLabel.Position = UDim2.fromOffset(10, 0)
+	rankLabel.Size = UDim2.new(0, 48, 1, 0)
+	rankLabel.Font = Enum.Font.GothamBlack
+	rankLabel.Text = tostring(rank) .. "위"
+	rankLabel.TextScaled = true
+	rankLabel.TextColor3 = col
+	rankLabel.TextXAlignment = Enum.TextXAlignment.Left
+	rankLabel.Parent = row
+
+	local nameLabel = Instance.new("TextLabel")
+	nameLabel.BackgroundTransparency = 1
+	nameLabel.Position = UDim2.fromOffset(60, 0)
+	nameLabel.Size = UDim2.new(1, -172, 1, 0)
+	nameLabel.Font = Enum.Font.GothamBold
+	nameLabel.Text = name
+	nameLabel.TextScaled = true
+	nameLabel.TextColor3 = Color3.new(1, 1, 1)
+	nameLabel.TextXAlignment = Enum.TextXAlignment.Left
+	nameLabel.Parent = row
+
+	local valLabel = Instance.new("TextLabel")
+	valLabel.BackgroundTransparency = 1
+	valLabel.Position = UDim2.new(1, -108, 0, 0)
+	valLabel.Size = UDim2.new(0, 100, 1, 0)
+	valLabel.Font = Enum.Font.GothamBlack
+	valLabel.Text = valText
+	valLabel.TextScaled = true
+	valLabel.TextColor3 = accent
+	valLabel.TextXAlignment = Enum.TextXAlignment.Right
+	valLabel.Parent = row
+end
+
+local function updateHallBoard(lobby: Instance, snap: any)
 	local gui = lobby:FindFirstChild("BoardGui", true) :: SurfaceGui?
 	if not gui then
 		return
@@ -163,98 +233,89 @@ local function updateHallBoard(lobby: Instance, topWins: { { UserId: number, Val
 	gui:ClearAllChildren()
 
 	local pad = Instance.new("UIPadding")
-	pad.PaddingLeft = UDim.new(0, 18)
-	pad.PaddingRight = UDim.new(0, 18)
-	pad.PaddingTop = UDim.new(0, 14)
-	pad.PaddingBottom = UDim.new(0, 14)
+	pad.PaddingLeft = UDim.new(0, 16)
+	pad.PaddingRight = UDim.new(0, 16)
+	pad.PaddingTop = UDim.new(0, 12)
+	pad.PaddingBottom = UDim.new(0, 12)
 	pad.Parent = gui
 
 	local list = Instance.new("UIListLayout")
-	list.Padding = UDim.new(0, 8)
+	list.Padding = UDim.new(0, 5)
 	list.SortOrder = Enum.SortOrder.LayoutOrder
 	list.Parent = gui
 
 	local header = Instance.new("TextLabel")
 	header.BackgroundTransparency = 1
-	header.Size = UDim2.new(1, 0, 0, 48)
+	header.Size = UDim2.new(1, 0, 0, 38)
 	header.Font = Enum.Font.GothamBlack
-	header.Text = "🏆 최다 우승 TOP 10"
+	header.Text = "🏆 최단 클리어 / 최고 점수"
 	header.TextScaled = true
 	header.TextColor3 = Color3.fromRGB(255, 214, 80)
 	header.LayoutOrder = 0
 	header.Parent = gui
 
-	local rankColors = {
-		Color3.fromRGB(255, 210, 70),
-		Color3.fromRGB(210, 224, 240),
-		Color3.fromRGB(235, 155, 95),
-	}
+	local order = 1
+	local timeSec = Instance.new("TextLabel")
+	timeSec.BackgroundTransparency = 1
+	timeSec.Size = UDim2.new(1, 0, 0, 26)
+	timeSec.Font = Enum.Font.GothamBlack
+	timeSec.Text = "⏱ 최단 클리어 TOP 5"
+	timeSec.TextScaled = true
+	timeSec.TextColor3 = Color3.fromRGB(112, 232, 255)
+	timeSec.TextXAlignment = Enum.TextXAlignment.Left
+	timeSec.LayoutOrder = order
+	timeSec.Parent = gui
+	order += 1
 
-	if #topWins == 0 then
+	local fast = (snap and snap.FastestTime) or {}
+	if #fast == 0 then
 		local empty = Instance.new("TextLabel")
 		empty.BackgroundTransparency = 1
-		empty.Size = UDim2.new(1, 0, 0, 44)
+		empty.Size = UDim2.new(1, 0, 0, 26)
 		empty.Font = Enum.Font.GothamBold
-		empty.Text = "레이스에서 우승해 1위를 차지하세요!"
+		empty.Text = "완주하고 첫 기록을 세워보세요!"
 		empty.TextScaled = true
 		empty.TextColor3 = Color3.fromRGB(190, 180, 220)
-		empty.LayoutOrder = 1
+		empty.LayoutOrder = order
 		empty.Parent = gui
-		return
+		order += 1
+	else
+		for i = 1, math.min(5, #fast) do
+			local e = fast[i]
+			addBoardRow(gui, order, i, e.Name or getUsername(e.UserId), formatTimeMs(e.Value), Color3.fromRGB(120, 238, 255))
+			order += 1
+		end
 	end
 
-	for i, entry in ipairs(topWins) do
-		local row = Instance.new("Frame")
-		row.BackgroundColor3 = i <= 3 and Color3.fromRGB(48, 38, 86) or Color3.fromRGB(28, 24, 52)
-		row.BackgroundTransparency = 0.15
-		row.Size = UDim2.new(1, 0, 0, 44)
-		row.LayoutOrder = i
-		row.Parent = gui
+	local scoreSec = Instance.new("TextLabel")
+	scoreSec.BackgroundTransparency = 1
+	scoreSec.Size = UDim2.new(1, 0, 0, 26)
+	scoreSec.Font = Enum.Font.GothamBlack
+	scoreSec.Text = "⭐ 최고 점수 TOP 5"
+	scoreSec.TextScaled = true
+	scoreSec.TextColor3 = Color3.fromRGB(255, 224, 110)
+	scoreSec.TextXAlignment = Enum.TextXAlignment.Left
+	scoreSec.LayoutOrder = order
+	scoreSec.Parent = gui
+	order += 1
 
-		local c = Instance.new("UICorner")
-		c.CornerRadius = UDim.new(0, 10)
-		c.Parent = row
-
-		local col = rankColors[i] or Color3.fromRGB(220, 214, 244)
-		if i <= 3 then
-			local st = Instance.new("UIStroke")
-			st.Color = col
-			st.Thickness = 2
-			st.Parent = row
+	local topScore = (snap and snap.TopScore) or {}
+	if #topScore == 0 then
+		local empty = Instance.new("TextLabel")
+		empty.BackgroundTransparency = 1
+		empty.Size = UDim2.new(1, 0, 0, 26)
+		empty.Font = Enum.Font.GothamBold
+		empty.Text = "레이스를 달려 최고 점수에 도전!"
+		empty.TextScaled = true
+		empty.TextColor3 = Color3.fromRGB(190, 180, 220)
+		empty.LayoutOrder = order
+		empty.Parent = gui
+	else
+		for i = 1, math.min(5, #topScore) do
+			local e = topScore[i]
+			addBoardRow(gui, order, i, e.Name or getUsername(e.UserId), tostring(e.Value) .. "점", Color3.fromRGB(255, 224, 110))
+			order += 1
 		end
-
-		local rankLabel = Instance.new("TextLabel")
-		rankLabel.BackgroundTransparency = 1
-		rankLabel.Position = UDim2.fromOffset(12, 0)
-		rankLabel.Size = UDim2.new(0, 56, 1, 0)
-		rankLabel.Font = Enum.Font.GothamBlack
-		rankLabel.Text = tostring(i) .. "위"
-		rankLabel.TextScaled = true
-		rankLabel.TextColor3 = col
-		rankLabel.TextXAlignment = Enum.TextXAlignment.Left
-		rankLabel.Parent = row
-
-		local nameLabel = Instance.new("TextLabel")
-		nameLabel.BackgroundTransparency = 1
-		nameLabel.Position = UDim2.fromOffset(72, 0)
-		nameLabel.Size = UDim2.new(1, -168, 1, 0)
-		nameLabel.Font = Enum.Font.GothamBold
-		nameLabel.Text = getUsername(entry.UserId)
-		nameLabel.TextScaled = true
-		nameLabel.TextColor3 = Color3.new(1, 1, 1)
-		nameLabel.TextXAlignment = Enum.TextXAlignment.Left
-		nameLabel.Parent = row
-
-		local valLabel = Instance.new("TextLabel")
-		valLabel.BackgroundTransparency = 1
-		valLabel.Position = UDim2.new(1, -92, 0, 0)
-		valLabel.Size = UDim2.new(0, 82, 1, 0)
-		valLabel.Font = Enum.Font.GothamBlack
-		valLabel.Text = tostring(entry.Value) .. "승 🏆"
-		valLabel.TextScaled = true
-		valLabel.TextColor3 = Color3.fromRGB(255, 224, 110)
-		valLabel.TextXAlignment = Enum.TextXAlignment.Right
-		valLabel.Parent = row
 	end
 end
 
@@ -269,16 +330,17 @@ local function refresh()
 	local winsPedestal = lobby:FindFirstChild("Pedestal_Wins")
 	if winsPedestal and topWins[1] then
 		local w = topWins[1].Value
-		buildStatue(winsPedestal, "Wins", topWins[1].UserId, string.format("🏆 %d승", w), "aura_halo")
+		buildStatue(winsPedestal, "Wins", topWins[1].UserId, string.format("🏆 %d승", w), "aura_cosmic_nebula")
 	end
 
 	local donorPedestal = lobby:FindFirstChild("Pedestal_Donor")
 	if donorPedestal and topDonors[1] then
 		local r = topDonors[1].Value
-		buildStatue(donorPedestal, "Donor", topDonors[1].UserId, string.format("💎 %d R$", r), "aura_celestial")
+		buildStatue(donorPedestal, "Donor", topDonors[1].UserId, string.format("💎 %d R$", r), "aura_sandevistan")
 	end
 
-	updateHallBoard(lobby, topWins)
+	local snap = DataService.GetLeaderboardSnapshot(nil)
+	updateHallBoard(lobby, snap)
 end
 
 task.spawn(function()

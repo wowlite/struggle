@@ -146,8 +146,9 @@ local function createWireVisual()
 	if not rootPart then
 		return
 	end
-	local skinId = (LocalPlayer:GetAttribute("WireSkin") :: string?) or "wire_hemp"
-	local def = CosmeticsData.ById[skinId] or CosmeticsData.ById["wire_hemp"]
+	local rawSkinId = (LocalPlayer:GetAttribute("WireSkin") :: string?) or "wire_classic_rope"
+	local skinId = CosmeticsData.ResolveId(rawSkinId) or "wire_classic_rope"
+	local def = CosmeticsData.ById[skinId] or CosmeticsData.ById["wire_classic_rope"]
 
 	local originAtt = handAtt or rootAtt
 	if not originAtt then
