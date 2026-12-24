@@ -598,23 +598,20 @@ function CosmeticBuilder.CreateWire(def: any, att0: Attachment, att1: Attachment
 	}, folder)
 	table.insert(beams, main)
 
-	local glow
-	if style.Glow then
-		glow = new("Beam", {
-			Name = "Glow",
-			Attachment0 = att0,
-			Attachment1 = att1,
-			Color = seq,
-			Width0 = style.Width * 4,
-			Width1 = style.Width * 4,
-			LightEmission = 1,
-			LightInfluence = 0,
-			FaceCamera = true,
-			Segments = 16,
-			Transparency = NumberSequence.new(0.78),
-			ZOffset = -1,
-		}, folder)
-	end
+	local glow = new("Beam", {
+		Name = "Glow",
+		Attachment0 = att0,
+		Attachment1 = att1,
+		Color = seq,
+		Width0 = style.Width * 4,
+		Width1 = style.Width * 4,
+		LightEmission = 1,
+		LightInfluence = 0,
+		FaceCamera = true,
+		Segments = 16,
+		Transparency = NumberSequence.new(style.Glow and 0.78 or 0.94),
+		ZOffset = -1,
+	}, folder)
 
 	if style.Double or style.Emission >= 1 then
 		new("Beam", {
@@ -678,23 +675,48 @@ function CosmeticBuilder.CreateWire(def: any, att0: Attachment, att1: Attachment
 	local t = 0
 	local boltTimer = 0
 	local flashed = false
+	local tensionCharge = 0
+	local tensionSweet = false
+
+	function handle.SetTension(charge: number, inSweetSpot: boolean)
+		tensionCharge = math.clamp(charge, 0, 1)
+		tensionSweet = inSweetSpot
+	end
 
 	function handle.Update(dt: number)
 		t += dt
 		local p0, p1 = att0.WorldPosition, att1.WorldPosition
+		local widthMult = 1 + tensionCharge * 0.65 + (tensionSweet and (0.28 + math.sin(t * 28) * 0.18) or 0)
 		if style.Pulse then
-			local k = 1 + math.sin(t * 14) * 0.25
-			main.Width0 = style.Width * k
-			main.Width1 = style.Width * k
-			if glow then
-				glow.Transparency = NumberSequence.new(0.7 + math.sin(t * 14) * 0.1)
-			end
+			widthMult *= 1 + math.sin(t * 14) * 0.22
 		end
+		main.Width0 = style.Width * widthMult
+		main.Width1 = style.Width * widthMult
+		main.LightEmission = math.clamp((style.Emission or 0) + tensionCharge * 0.6 + (tensionSweet and 0.4 or 0), 0, 1)
+
+		if glow then
+			local baseAlpha = tensionSweet and 0.42 or (0.76 - tensionCharge * 0.22)
+			glow.Width0 = style.Width * (4 + tensionCharge * 2.5)
+			glow.Width1 = style.Width * (4 + tensionCharge * 2.5)
+			glow.Transparency = NumberSequence.new(math.clamp(baseAlpha + math.sin(t * 22) * 0.08, 0.2, 0.88))
+		end
+
 		if style.Rainbow then
-			local cs = hueShift(def.Colors, t * 0.35)
+			local cs = hueShift(def.Colors, t * (0.35 + tensionCharge * 0.5))
 			main.Color = cs
 			if glow then
 				glow.Color = cs
+			end
+		elseif tensionSweet then
+			local hot = ColorSequence.new(Color3.fromRGB(255, 245, 160), def.Colors[1], Color3.fromRGB(130, 245, 255))
+			main.Color = hot
+			if glow then
+				glow.Color = hot
+			end
+		else
+			main.Color = seq
+			if glow then
+				glow.Color = seq
 			end
 		end
 		if #bolts > 0 then
@@ -710,7 +732,7 @@ function CosmeticBuilder.CreateWire(def: any, att0: Attachment, att1: Attachment
 			end
 		end
 		for i, a in ipairs(carriers) do
-			local alpha = ((i - 1) / #carriers + t * 0.9) % 1
+			local alpha = ((i - 1) / #carriers + t * (0.9 + tensionCharge * 1.1)) % 1
 			a.WorldPosition = p0:Lerp(p1, alpha)
 		end
 		if not flashed and att1.Parent then
@@ -721,7 +743,7 @@ function CosmeticBuilder.CreateWire(def: any, att0: Attachment, att1: Attachment
 	function handle.Flash()
 		flashed = true
 		flashAtt.WorldPosition = att1.WorldPosition
-		flash:Emit(18)
+		flash:Emit(24)
 	end
 
 	function handle.Destroy()

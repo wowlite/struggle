@@ -36,6 +36,9 @@ ClientBus.State = {
 	Speed = 0,
 	SpeedRatio = 0,
 	Swinging = false,
+	SwingCharge = 0, -- 0..1 tension built while holding wire
+	InSweetSpot = false, -- true when releasing triggers PERFECT SLINGSHOT
+	SwingChain = 0, -- consecutive airborne wire swings without touching ground
 	Combo = 0,
 	RaceCoins = 0,
 	Phase = "Lobby",
@@ -44,6 +47,7 @@ ClientBus.State = {
 	TrackFinishX = 3000,
 	SpectateTarget = nil :: Player?,
 	TargetAnchor = nil :: BasePart?,
+	ActiveAnchorPos = nil :: Vector3?,
 }
 
 return ClientBus

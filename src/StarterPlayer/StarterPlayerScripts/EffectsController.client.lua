@@ -184,6 +184,101 @@ local function burstAt(pos: Vector3, preset: string, color: Color3, count: numbe
 	Debris:AddItem(att, 1.4)
 end
 
+local function getWireColor(): Color3
+	local skinId = (LocalPlayer:GetAttribute("WireSkin") :: string?) or "wire_hemp"
+	local def = CosmeticsData.ById[skinId]
+	if def and def.Colors and def.Colors[1] then
+		return def.Colors[1]
+	end
+	return Color3.fromRGB(110, 235, 255)
+end
+
+-- Dynamic sky grapple kunai/energy anchor (shown when grappling mid-air without a static lantern)
+local dynamicHook = Instance.new("Part")
+dynamicHook.Name = "DynamicSkyHook"
+dynamicHook.Shape = Enum.PartType.Ball
+dynamicHook.Size = Vector3.new(2.2, 2.2, 2.2)
+dynamicHook.Material = Enum.Material.Neon
+dynamicHook.Color = Color3.fromRGB(255, 224, 90)
+dynamicHook.Transparency = 1
+dynamicHook.Anchored = true
+dynamicHook.CanCollide = false
+dynamicHook.CanQuery = false
+dynamicHook.CanTouch = false
+dynamicHook.CastShadow = false
+dynamicHook.Parent = fxFolder
+
+local dynamicHookLight = Instance.new("PointLight")
+dynamicHookLight.Color = Color3.fromRGB(255, 224, 90)
+dynamicHookLight.Range = 20
+dynamicHookLight.Brightness = 0
+dynamicHookLight.Parent = dynamicHook
+
+local function hideDynamicHook()
+	dynamicHook.Transparency = 1
+	dynamicHookLight.Brightness = 0
+end
+
+local function spawnShockwave(pos: Vector3, color: Color3, maxRadius: number)
+	local ring = Instance.new("Part")
+	ring.Name = "Shockwave"
+	ring.Shape = Enum.PartType.Cylinder
+	ring.Size = Vector3.new(0.4, 2, 2)
+	ring.CFrame = CFrame.new(pos) * CFrame.Angles(0, math.rad(90), 0)
+	ring.Color = color
+	ring.Material = Enum.Material.Neon
+	ring.Transparency = 0.2
+	ring.Anchored = true
+	ring.CanCollide = false
+	ring.CanQuery = false
+	ring.CanTouch = false
+	ring.CastShadow = false
+	ring.Parent = fxFolder
+
+	local tw = TweenService:Create(ring, TweenInfo.new(0.32, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {
+		Size = Vector3.new(0.15, maxRadius * 2, maxRadius * 2),
+		Transparency = 1,
+	})
+	tw:Play()
+	Debris:AddItem(ring, 0.36)
+end
+
+local function spawnAfterimages(count: number, color: Color3)
+	task.spawn(function()
+		for i = 1, count do
+			local char = LocalPlayer.Character
+			if not char or not char.Parent then
+				break
+			end
+			local ghost = Instance.new("Model")
+			ghost.Name = "Afterimage"
+			ghost.Parent = fxFolder
+			for _, p in ipairs(char:GetChildren()) do
+				if p:IsA("BasePart") and p.Name ~= "HumanoidRootPart" and p.Transparency < 0.9 then
+					local clone = Instance.new("Part")
+					clone.Size = p.Size
+					clone.CFrame = p.CFrame
+					clone.Color = color
+					clone.Material = Enum.Material.Neon
+					clone.Transparency = 0.45 + (i - 1) * 0.08
+					clone.Anchored = true
+					clone.CanCollide = false
+					clone.CanQuery = false
+					clone.CanTouch = false
+					clone.CastShadow = false
+					clone.Parent = ghost
+					TweenService:Create(clone, TweenInfo.new(0.28, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+						Transparency = 1,
+						Size = p.Size * 0.85,
+					}):Play()
+				end
+			end
+			Debris:AddItem(ghost, 0.32)
+			task.wait(0.065)
+		end
+	end)
+end
+
 ClientBus.On("Jumped", function(pos: Vector3)
 	burstAt(pos - Vector3.new(0, 2.2, 0), "sparkle", Color3.fromRGB(220, 240, 255), 10, {
 		Speed = NumberRange.new(4, 10),
@@ -201,27 +296,73 @@ ClientBus.On("Landed", function(impact: number, pos: Vector3)
 	})
 end)
 
-ClientBus.On("WireReleased", function(pos: Vector3)
-	burstAt(pos, "spark", Color3.fromRGB(160, 235, 255), 14, {
+ClientBus.On("WireAttached", function(anchorPos: Vector3, isStatic: boolean?)
+	local col = isStatic and Color3.fromRGB(255, 224, 90) or getWireColor()
+	if not isStatic then
+		dynamicHook.Position = anchorPos
+		dynamicHook.Color = col
+		dynamicHook.Transparency = 0.1
+		dynamicHookLight.Color = col
+		dynamicHookLight.Brightness = 2.6
+	else
+		hideDynamicHook()
+	end
+	spawnShockwave(anchorPos, col, isStatic and 7 or 5)
+	burstAt(anchorPos, "spark", col, 16, {
 		Speed = NumberRange.new(8, 18),
 		Lifetime = NumberRange.new(0.2, 0.4),
 	})
 end)
 
+ClientBus.On("SweetSpotReady", function(anchorPos: Vector3)
+	local gold = Color3.fromRGB(255, 232, 100)
+	if dynamicHook.Transparency < 0.9 then
+		dynamicHook.Color = gold
+		dynamicHookLight.Color = gold
+		dynamicHookLight.Brightness = 4
+	end
+	spawnShockwave(anchorPos, gold, 8.5)
+	burstAt(anchorPos, "star", gold, 14, {
+		Speed = NumberRange.new(6, 16),
+		Size = NumberSequence.new(0.7, 0),
+		Lifetime = NumberRange.new(0.25, 0.45),
+	})
+end)
+
+ClientBus.On("WireReleased", function(pos: Vector3, isPerfect: boolean?, chain: number?)
+	hideDynamicHook()
+	local col = isPerfect and Color3.fromRGB(255, 224, 90) or getWireColor()
+	spawnShockwave(pos, col, isPerfect and 10 or 6)
+	if isPerfect then
+		spawnShockwave(pos, Color3.fromRGB(90, 245, 255), 14)
+	end
+	burstAt(pos, isPerfect and "star" or "spark", col, isPerfect and 28 or 16, {
+		Speed = NumberRange.new(10, isPerfect and 26 or 18),
+		Size = NumberSequence.new(isPerfect and 0.85 or 0.5, 0),
+		Lifetime = NumberRange.new(0.25, isPerfect and 0.55 or 0.4),
+	})
+	spawnAfterimages(isPerfect and math.min(4 + (chain or 1), 6) or 3, isPerfect and Color3.fromRGB(110, 240, 255) or col)
+end)
+
 ClientBus.On("BoostRing", function(pos: Vector3)
+	spawnShockwave(pos, Color3.fromRGB(255, 224, 90), 13)
 	burstAt(pos, "star", Color3.fromRGB(255, 224, 90), 28, {
 		Speed = NumberRange.new(10, 24),
 		Size = NumberSequence.new(0.9, 0),
 		Lifetime = NumberRange.new(0.4, 0.75),
 	})
+	spawnAfterimages(5, Color3.fromRGB(255, 224, 90))
 end)
 
 ClientBus.On("Stumbled", function(pos: Vector3)
+	hideDynamicHook()
 	burstAt(pos, "spark", Color3.fromRGB(255, 70, 90), 20, {
 		Speed = NumberRange.new(10, 20),
 		Lifetime = NumberRange.new(0.25, 0.5),
 	})
 end)
+
+ClientBus.On("FellOff", hideDynamicHook)
 
 ------------------------------------------------------------------------
 -- WireAnchor Lock-On Reticle
@@ -513,24 +654,45 @@ RunService.RenderStepped:Connect(function(dt: number)
 		ambientCarrier.Position = camPos + Vector3.new(18, 14, -22)
 	end
 
-	-- Target anchor lock-on reticle
+	-- Target anchor / active sky-hook lock-on reticle
 	local targetAnchor = ClientBus.State.TargetAnchor
 	local myState = LocalPlayer:GetAttribute("State") or States.Lobby
-	if myState == States.Racing and targetAnchor and targetAnchor.Parent then
-		reticleGui.Adornee = targetAnchor
-		reticleGui.Enabled = true
-		local pulse = 1 + math.sin(elapsed * 12) * 0.08
-		reticleRing.Size = UDim2.fromScale(0.84 * pulse, 0.84 * pulse)
-		reticleInner.Rotation = (elapsed * 140) % 360
+	if not ClientBus.State.Swinging and dynamicHook.Transparency < 1 then
+		hideDynamicHook()
+	end
+	local adornee: BasePart? = nil
+	if myState == States.Racing then
 		if ClientBus.State.Swinging then
-			reticleStroke.Color = Color3.fromRGB(90, 245, 255)
-			reticleInnerStroke.Color = Color3.fromRGB(255, 255, 255)
-			reticleLabel.Text = "RELEASE"
-			reticleLabel.TextColor3 = Color3.fromRGB(130, 245, 255)
+			adornee = (targetAnchor and targetAnchor.Parent) and targetAnchor or dynamicHook
+		elseif targetAnchor and targetAnchor.Parent then
+			adornee = targetAnchor
+		end
+	end
+
+	if adornee then
+		reticleGui.Adornee = adornee
+		reticleGui.Enabled = true
+		local inSweet = ClientBus.State.InSweetSpot
+		local charge = ClientBus.State.SwingCharge or 0
+		local pulse = 1 + math.sin(elapsed * (inSweet and 24 or 12)) * (inSweet and 0.14 or 0.08)
+		reticleRing.Size = UDim2.fromScale((0.84 + charge * 0.16) * pulse, (0.84 + charge * 0.16) * pulse)
+		reticleInner.Rotation = (elapsed * (inSweet and 320 or 140)) % 360
+		if ClientBus.State.Swinging then
+			if inSweet then
+				reticleStroke.Color = Color3.fromRGB(255, 224, 60)
+				reticleInnerStroke.Color = Color3.fromRGB(255, 255, 255)
+				reticleLabel.Text = "RELEASE!"
+				reticleLabel.TextColor3 = Color3.fromRGB(255, 236, 90)
+			else
+				reticleStroke.Color = Color3.fromRGB(90, 245, 255)
+				reticleInnerStroke.Color = Color3.fromRGB(255, 255, 255)
+				reticleLabel.Text = "SWINGING"
+				reticleLabel.TextColor3 = Color3.fromRGB(130, 245, 255)
+			end
 		else
 			reticleStroke.Color = Color3.fromRGB(255, 224, 90)
 			reticleInnerStroke.Color = Color3.fromRGB(255, 110, 90)
-			reticleLabel.Text = "HOLD"
+			reticleLabel.Text = "HOOK"
 			reticleLabel.TextColor3 = Color3.fromRGB(255, 236, 130)
 		end
 	else

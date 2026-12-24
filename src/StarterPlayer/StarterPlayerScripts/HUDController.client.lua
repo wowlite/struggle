@@ -816,6 +816,64 @@ ClientBus.On("BoostRing", function(worldPos: Vector3)
 	spawnWorldPopup(worldPos + Vector3.new(0, 3, 0), "⚡ BOOST!", P.Cyan, 46)
 end)
 
+-- Bottom-center Wire Tension / Sweet-Spot release bar (appears while holding a wire!)
+local swingGauge = UIKit.Panel({
+	Name = "SwingGauge",
+	AnchorPoint = Vector2.new(0.5, 1),
+	Position = UDim2.new(0.5, 0, 1, -34),
+	Size = UDim2.fromOffset(320, 56),
+	Colors = { C3(46, 32, 92), C3(20, 14, 46) },
+	StrokeColor = P.Cyan,
+	Radius = 20,
+	Visible = false,
+	ZIndex = 16,
+	Parent = raceGroup,
+})
+local swingGaugeStroke = swingGauge:FindFirstChildOfClass("UIStroke")
+local swingGaugeLabel = UIKit.Text({
+	Text = "🪝 CHARGING SWING...",
+	Font = UIKit.Fonts.Title,
+	TextColor3 = P.Cyan,
+	Position = UDim2.fromOffset(14, 4),
+	Size = UDim2.new(1, -28, 0, 24),
+	MaxTextSize = 20,
+	ZIndex = 18,
+	Parent = swingGauge,
+})
+local swingBarBg = UIKit.Create("Frame", {
+	BackgroundColor3 = C3(12, 10, 26),
+	Position = UDim2.fromOffset(16, 32),
+	Size = UDim2.new(1, -32, 0, 14),
+	ZIndex = 17,
+	Parent = swingGauge,
+})
+UIKit.Round(swingBarBg)
+UIKit.Stroke(swingBarBg, P.Ink, 2)
+local swingBarFill = UIKit.Create("Frame", {
+	BackgroundColor3 = Color3.new(1, 1, 1),
+	Size = UDim2.fromScale(0, 1),
+	ZIndex = 18,
+	Parent = swingBarBg,
+})
+UIKit.Round(swingBarFill)
+local swingBarGrad = UIKit.Gradient(swingBarFill, { P.Cyan, P.Gold }, 0)
+
+ClientBus.On("SweetSpotReady", function()
+	UIKit.Punch(swingGauge, 0.22)
+	UIKit.Punch(actionBtn, 0.16)
+end)
+
+ClientBus.On("WireReleased", function(worldPos: Vector3, isPerfect: boolean?, chain: number?)
+	local c = chain or 1
+	if isPerfect then
+		local text = c >= 3 and string.format("🐉 SKY CHAIN x%d!!", c)
+			or (c == 2 and "🔥 DOUBLE SLING!!" or "⚡ PERFECT SLING!")
+		spawnWorldPopup(worldPos + Vector3.new(0, 4.5, 0), text, c >= 2 and P.Gold or P.Cyan, c >= 2 and 50 or 44)
+	elseif c >= 2 then
+		spawnWorldPopup(worldPos + Vector3.new(0, 4, 0), string.format("🪝 AIR CHAIN x%d!", c), P.Cyan, 38)
+	end
+end)
+
 ClientBus.On("Stumbled", function(worldPos: Vector3)
 	currentCombo = 0
 	comboBox.Visible = false
@@ -1496,27 +1554,58 @@ RunService.RenderStepped:Connect(function()
 			end
 		end
 
-		-- Context-aware one-button ring state
+		-- Live Swing Tension & Sweet-Spot bar + context-aware one-button ring
 		if ClientBus.State.Swinging then
-			actionGrad.Color = ColorSequence.new(P.Cyan, P.CyanDeep)
-			actionStroke.Color = P.White
-			actionIcon.Text = "🚀"
-			actionLabel.Text = "RELEASE"
-			actionHint.Text = "LET GO TO BOOST"
-		elseif ClientBus.State.TargetAnchor ~= nil then
-			actionGrad.Color = ColorSequence.new(C3(215, 95, 255), C3(110, 35, 220))
-			actionStroke.Color = P.Gold
-			actionIcon.Text = "🪝"
-			actionLabel.Text = "HOLD WIRE"
-			actionHint.Text = "ANCHOR LOCKED!"
+			local charge = math.clamp(ClientBus.State.SwingCharge or 0, 0, 1)
+			local inSweet = ClientBus.State.InSweetSpot
+			swingGauge.Visible = true
+			swingBarFill.Size = UDim2.fromScale(math.clamp(charge, 0.06, 1), 1)
+
+			if inSweet then
+				swingGaugeLabel.Text = "🔥 RELEASE NOW!!"
+				swingGaugeLabel.TextColor3 = P.Gold
+				if swingGaugeStroke then
+					swingGaugeStroke.Color = P.Gold
+				end
+				swingBarGrad.Color = ColorSequence.new(P.Gold, C3(255, 110, 60))
+
+				actionGrad.Color = ColorSequence.new(C3(255, 236, 90), C3(255, 110, 40))
+				actionStroke.Color = P.White
+				actionIcon.Text = "🔥"
+				actionLabel.Text = "RELEASE!"
+				actionHint.Text = "PERFECT BOOST!"
+			else
+				swingGaugeLabel.Text = "🪝 HOLD • CHARGING..."
+				swingGaugeLabel.TextColor3 = P.Cyan
+				if swingGaugeStroke then
+					swingGaugeStroke.Color = P.Cyan
+				end
+				swingBarGrad.Color = ColorSequence.new(P.Cyan, P.Purple)
+
+				actionGrad.Color = ColorSequence.new(P.Cyan, P.CyanDeep)
+				actionStroke.Color = P.White
+				actionIcon.Text = "🚀"
+				actionLabel.Text = "HOLD..."
+				actionHint.Text = "RELEASE TO SLING"
+			end
 		else
-			actionGrad.Color = ColorSequence.new(P.Gold, P.GoldDeep)
-			actionStroke.Color = P.Ink
-			actionIcon.Text = "⬆️"
-			actionLabel.Text = "JUMP"
-			actionHint.Text = "SPACE / TAP"
+			swingGauge.Visible = false
+			if ClientBus.State.TargetAnchor ~= nil then
+				actionGrad.Color = ColorSequence.new(C3(215, 95, 255), C3(110, 35, 220))
+				actionStroke.Color = P.Gold
+				actionIcon.Text = "🪝"
+				actionLabel.Text = "HOLD WIRE"
+				actionHint.Text = "ANCHOR LOCKED!"
+			else
+				actionGrad.Color = ColorSequence.new(P.Gold, P.GoldDeep)
+				actionStroke.Color = P.Ink
+				actionIcon.Text = "⬆️"
+				actionLabel.Text = "JUMP / WIRE"
+				actionHint.Text = "TAP OR HOLD"
+			end
 		end
 	else
+		swingGauge.Visible = false
 		for _, edge in ipairs(edgeBars) do
 			edge.BackgroundTransparency = 1
 		end

@@ -19,16 +19,17 @@ Config.Version = "1.0.0"
 -- Movement (client: WireController)
 ------------------------------------------------------------------------
 Config.Movement = {
-	BaseSpeed = 38, -- studs/s at GO
-	MaxSpeed = 66, -- speed cap reached after ~90 s
-	SpeedRampPerSecond = 0.36, -- gradual acceleration
-	JumpPower = 58,
-	CoyoteTime = 0.11, -- jump allowed shortly after leaving a ledge
-	JumpBuffer = 0.14, -- press shortly before landing still jumps
-	MomentumDecay = 16, -- studs/s^2 : how fast swing momentum bleeds back to run speed
+	BaseSpeed = 44, -- brisk Gogunbuntu roof-running tempo
+	MaxSpeed = 78, -- top speed cap
+	SpeedRampPerSecond = 0.42, -- gradual acceleration
+	JumpPower = 62,
+	CoyoteTime = 0.12, -- jump allowed shortly after leaving a ledge
+	JumpBuffer = 0.16, -- press shortly before landing still jumps
+	MomentumDecay = 9.5, -- studs/s^2 on ground (keeps release momentum alive!)
+	AirMomentumDecay = 2.4, -- studs/s^2 in air (soar across rooftops!)
 	StumbleSpeedMult = 0.55,
-	StumbleTime = 0.65,
-	BoostRingSpeed = 26,
+	StumbleTime = 0.55,
+	BoostRingSpeed = 30,
 	ZLockTolerance = 0.35,
 }
 
@@ -36,35 +37,45 @@ Config.Movement = {
 -- Wire swing (client: WireController)
 ------------------------------------------------------------------------
 Config.Wire = {
-	MaxRange = 85,
-	MinHeightAbove = 4, -- anchor must be at least this far above the player
+	MaxRange = 88,
+	MinHeightAbove = 3, -- anchor must be at least this far above the player
 	MinForward = -6, -- anchor may be slightly behind
-	PreferredAngle = 48, -- degrees above the forward horizon (spec: ~45)
-	AnglePenalty = 0.55, -- score weight for angle deviation
-	HoldToWireDelay = 0.17, -- holding after a ground jump auto-fires the wire after this
-	ShootTime = 0.075, -- visual travel time of the hook
-	GravityMult = 1.12,
-	PumpAccel = 30, -- forward tangential push while swinging (the "손맛")
-	ReelInPerSecond = 0.07, -- rope shortens slightly => tighter, faster arc
-	MinRopeLength = 10,
-	MaxSwingSpeed = 120,
-	ReleaseBoost = Vector3.new(9, 22, 0), -- added on release
-	AutoReleaseOverAnchor = 1.5, -- auto-release when the player rises above anchor (+studs)
-	CooldownAfterRelease = 0.08,
+	PreferredAngle = 46, -- degrees above the forward horizon (~45 deg)
+	AnglePenalty = 0.5, -- score weight for angle deviation
+	-- Dynamic sky/eave grapple when no static WireAnchor is nearby (Gogunbuntu feel!)
+	DynamicEnabled = true,
+	DynamicRange = 34, -- rope length for mid-air dynamic grapple
+	DynamicAngle = 48, -- launch angle forward-up (degrees)
+	HoldToWireDelay = 0.095, -- snappy jump->hold auto-grapple
+	ShootTime = 0.045, -- razor-fast hook zip
+	Gravity = 165, -- tuned pendulum gravity (no double-gravity drag!)
+	PumpAccel = 56, -- strong tangential swing whip while holding
+	ReelInPerSecond = 0.14, -- rope tightens to whip you upward faster
+	MinRopeLength = 12,
+	MaxSwingSpeed = 138,
+	SweetSpotMinDeg = 6, -- angle past straight-down where upward sling feels best
+	SweetSpotMaxDeg = 72,
+	PerfectMinHold = 0.16, -- minimum swing hold before sweet-spot release counts as Perfect
+	HitStopDuration = 0.032, -- micro impact freeze-frame on Perfect release!
+	ReleaseBoost = Vector3.new(14, 24, 0), -- normal release pop
+	PerfectBoost = Vector3.new(26, 32, 0), -- explosive sweet-spot slingshot!
+	AnchorBonusSpeed = 8, -- extra speed when snapping onto a glowing WireAnchor
+	AutoReleaseOverAnchor = 3.5, -- auto-release when whipped high above anchor
+	CooldownAfterRelease = 0.05,
 }
 
 ------------------------------------------------------------------------
 -- Camera (client: Camera25D)
 ------------------------------------------------------------------------
 Config.Camera = {
-	Distance = 44, -- Z offset (spec: +30~40, a bit wider for the 3D backdrop)
-	Height = 6,
-	LookAhead = 0.28, -- seconds of velocity to lead
-	MaxLead = 18,
-	FOV = 52,
-	FOVBoost = 14, -- extra FOV at max speed
-	PositionSmooth = 9,
-	ShakeDecay = 4.5,
+	Distance = 46, -- Z offset for sweeping 2.5D depth
+	Height = 6.5,
+	LookAhead = 0.3, -- seconds of velocity to lead
+	MaxLead = 22,
+	FOV = 54,
+	FOVBoost = 16, -- extra FOV at max speed
+	PositionSmooth = 10,
+	ShakeDecay = 5.2,
 }
 
 ------------------------------------------------------------------------

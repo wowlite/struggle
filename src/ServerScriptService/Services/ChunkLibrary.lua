@@ -387,7 +387,7 @@ end
 local Chunks = {}
 
 Chunks.Hops = {
-	Weight = 3,
+	Weight = 2.5,
 	Build = function(ctx, x: number, top: number)
 		local rng = ctx.Rng
 		local n = rng:NextInteger(3, 4)
@@ -401,9 +401,16 @@ Chunks.Hops = {
 			local h = heights[i]
 			ctx:Building(cx, len, h)
 			ctx:CoinLine(V3(cx + 5, h + 3, 0), V3(cx + len - 6, h + 3, 0), math.floor(len / 6))
-			local gap = rng:NextInteger(9, 13)
+			local gap = rng:NextInteger(11, 16)
 			if i < n then
 				ctx:CoinArc(V3(cx + len - 1, h + 3.5, 0), V3(cx + len + gap + 1, heights[i + 1] + 3.5, 0), 6, 4)
+				-- Overhead sky-lantern anchor lets skilled runners wire-sling across multiple roofs!
+				if i % 2 == 1 then
+					local ax = cx + len + gap * 0.5
+					local ay = math.max(h, heights[i + 1]) + 28
+					ctx:Anchor(V3(ax, ay, 0))
+					ctx:CoinArc(V3(ax - 12, ay - 14, 0), V3(ax + 16, ay - 12, 0), -4, 5)
+				end
 			end
 			cx += len + gap
 		end
@@ -422,56 +429,58 @@ Chunks.LongRun = {
 			obstacleXs = { x + len * 0.28, x + len * 0.55, x + len * 0.8 }
 		end
 		local last = x + 6
-		for _, ox in ipairs(obstacleXs) do
+		for idx, ox in ipairs(obstacleXs) do
 			ctx:Obstacle(ox, top)
 			ctx:CoinLine(V3(last, top + 3, 0), V3(ox - 12, top + 3, 0), math.max(2, math.floor((ox - 12 - last) / 5)))
 			ctx:CoinArc(V3(ox - 9, top + 4, 0), V3(ox + 9, top + 4, 0), 7, 5)
+			-- High-speed wire route right above the obstacles
+			ctx:Anchor(V3(ox + 4, top + 30 + (idx % 2) * 3, 0))
 			last = ox + 12
 		end
 		ctx:CoinLine(V3(last, top + 3, 0), V3(x + len - 6, top + 3, 0), math.max(2, math.floor((x + len - 6 - last) / 5)))
-		return x + len + rng:NextInteger(9, 12), top
+		return x + len + rng:NextInteger(10, 14), top
 	end,
 }
 
 Chunks.WireGap = {
-	Weight = 3,
+	Weight = 3.5,
 	Build = function(ctx, x: number, top: number)
 		local rng = ctx.Rng
-		local l1 = rng:NextInteger(32, 42)
+		local l1 = rng:NextInteger(30, 40)
 		ctx:Building(x, l1, top)
 		ctx:CoinLine(V3(x + 5, top + 3, 0), V3(x + l1 - 5, top + 3, 0), math.floor(l1 / 6))
-		local gap = rng:NextInteger(52, 72)
+		local gap = rng:NextInteger(56, 78)
 		local gx = x + l1
 		local ax = gx + gap * 0.42
-		local ay = top + rng:NextInteger(27, 32)
+		local ay = top + rng:NextInteger(28, 33)
 		ctx:Anchor(V3(ax, ay, 0))
 		local top2 = ctx:NextTop(top, -5, 3)
 		ctx:CoinArc(V3(gx + 6, top + 4, 0), V3(gx + gap - 4, top2 + 5, 0), -8, 9)
-		if rng:NextNumber() < 0.45 then
-			ctx:BoostRing(V3(ax + 20, ay - 14, 0))
+		if rng:NextNumber() < 0.55 then
+			ctx:BoostRing(V3(ax + 22, ay - 13, 0))
 		end
 		local l2 = rng:NextInteger(44, 58)
 		ctx:Building(gx + gap, l2, top2)
 		ctx:CoinLine(V3(gx + gap + 8, top2 + 3, 0), V3(gx + gap + l2 - 5, top2 + 3, 0), math.floor(l2 / 7))
-		return gx + gap + l2 + rng:NextInteger(9, 12), top2
+		return gx + gap + l2 + rng:NextInteger(10, 14), top2
 	end,
 }
 
 Chunks.WireChain = {
-	Weight = 2,
+	Weight = 3,
 	Build = function(ctx, x: number, top: number)
 		local rng = ctx.Rng
 		local l1 = rng:NextInteger(28, 34)
 		ctx:Building(x, l1, top)
 		local gx = x + l1
-		local gap = rng:NextInteger(120, 165)
-		local n = math.max(3, math.floor(gap / 40))
+		local gap = rng:NextInteger(130, 175)
+		local n = math.max(3, math.floor(gap / 42))
 		local first = gx + 20
 		local lastX = gx + gap - 24
 		local prev
 		for i = 1, n do
 			local ax = first + (lastX - first) * ((i - 1) / (n - 1))
-			local ay = top + ((i % 2 == 0) and rng:NextInteger(30, 34) or rng:NextInteger(26, 30))
+			local ay = top + ((i % 2 == 0) and rng:NextInteger(31, 35) or rng:NextInteger(27, 31))
 			ctx:Anchor(V3(ax, ay, 0))
 			if prev then
 				ctx:CoinArc(V3(prev.X + 4, prev.Y - 20, 0), V3(ax - 4, ay - 20, 0), -6, 5)
