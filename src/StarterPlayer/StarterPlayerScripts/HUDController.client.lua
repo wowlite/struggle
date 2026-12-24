@@ -746,8 +746,8 @@ UIKit.Gradient(comboBarFill, { P.Gold, P.Red }, 0)
 local chainPill = UIKit.Panel({
 	Name = "ChainPill",
 	AnchorPoint = Vector2.new(0, 1),
-	Position = UDim2.new(0, 24, 1, -98),
-	Size = UDim2.fromOffset(234, 38),
+	Position = UDim2.new(0, 20, 1, -118),
+	Size = UDim2.fromOffset(224, 36),
 	Colors = { P.Red, P.RedDeep },
 	StrokeColor = P.Gold,
 	Radius = 14,
@@ -759,7 +759,7 @@ local chainPillText = UIKit.Text({
 	Text = "🔥 공중 체인 x2",
 	Font = UIKit.Fonts.Title,
 	TextColor3 = P.Gold,
-	MaxTextSize = 19,
+	MaxTextSize = 18,
 	ZIndex = 15,
 	Parent = chainPill,
 })
@@ -767,8 +767,8 @@ local chainPillText = UIKit.Text({
 local speedBox = UIKit.Panel({
 	Name = "SpeedBox",
 	AnchorPoint = Vector2.new(0, 1),
-	Position = UDim2.new(0, 24, 1, -24),
-	Size = UDim2.fromOffset(234, 66),
+	Position = UDim2.new(0, 20, 1, -52),
+	Size = UDim2.fromOffset(224, 60),
 	Colors = { P.PanelLight, P.Panel },
 	StrokeColor = P.Line,
 	Radius = 16,
@@ -781,16 +781,16 @@ local speedText = UIKit.Text({
 	Font = UIKit.Fonts.Title,
 	TextColor3 = P.Cyan,
 	TextXAlignment = Enum.TextXAlignment.Left,
-	Position = UDim2.fromOffset(16, 8),
-	Size = UDim2.new(1, -32, 0, 28),
-	MaxTextSize = 24,
+	Position = UDim2.fromOffset(14, 6),
+	Size = UDim2.new(1, -28, 0, 26),
+	MaxTextSize = 22,
 	ZIndex = 14,
 	Parent = speedBox,
 })
 local speedBarBg = UIKit.Create("Frame", {
 	BackgroundColor3 = P.Ink,
-	Position = UDim2.fromOffset(16, 42),
-	Size = UDim2.new(1, -32, 0, 12),
+	Position = UDim2.fromOffset(14, 38),
+	Size = UDim2.new(1, -28, 0, 11),
 	ZIndex = 14,
 	Parent = speedBox,
 })
@@ -804,6 +804,32 @@ local speedBarFill = UIKit.Create("Frame", {
 })
 UIKit.Round(speedBarFill)
 UIKit.Gradient(speedBarFill, { P.Cyan, P.Gold, P.Red }, 0)
+
+-- PC 전용 반투명 조작 안내 (시야 방해 최소화)
+local pcControlsHint = UIKit.Create("Frame", {
+	Name = "PCControlsHint",
+	AnchorPoint = Vector2.new(0, 1),
+	Position = UDim2.new(0, 20, 1, -14),
+	Size = UDim2.fromOffset(378, 30),
+	BackgroundColor3 = P.Ink,
+	BackgroundTransparency = 0.44,
+	ZIndex = 13,
+	Parent = raceGroup,
+})
+UIKit.Corner(pcControlsHint, 10)
+UIKit.Stroke(pcControlsHint, P.Line, 1.5, 0.45)
+UIKit.Text({
+	Text = "[Space] 점프   [좌클릭/Shift] 와이어   [R] 재시작",
+	Font = UIKit.Fonts.Body,
+	TextColor3 = C3(232, 236, 248),
+	TextTransparency = 0.08,
+	Position = UDim2.fromOffset(10, 0),
+	Size = UDim2.new(1, -20, 1, 0),
+	MaxTextSize = 14,
+	StrokeThickness = 1.2,
+	ZIndex = 14,
+	Parent = pcControlsHint,
+})
 
 -- Bottom-Right One-Button Medallion
 local actionBtn = UIKit.Create("TextButton", {
@@ -878,7 +904,7 @@ local actionLabel = UIKit.Text({
 	Parent = actionBtn,
 })
 local actionHint = UIKit.Text({
-	Text = "스페이스 / 터치",
+	Text = "Space / 좌클릭",
 	Font = UIKit.Fonts.Body,
 	TextColor3 = C3(255, 250, 220),
 	Position = UDim2.fromOffset(8, 94),
@@ -1762,9 +1788,9 @@ UserInputService.InputBegan:Connect(function(input: InputObject, gameProcessed: 
 	if gameProcessed then
 		return
 	end
-	-- 결과창이 열려 있을 때 R 키로 즉시 재도전
-	if resultsOverlay.Visible then
-		if input.KeyCode == Enum.KeyCode.R and ClientBus.State.ActivePanel == nil then
+	-- 플레이 중(Racing/Countdown)이든 사망/완주 결과창이든 R 키로 딜레이 없이 즉시 처음부터 재시작
+	if input.KeyCode == Enum.KeyCode.R and ClientBus.State.ActivePanel == nil then
+		if resultsOverlay.Visible or phase == "Racing" or phase == "Countdown" then
 			requestRetry()
 		end
 	end
@@ -1875,13 +1901,13 @@ RunService.RenderStepped:Connect(function(dt: number)
 				actionStroke.Color = P.Gold
 				actionIcon.Text = "◆"
 				actionLabel.Text = "와이어 홀드"
-				actionHint.Text = "처마 포착!"
+				actionHint.Text = "좌클릭 / Shift"
 			else
 				actionGrad.Color = ColorSequence.new(P.Gold, P.GoldDeep)
 				actionStroke.Color = P.Ink
 				actionIcon.Text = "▲"
 				actionLabel.Text = "점프"
-				actionHint.Text = "스페이스 / 터치"
+				actionHint.Text = "Space / 좌클릭"
 			end
 		end
 	else

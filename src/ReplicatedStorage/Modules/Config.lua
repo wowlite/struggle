@@ -29,6 +29,8 @@ Config.Tuning = {
 	-- [점프 & 중력]
 	JumpPower = 58,              -- 일반 점프 높이 힘
 	WorldGravity = 168,          -- 지붕 점프 중력
+	CoyoteTime = 0.12,           -- 지붕 끝에서 발이 떨어진 직후 점프 허용 시간 (초)
+	JumpBuffer = 0.12,           -- 착지 직전 미리 누른 점프 선입력 유지 시간 (초)
 
 	-- [와이어 자동 해제 수치] 손맛을 보고 여기만 바로 조절하세요!
 	WireMaxRange = 64,           -- 최대 사거리 (이 거리를 초과하면 강제 해제)
@@ -59,8 +61,8 @@ Config.Movement = {
 	SpeedRampPerSecond = 0, -- 시간 기반 급가속 제거
 	JumpPower = T.JumpPower,
 	WorldGravity = T.WorldGravity,
-	CoyoteTime = 0.13, -- 지붕 끝을 막 벗어난 직후에도 점프 허용
-	JumpBuffer = 0.16, -- 착지 직전 미리 누른 점프 입력 예약
+	CoyoteTime = T.CoyoteTime, -- 지붕 끝을 막 벗어난 직후에도 점프 허용
+	JumpBuffer = T.JumpBuffer, -- 착지 직전 미리 누른 점프 입력 예약
 	MomentumDecay = 12.0, -- 지상 감속률 (해제 후 안정적인 기본 속도로 빠르게 복귀)
 	AirMomentumDecay = 6.0, -- 공중 감속률 (studs/s^2)
 	StumbleSpeedMult = 0.58,
@@ -114,13 +116,14 @@ Config.Wire = {
 -- Camera (client: Camera25D)
 ------------------------------------------------------------------------
 Config.Camera = {
-	Distance = 46, -- 2.5D 측면 시야 거리
+	Distance = 48, -- 2.5D 측면 시야 거리
 	Height = 6.5,
-	LookAhead = 0.32, -- 전방 시야 확보를 위한 속도 리드
-	MaxLead = 18,
+	LeftOffsetRatio = 0.30, -- 캐릭터를 화면 좌측 약 30~35% 지점에 배치하는 가로 오프셋 비율
+	LookAhead = 0.08, -- 속도에 따른 미세한 추가 전방 리드
+	MaxLead = 6,
 	FOV = 54,
 	FOVBoost = 12, -- 최대 속도 시 은은한 FOV 확장
-	PositionSmooth = 9,
+	PositionSmooth = 8.5,
 	ShakeDecay = 5.2,
 }
 
@@ -298,6 +301,8 @@ Config.Statues = {
 Config.Sounds = {
 	Coin = "rbxasset://sounds/electronicpingshort.wav",
 	Wire = "rbxasset://sounds/swordlunge.wav",
+	WireClink = "rbxasset://sounds/collide.wav",
+	WireLatch = "rbxasset://sounds/clickfast.wav",
 	WireMiss = "rbxasset://sounds/swoosh.wav",
 	Release = "rbxasset://sounds/swoosh.wav",
 	Jump = "rbxasset://sounds/action_jump.mp3",

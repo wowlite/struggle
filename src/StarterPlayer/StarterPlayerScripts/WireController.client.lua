@@ -83,6 +83,7 @@ local wasGrounded = false
 local coyoteTimer = 0
 local jumpBuffer = 0
 local holding = false
+local holdingWire = false
 local holdTime = 0
 local jumpedThisPress = false
 local releaseCooldown = 0
@@ -357,7 +358,9 @@ local function tryAttachWire(playMissFx: boolean?): boolean
 
 	createWireVisual()
 	Remotes.WireAction:FireServer("Attach", wireAnchorPos)
-	UIKit.PlaySound(Config.Sounds.Wire, 0.58, isRoofEdge and 1.12 or 0.98)
+	UIKit.PlaySound(Config.Sounds.Wire, 0.48, isRoofEdge and 1.24 or 1.14)
+	UIKit.PlaySound(Config.Sounds.WireClink or Config.Sounds.Stumble, 0.36, isRoofEdge and 2.35 or 2.15)
+	UIKit.PlaySound(Config.Sounds.WireLatch or Config.Sounds.Countdown, 0.34, 1.85)
 	ClientBus.Fire("WireAttached", wireAnchorPos, true)
 	ClientBus.Fire("CameraShake", 0.18)
 	return true
@@ -415,31 +418,82 @@ local function onActionRelease()
 	end
 end
 
-ContextActionService:BindActionAtPriority("WireRushAction", function(_, inputState)
+local function onJumpPress()
+	if not isRacing() or swinging then
+		return
+	end
+	if grounded or coyoteTimer > 0 then
+		doJump()
+	else
+		jumpBuffer = Config.Movement.JumpBuffer
+	end
+end
+
+local function onWirePress()
+	if not isRacing() then
+		return
+	end
+	holdingWire = true
+	if not swinging then
+		if not grounded then
+			tryAttachWire(true)
+		else
+			local target = rootPart and findBestAnchor(rootPart.Position) or nil
+			if target and CollectionService:HasTag(target, "RoofEdge") then
+				tryAttachWire(true)
+			elseif not target then
+				triggerWireMiss()
+			end
+		end
+	end
+end
+
+local function onWireRelease()
+	holdingWire = false
+	if swinging and not holding then
+		detachWire(true)
+	end
+end
+
+ContextActionService:BindActionAtPriority("WireRushJump", function(_, inputState)
 	if not isRacing() then
 		return Enum.ContextActionResult.Pass
 	end
 	if inputState == Enum.UserInputState.Begin then
-		onActionPress()
-		return Enum.ContextActionResult.Sink
-	elseif inputState == Enum.UserInputState.End then
-		onActionRelease()
-		return Enum.ContextActionResult.Sink
+		onJumpPress()
 	end
 	return Enum.ContextActionResult.Sink
 end, false, Enum.ContextActionPriority.High.Value + 50, Enum.KeyCode.Space, Enum.KeyCode.W, Enum.KeyCode.Up)
+
+ContextActionService:BindActionAtPriority("WireRushWire", function(_, inputState)
+	if not isRacing() then
+		return Enum.ContextActionResult.Pass
+	end
+	if inputState == Enum.UserInputState.Begin then
+		onWirePress()
+	elseif inputState == Enum.UserInputState.End then
+		onWireRelease()
+	end
+	return Enum.ContextActionResult.Sink
+end, false, Enum.ContextActionPriority.High.Value + 50, Enum.KeyCode.LeftShift, Enum.KeyCode.RightShift)
 
 UserInputService.InputBegan:Connect(function(input, gameProcessed)
 	if gameProcessed or not isRacing() then
 		return
 	end
-	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+	if input.UserInputType == Enum.UserInputType.MouseButton1 then
+		onWirePress()
+	elseif input.UserInputType == Enum.UserInputType.Touch then
 		onActionPress()
 	end
 end)
 
 UserInputService.InputEnded:Connect(function(input)
-	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+	if input.UserInputType == Enum.UserInputType.MouseButton1 then
+		if holdingWire or (swinging and not holding) then
+			onWireRelease()
+		end
+	elseif input.UserInputType == Enum.UserInputType.Touch then
 		if holding or swinging then
 			onActionRelease()
 		end
@@ -534,6 +588,7 @@ local function resetRunVars()
 	swingChain = 0
 	ClientBus.State.SwingChain = 0
 	holding = false
+	holdingWire = false
 	holdTime = 0
 	jumpedThisPress = false
 	jumpBuffer = 0
@@ -579,6 +634,7 @@ LocalPlayer:GetAttributeChangedSignal("State"):Connect(function()
 		hitStopTimer = 0
 		pendingLaunchVel = nil
 		holding = false
+		holdingWire = false
 	end
 end)
 
@@ -762,14 +818,16 @@ RunService.Heartbeat:Connect(function(dt: number)
 		if not wasGrounded then
 			swingChain = 0
 			ClientBus.State.SwingChain = 0
-			if lastAirVy < -14 then
-				if animator then
+			if lastAirVy < -4 then
+				if lastAirVy < -10 and animator then
 					animator.TriggerLand()
 				end
-				UIKit.PlaySound(Config.Sounds.Land, 0.35, 1.0)
+				local landVol = math.clamp(0.22 + math.abs(lastAirVy) * 0.0045, 0.24, 0.44)
+				local landPitch = 1.06 + math.random() * 0.1
+				UIKit.PlaySound(Config.Sounds.Land, landVol, landPitch)
 				ClientBus.Fire("Landed", math.abs(lastAirVy), rootPart.Position)
 				if lastAirVy < -45 then
-					ClientBus.Fire("CameraShake", 0.35)
+					ClientBus.Fire("CameraShake", 0.32)
 				end
 			end
 		end
@@ -790,6 +848,8 @@ RunService.Heartbeat:Connect(function(dt: number)
 			local justPassedDelay = jumpedThisPress and prevHold < delayNeeded
 			tryAttachWire(justPassedDelay)
 		end
+	elseif holdingWire and not swinging and not grounded then
+		tryAttachWire(false)
 	end
 
 	-- Base speed ramp + momentum carry

@@ -343,20 +343,46 @@ ClientBus.On("Jumped", function(pos: Vector3)
 end)
 
 ClientBus.On("Landed", function(impact: number, pos: Vector3)
-	local count = math.clamp(math.floor(impact / 4), 6, 16)
-	burstAt(pos - Vector3.new(0, 2.4, 0), "sparkle", Color3.fromRGB(244, 232, 206), count, {
-		Speed = NumberRange.new(4, 11),
-		Size = NumberSequence.new(0.48, 0),
-		Lifetime = NumberRange.new(0.2, 0.38),
+	local footPos = pos - Vector3.new(0, 2.6, 0)
+	local puffCount = math.clamp(math.floor(impact / 5) + 4, 6, 12)
+	burstAt(footPos, "smoke", Color3.fromRGB(205, 198, 186), puffCount, {
+		Color = ColorSequence.new(Color3.fromRGB(208, 202, 190), Color3.fromRGB(132, 128, 122)),
+		LightEmission = 0,
+		LightInfluence = 0.4,
+		Size = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0.28),
+			NumberSequenceKeypoint.new(0.45, 0.56),
+			NumberSequenceKeypoint.new(1, 0.85),
+		}),
+		Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0.46),
+			NumberSequenceKeypoint.new(1, 1),
+		}),
+		Speed = NumberRange.new(2, 6),
+		Drag = 5,
+		Lifetime = NumberRange.new(0.22, 0.42),
+		Acceleration = Vector3.new(-2, 2.5, 0),
+	})
+	burstAt(footPos, "sparkle", Color3.fromRGB(218, 212, 198), math.clamp(math.floor(impact / 8) + 3, 4, 8), {
+		LightEmission = 0.15,
+		Speed = NumberRange.new(3, 8),
+		Size = NumberSequence.new(0.18, 0),
+		Lifetime = NumberRange.new(0.18, 0.32),
+		Acceleration = Vector3.new(0, -14, 0),
 	})
 end)
 
 ClientBus.On("WireAttached", function(anchorPos: Vector3)
-	local col = Color3.fromRGB(255, 218, 96)
-	spawnShockwave(anchorPos, col, 6.5)
-	burstAt(anchorPos, "spark", col, 16, {
-		Speed = NumberRange.new(7, 16),
-		Lifetime = NumberRange.new(0.2, 0.4),
+	burstAt(anchorPos, "spark", Color3.fromRGB(255, 226, 128), 14, {
+		Size = NumberSequence.new(0.24, 0),
+		Speed = NumberRange.new(8, 18),
+		Drag = 7,
+		Lifetime = NumberRange.new(0.14, 0.28),
+	})
+	burstAt(anchorPos, "sparkle", Color3.fromRGB(255, 250, 224), 6, {
+		Size = NumberSequence.new(0.22, 0),
+		Speed = NumberRange.new(3, 8),
+		Lifetime = NumberRange.new(0.10, 0.20),
 	})
 end)
 
@@ -506,9 +532,10 @@ local function collectCoin(entry: CoinEntry)
 	end
 	localLastCoinTime = now
 
+	local comboStep = (localCombo - 1) * 0.04
 	if kind == "Bonus" then
 		-- 용문양 은화: 작고 깔끔한 은빛/비취 반짝임
-		local pitch = math.min(1.24 + (localCombo - 1) * 0.025, 1.9)
+		local pitch = math.min(1.06 + comboStep, 1.5)
 		UIKit.PlaySound(Config.Sounds.Coin, 0.5, pitch)
 		burstAt(pos, "sparkle", Color3.fromRGB(168, 236, 206), 12, {
 			Speed = NumberRange.new(4, 10),
@@ -518,7 +545,8 @@ local function collectCoin(entry: CoinEntry)
 		})
 	elseif kind == "Boost" then
 		-- 비취·루비 보석 결정: 작고 깔끔한 금빛/옥빛 반짝임 (급가속 없음)
-		UIKit.PlaySound(Config.Sounds.Go, 0.5, 1.44)
+		local pitch = math.min(1.10 + comboStep, 1.5)
+		UIKit.PlaySound(Config.Sounds.Go, 0.48, pitch)
 		burstAt(pos, "sparkle", Color3.fromRGB(142, 238, 202), 14, {
 			Speed = NumberRange.new(4, 11),
 			Size = NumberSequence.new(0.3, 0),
@@ -533,7 +561,7 @@ local function collectCoin(entry: CoinEntry)
 		})
 	else
 		-- 일반 엽전: 작고 깔끔한 금빛 반짝임
-		local pitch = math.min(1.0 + (localCombo - 1) * 0.03, 1.8)
+		local pitch = math.min(1.0 + comboStep, 1.5)
 		UIKit.PlaySound(Config.Sounds.Coin, 0.42, pitch)
 		burstAt(pos, "sparkle", Color3.fromRGB(255, 220, 112), 10, {
 			Speed = NumberRange.new(3, 8),

@@ -7,6 +7,8 @@
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
+local ContextActionService = game:GetService("ContextActionService")
+local UserInputService = game:GetService("UserInputService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Modules = ReplicatedStorage:WaitForChild("Modules")
@@ -17,6 +19,9 @@ local LocalPlayer = Players.LocalPlayer
 local States = Config.States
 
 local inSideView = false
+local forceSnap = false
+local savedMinZoom: number? = nil
+local savedMaxZoom: number? = nil
 local camPos = Vector3.new(0, 10, Config.Camera.Distance)
 local lookPos = Vector3.new(8, 6, 0)
 local curFov = Config.Camera.FOV
@@ -25,6 +30,10 @@ local fovPunch = 0
 local zoomPunch = 0
 local shakePower = 0
 local shakeTime = 0
+
+LocalPlayer:GetAttributeChangedSignal("RunId"):Connect(function()
+	forceSnap = true
+end)
 
 ClientBus.On("CameraShake", function(amount: number)
 	shakePower = math.max(shakePower, amount or 0.6)
@@ -74,6 +83,13 @@ local function isSideViewActive(): boolean
 	return myState ~= States.Lobby
 end
 
+ContextActionService:BindActionAtPriority("Camera25DLock", function()
+	if isSideViewActive() then
+		return Enum.ContextActionResult.Sink
+	end
+	return Enum.ContextActionResult.Pass
+end, false, Enum.ContextActionPriority.High.Value + 100, Enum.UserInputType.MouseButton2, Enum.UserInputType.MouseWheel)
+
 RunService:BindToRenderStep("Camera25D", Enum.RenderPriority.Camera.Value + 1, function(dt: number)
 	local camera = workspace.CurrentCamera
 	if not camera then
@@ -84,10 +100,19 @@ RunService:BindToRenderStep("Camera25D", Enum.RenderPriority.Camera.Value + 1, f
 	if not active then
 		if inSideView then
 			inSideView = false
+			forceSnap = false
 			fovPunch = 0
 			zoomPunch = 0
 			camera.CameraType = Enum.CameraType.Custom
 			camera.FieldOfView = 70
+			if savedMinZoom ~= nil then
+				LocalPlayer.CameraMinZoomDistance = savedMinZoom
+				savedMinZoom = nil
+			end
+			if savedMaxZoom ~= nil then
+				LocalPlayer.CameraMaxZoomDistance = savedMaxZoom
+				savedMaxZoom = nil
+			end
 		end
 		return
 	end
@@ -97,6 +122,9 @@ RunService:BindToRenderStep("Camera25D", Enum.RenderPriority.Camera.Value + 1, f
 		return
 	end
 
+	camera.CameraType = Enum.CameraType.Scriptable
+	UserInputService.MouseBehavior = Enum.MouseBehavior.Default
+
 	-- Decay spring punches smoothly
 	fovPunch *= math.exp(-5.5 * dt)
 	zoomPunch *= math.exp(-4.8 * dt)
@@ -105,25 +133,42 @@ RunService:BindToRenderStep("Camera25D", Enum.RenderPriority.Camera.Value + 1, f
 	local vel = root.AssemblyLinearVelocity
 	local swinging = ClientBus.State.Swinging
 	local charge = ClientBus.State.SwingCharge or 0
-	local leadX = math.clamp(vel.X * Config.Camera.LookAhead + 7.5, 4, Config.Camera.MaxLead + 8)
-	local leadY = math.clamp(vel.Y * 0.09, -4, 7) + (swinging and 3.8 or 0)
-	local zDist = Config.Camera.Distance + zoomPunch + (swinging and (charge * 3.5) or 0)
 
-	-- Slightly offset eye & look targets create rich 3D depth across roof eaves and background layers
-	local targetCam = Vector3.new(pos.X + leadX - 3.5, math.max(pos.Y + Config.Camera.Height + leadY, -14), zDist)
-	local targetLook = Vector3.new(pos.X + leadX + 3.0, math.max(pos.Y + 2.5 + leadY * 0.6, -18), -4)
+	-- PC 와이드 화면 좌측 30~35%에 캐릭터를 배치해 전방 지붕·낭떠러지 시야를 넓게 확보
+	local vp = camera.ViewportSize
+	local aspect = math.clamp(vp.X / math.max(vp.Y, 1), 1.0, 2.5)
+	local zDist = Config.Camera.Distance + zoomPunch + (swinging and (charge * 3.5) or 0)
+	local halfWidth = zDist * math.tan(math.rad(curFov * 0.5)) * aspect
+	local baseForward = halfWidth * (Config.Camera.LeftOffsetRatio or 0.30)
+	local velLead = math.clamp(vel.X * Config.Camera.LookAhead, 0, Config.Camera.MaxLead)
+	local forwardX = baseForward + velLead
+	local leadY = math.clamp(vel.Y * 0.085, -4, 7) + (swinging and 3.2 or 0)
+
+	local targetCam = Vector3.new(pos.X + forwardX - 1.8, math.max(pos.Y + Config.Camera.Height + leadY, -14), zDist)
+	local targetLook = Vector3.new(pos.X + forwardX + 1.8, math.max(pos.Y + 2.5 + leadY * 0.6, -18), -4)
 
 	if not inSideView then
 		inSideView = true
-		camera.CameraType = Enum.CameraType.Scriptable
+		forceSnap = false
+		if savedMinZoom == nil then
+			savedMinZoom = LocalPlayer.CameraMinZoomDistance
+		end
+		if savedMaxZoom == nil then
+			savedMaxZoom = LocalPlayer.CameraMaxZoomDistance
+		end
+		LocalPlayer.CameraMinZoomDistance = Config.Camera.Distance
+		LocalPlayer.CameraMaxZoomDistance = Config.Camera.Distance
 		camPos = targetCam
 		lookPos = targetLook
 		curFov = Config.Camera.FOV
 		curRoll = 0
+	elseif forceSnap or (targetCam - camPos).Magnitude > 120 then
+		forceSnap = false
+		camPos = targetCam
+		lookPos = targetLook
 	else
-		camera.CameraType = Enum.CameraType.Scriptable
 		local alpha = 1 - math.exp(-Config.Camera.PositionSmooth * dt)
-		local alphaY = 1 - math.exp(-(Config.Camera.PositionSmooth * 0.78) * dt)
+		local alphaY = 1 - math.exp(-(Config.Camera.PositionSmooth * 0.72) * dt)
 		camPos = Vector3.new(
 			camPos.X + (targetCam.X - camPos.X) * alpha,
 			camPos.Y + (targetCam.Y - camPos.Y) * alphaY,
