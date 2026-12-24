@@ -18,6 +18,7 @@
         "Announce": { "$className": "RemoteEvent" },
         "BuyItem": { "$className": "RemoteEvent" },
         "Stumble": { "$className": "RemoteEvent" },
+        "RunAction": { "$className": "RemoteEvent" },
         "GachaRoll": { "$className": "RemoteFunction" },
         "EquipItem": { "$className": "RemoteFunction" },
         "GetProfile": { "$className": "RemoteFunction" },

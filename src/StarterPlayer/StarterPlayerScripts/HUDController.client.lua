@@ -15,6 +15,7 @@
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Modules = ReplicatedStorage:WaitForChild("Modules")
@@ -39,13 +40,15 @@ local profileCoins = 0
 local profileWins = 0
 local profileBestDistance = 0
 local serverBoostUntil = 0
-local phase = "Lobby"
-local phaseEndsAt = 0
-local themeName = "달빛 광장"
+local phase = "Ready"
+local themeName = "달빛 한옥 기와"
 local latestStandings: { any } = {}
 local lastRank = 0
 local comboResetAt = 0
 local currentCombo = 0
+local runStartClock = 0
+local standbyReadyAt = 0
+local lastRunActionAt = 0
 
 ------------------------------------------------------------------------
 -- 1. Speed-Lines Screen Edge Glow (during fast sprints / wire slings)
@@ -263,6 +266,45 @@ local lobbyGroup = UIKit.Create("Frame", {
 	Parent = root,
 })
 
+local resultsOverlayRef: Frame? = nil
+
+local function requestStart()
+	local now = os.clock()
+	if now - lastRunActionAt < 0.3 then
+		return
+	end
+	lastRunActionAt = now
+	UIKit.PlaySound(Config.Sounds.Click, 0.5, 1.15)
+	Remotes.RunAction:FireServer("Start")
+end
+
+local function requestRetry()
+	local now = os.clock()
+	if now - lastRunActionAt < 0.3 then
+		return
+	end
+	lastRunActionAt = now
+	if resultsOverlayRef then
+		resultsOverlayRef.Visible = false
+	end
+	UIKit.PlaySound(Config.Sounds.Click, 0.5, 1.2)
+	Remotes.RunAction:FireServer("Retry")
+end
+
+local function requestLobby()
+	local now = os.clock()
+	if now - lastRunActionAt < 0.3 then
+		return
+	end
+	lastRunActionAt = now
+	if resultsOverlayRef then
+		resultsOverlayRef.Visible = false
+	end
+	standbyReadyAt = now + 0.35
+	UIKit.PlaySound(Config.Sounds.Click, 0.45, 0.95)
+	Remotes.RunAction:FireServer("Lobby")
+end
+
 local lobbyBanner = UIKit.Panel({
 	Name = "LobbyStatus",
 	AnchorPoint = Vector2.new(0.5, 0),
@@ -276,8 +318,8 @@ local lobbyBanner = UIKit.Panel({
 	Parent = lobbyGroup,
 })
 UIKit.EaveCrest(lobbyBanner, C3(44, 48, 60), P.Gold, 11)
-local lobbyStatusText = UIKit.Text({
-	Text = "🌙 다음 레이스 곧 시작!",
+UIKit.Text({
+	Text = "🌙 고군분투 와이어",
 	Font = UIKit.Fonts.Title,
 	TextColor3 = P.White,
 	Position = UDim2.fromOffset(18, 8),
@@ -287,7 +329,7 @@ local lobbyStatusText = UIKit.Text({
 	Parent = lobbyBanner,
 })
 local lobbySubText = UIKit.Text({
-	Text = "🏮 달빛 광장 • 최고 기록: 0m",
+	Text = "🏮 달빛 한옥 지붕 • 최고 기록: 0m",
 	Font = UIKit.Fonts.Body,
 	TextColor3 = P.Gold,
 	Position = UDim2.fromOffset(18, 44),
@@ -360,12 +402,29 @@ for i, d in ipairs(dockDefs) do
 	end
 end
 
--- Lobby hint plaque at bottom
+-- 수동 시작 [▶ 게임 시작] 메인 버튼 + 하단 조작 안내
+local startBtn = UIKit.Button({
+	Name = "StartGameBtn",
+	Icon = "▶",
+	Text = "게임 시작",
+	AnchorPoint = Vector2.new(0.5, 1),
+	Position = UDim2.new(0.5, 0, 1, -72),
+	Size = UDim2.fromOffset(320, 72),
+	Colors = { P.Green, P.GreenDeep },
+	TextSize = 30,
+	IconSize = 28,
+	Radius = 22,
+	ZIndex = 12,
+	OnClick = requestStart,
+	Parent = lobbyGroup,
+})
+UIKit.Shine(startBtn.Face, 1.8, 0.52)
+
 local lobbyTip = UIKit.Panel({
 	Name = "ControlsTip",
 	AnchorPoint = Vector2.new(0.5, 1),
-	Position = UDim2.new(0.5, 0, 1, -22),
-	Size = UDim2.fromOffset(660, 44),
+	Position = UDim2.new(0.5, 0, 1, -18),
+	Size = UDim2.fromOffset(660, 42),
 	Colors = { P.PanelLight, P.Panel },
 	StrokeColor = P.Line,
 	Radius = 18,
@@ -373,7 +432,7 @@ local lobbyTip = UIKit.Panel({
 	Parent = lobbyGroup,
 })
 UIKit.Text({
-	Text = "⚡ 조작 안내:  탭하여 점프  •  처마·누각 사거리에서 홀드로 와이어  •  떼면 도약!",
+	Text = "스페이스바 / 화면 클릭으로 출발  •  대기 중 스킨·상점·랭킹 자유롭게 이용 가능",
 	Font = UIKit.Fonts.Body,
 	TextColor3 = P.Text,
 	MaxTextSize = 15,
@@ -464,7 +523,7 @@ local scoreLabel = UIKit.Text({
 	Parent = timerBox,
 })
 local timerLabel = UIKit.Text({
-	Text = "⏱ 260초",
+	Text = "⏱ 00:00",
 	Font = UIKit.Fonts.Body,
 	TextColor3 = P.Cyan,
 	TextXAlignment = Enum.TextXAlignment.Right,
@@ -931,7 +990,7 @@ ClientBus.On("CoinCollected", function(combo: number, worldPos: Vector3, kind: s
 	if kind == "Bonus" then
 		spawnWorldPopup(worldPos + Vector3.new(0, 2.5, 0), "🐉 은화 +5!", C3(108, 245, 178), 40)
 	elseif kind == "Boost" then
-		spawnWorldPopup(worldPos + Vector3.new(0, 2.7, 0), "💎 보석 결정 +3! 가속!", C3(255, 128, 168), 42)
+		spawnWorldPopup(worldPos + Vector3.new(0, 2.7, 0), "💎 보석 결정 +3!", C3(255, 128, 168), 42)
 	else
 		spawnWorldPopup(worldPos + Vector3.new(0, 2, 0), "+1 엽전", P.Gold, 28)
 	end
@@ -1108,7 +1167,7 @@ UIKit.Text({
 	ZIndex = 34,
 	Parent = reviveCard,
 })
-local reviveTimerLabel = UIKit.Text({
+UIKit.Text({
 	Text = "7.0초 안에 기와지붕 위로 즉시 복귀!",
 	Font = UIKit.Fonts.Body,
 	TextColor3 = P.Gold,
@@ -1173,23 +1232,8 @@ UIKit.Button({
 	Parent = reviveCard,
 })
 
-local reviveEndsAt = 0
-local reviveDuration = 7
-
-Remotes.RevivePrompt.OnClientEvent:Connect(function(msg)
-	if type(msg) ~= "table" then
-		return
-	end
-	if msg.Action == "Offer" then
-		reviveDuration = msg.Window or Config.Revive.Window
-		reviveEndsAt = os.clock() + reviveDuration
-		reviveBtn.SetText(string.format("즉시 부활 • %d R$", msg.Price or Config.Products.Revive.Price))
-		reviveOverlay.Visible = true
-		UIKit.Pop(reviveCard, 0.72, 1, 0.3)
-	else
-		reviveOverlay.Visible = false
-	end
-end)
+-- 이어달리기 제거됨 (항상 비활성화)
+reviveOverlay.Visible = false
 
 ------------------------------------------------------------------------
 -- 9. Spectate Bar (when Eliminated / Finished while race continues)
@@ -1280,6 +1324,7 @@ local resultsOverlay = UIKit.Create("Frame", {
 	ZIndex = 28,
 	Parent = root,
 })
+resultsOverlayRef = resultsOverlay
 local resultsRays = UIKit.Rays(resultsOverlay, P.Gold, 14, 780, 28)
 UIKit.Spin(resultsRays, 14)
 
@@ -1297,7 +1342,7 @@ local resultsCard = UIKit.Panel({
 })
 UIKit.EaveCrest(resultsCard, C3(44, 48, 60), P.Gold, 35)
 local resultsRankTitle = UIKit.Text({
-	Text = "👑 1위 우승!",
+	Text = "🌙 지붕에서 추락!",
 	Font = UIKit.Fonts.Title,
 	TextColor3 = P.Gold,
 	Position = UDim2.fromOffset(20, 18),
@@ -1308,7 +1353,7 @@ local resultsRankTitle = UIKit.Text({
 	Parent = resultsCard,
 })
 local resultsSub = UIKit.Text({
-	Text = "거리 0m (0%) • 클리어 타임 --:--.-- • 최대 콤보 x0",
+	Text = "도달 거리 0m (0%) • 최고 기록 0m • 최대 콤보 x0",
 	Font = UIKit.Fonts.Body,
 	TextColor3 = P.Cyan,
 	Position = UDim2.fromOffset(20, 74),
@@ -1335,8 +1380,8 @@ UIKit.List(breakdownFrame, true, 6, Enum.HorizontalAlignment.Center, Enum.Vertic
 local totalBox = UIKit.Panel({
 	Name = "TotalBox",
 	AnchorPoint = Vector2.new(0.5, 1),
-	Position = UDim2.new(0.5, 0, 1, -86),
-	Size = UDim2.new(1, -64, 0, 78),
+	Position = UDim2.new(0.5, 0, 1, -90),
+	Size = UDim2.new(1, -64, 0, 76),
 	Colors = { P.Gold, P.GoldDeep },
 	StrokeColor = P.Ink,
 	Radius = 20,
@@ -1370,22 +1415,45 @@ local totalCoinsLabel = UIKit.Text({
 	Parent = totalBox,
 })
 
-UIKit.Button({
-	Name = "OpenLeaderboardFromResults",
-	Icon = "🏆",
-	Text = "순위표 보기",
+-- 결과창 버튼 2개: [다시 하기 (R)] / [로비로]
+local resultsBtnRow = UIKit.Create("Frame", {
+	Name = "ResultsButtons",
+	BackgroundTransparency = 1,
 	AnchorPoint = Vector2.new(0.5, 1),
 	Position = UDim2.new(0.5, 0, 1, -18),
-	Size = UDim2.fromOffset(248, 52),
-	Colors = { P.Cyan, P.CyanDeep },
-	TextSize = 22,
-	Radius = 16,
+	Size = UDim2.new(1, -64, 0, 56),
 	ZIndex = 34,
-	OnClick = function()
-		resultsOverlay.Visible = false
-		ClientBus.Fire("OpenPanel", "Leaderboard")
-	end,
 	Parent = resultsCard,
+})
+UIKit.List(resultsBtnRow, false, 16, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center)
+
+local retryBtn = UIKit.Button({
+	Name = "RetryBtn",
+	Icon = "🔄",
+	Text = "다시 하기 (R)",
+	Size = UDim2.fromOffset(268, 54),
+	Colors = { P.Green, P.GreenDeep },
+	TextSize = 23,
+	Radius = 16,
+	LayoutOrder = 1,
+	ZIndex = 35,
+	OnClick = requestRetry,
+	Parent = resultsBtnRow,
+})
+UIKit.Shine(retryBtn.Face, 1.8, 0.5)
+
+UIKit.Button({
+	Name = "ToLobbyBtn",
+	Icon = "🏮",
+	Text = "로비로",
+	Size = UDim2.fromOffset(268, 54),
+	Colors = { P.Cyan, P.CyanDeep },
+	TextSize = 23,
+	Radius = 16,
+	LayoutOrder = 2,
+	ZIndex = 35,
+	OnClick = requestLobby,
+	Parent = resultsBtnRow,
 })
 
 local function formatTimeSec(sec: number?): string
@@ -1411,7 +1479,7 @@ local function addBreakdownRow(order: number, label: string, value: string, colo
 		Font = UIKit.Fonts.Body,
 		TextColor3 = P.TextDim,
 		TextXAlignment = Enum.TextXAlignment.Left,
-		Size = UDim2.fromScale(0.54, 1),
+		Size = UDim2.fromScale(0.5, 1),
 		MaxTextSize = 18,
 		StrokeThickness = 1.5,
 		ZIndex = 34,
@@ -1422,8 +1490,8 @@ local function addBreakdownRow(order: number, label: string, value: string, colo
 		Font = UIKit.Fonts.Title,
 		TextColor3 = color or P.Gold,
 		TextXAlignment = Enum.TextXAlignment.Right,
-		Position = UDim2.fromScale(0.54, 0),
-		Size = UDim2.fromScale(0.46, 1),
+		Position = UDim2.fromScale(0.5, 0),
+		Size = UDim2.fromScale(0.5, 1),
 		MaxTextSize = 19,
 		StrokeThickness = 2,
 		ZIndex = 34,
@@ -1435,27 +1503,23 @@ local function showResults(msg: any)
 	reviveOverlay.Visible = false
 	spectateBar.Visible = false
 	resultsOverlay.Visible = true
-	UIKit.Pop(resultsCard, 0.72, 1, 0.38)
+	UIKit.Pop(resultsCard, 0.72, 1, 0.34)
 
-	local rank = msg.MyRank or 1
 	if msg.Finished then
-		if rank == 1 then
-			resultsRankTitle.Text = "👑 1위 완주 우승!"
-		else
-			local icon = rank == 2 and "🥈 " or (rank == 3 and "🥉 " or "🏁 ")
-			resultsRankTitle.Text = icon .. string.format("%d위 완주 성공!", rank)
-		end
-		resultsRankTitle.TextColor3 = UIKit.RankColor(rank)[2]
+		resultsRankTitle.Text = "👑 코스 완주 성공!"
+		resultsRankTitle.TextColor3 = P.Gold
+	elseif msg.DeathReason == "Obstacle" then
+		resultsRankTitle.Text = "💥 장애물 충돌!"
+		resultsRankTitle.TextColor3 = P.Red
 	else
-		resultsRankTitle.Text = string.format("🌙 주행 종료 (%d위)", rank)
+		resultsRankTitle.Text = "🌙 지붕에서 추락!"
 		resultsRankTitle.TextColor3 = P.Cyan
 	end
 
 	local meters = msg.Meters or 0
 	local progPct = math.floor(math.clamp(msg.Progress or 0, 0, 1) * 100 + 0.5)
 	local bestMeters = math.max(profileBestDistance, msg.BestDistance or meters)
-	local timeStr = formatTimeSec(msg.FinishTime)
-	resultsSub.Text = string.format("거리 %dm (%d%%)  •  최고 %dm  •  최대 콤보 x%d", meters, progPct, bestMeters, msg.MaxCombo or 0)
+	resultsSub.Text = string.format("도달 거리 %sm (%d%%)  •  최고 기록 %sm  •  최대 콤보 x%d", UIKit.Format(meters), progPct, UIKit.Format(bestMeters), msg.MaxCombo or 0)
 
 	for _, c in ipairs(breakdownFrame:GetChildren()) do
 		if c:IsA("Frame") then
@@ -1463,22 +1527,36 @@ local function showResults(msg: any)
 		end
 	end
 	local bd = msg.Breakdown or {}
-	local timeBadge = msg.IsNewTimeRecord and "  🎉 신기록!" or ""
+	local order = 1
+	local distBadge = msg.IsNewDistanceRecord and "  🎉 신기록!" or ""
+	addBreakdownRow(order, "🏃 도달 거리", string.format("%sm (%d%%)", UIKit.Format(meters), progPct), P.Cyan)
+	order += 1
+	addBreakdownRow(order, "🏆 최고 기록", UIKit.Format(bestMeters) .. "m" .. distBadge, msg.IsNewDistanceRecord and P.Green or P.Gold)
+	order += 1
+	addBreakdownRow(order, "🪙 획득 엽전", "+" .. UIKit.Format(bd.PickedCoins or 0), P.Gold)
+	order += 1
+	if msg.Finished then
+		local timeBadge = msg.IsNewTimeRecord and "  🎉 신기록!" or ""
+		addBreakdownRow(order, "⏱ 클리어 타임", formatTimeSec(msg.FinishTime) .. timeBadge, msg.IsNewTimeRecord and P.Green or P.Cyan)
+		order += 1
+	end
 	local scoreBadge = msg.IsNewScoreRecord and "  🎉 신기록!" or ""
-	addBreakdownRow(1, "⏱ 클리어 타임", timeStr .. timeBadge, msg.IsNewTimeRecord and P.Green or P.Cyan)
-	addBreakdownRow(2, "⭐ 최종 점수", UIKit.Format(msg.FinalScore or 0) .. "점" .. scoreBadge, msg.IsNewScoreRecord and P.Green or P.Gold)
-	addBreakdownRow(3, "🏁 순위 보상", "+" .. UIKit.Format(bd.Placement or 0), P.Gold)
-	addBreakdownRow(4, "🪙 획득 엽전·보석", "+" .. UIKit.Format(bd.PickedCoins or 0), P.Gold)
-	addBreakdownRow(5, "🔥 콤보 보너스", "+" .. UIKit.Format(bd.ComboBonus or 0), C3(255, 140, 80))
+	addBreakdownRow(order, "⭐ 최종 점수", UIKit.Format(msg.FinalScore or 0) .. "점" .. scoreBadge, msg.IsNewScoreRecord and P.Green or P.Gold)
+	order += 1
+	if (bd.ComboBonus or 0) > 0 then
+		addBreakdownRow(order, "🔥 콤보 보너스", "+" .. UIKit.Format(bd.ComboBonus), C3(255, 140, 80))
+		order += 1
+	end
 	if (bd.VIPBonus or 0) > 0 then
-		addBreakdownRow(6, "👑 VIP 보너스", "+" .. UIKit.Format(bd.VIPBonus), C3(255, 224, 100))
+		addBreakdownRow(order, "👑 VIP 보너스", "+" .. UIKit.Format(bd.VIPBonus), C3(255, 224, 100))
+		order += 1
 	end
 	if (bd.Multiplier or 1) > 1 then
-		addBreakdownRow(7, "⚡ 엽전 배율", string.format("x%d 적용!", bd.Multiplier), P.Cyan)
+		addBreakdownRow(order, "⚡ 엽전 배율", string.format("x%d 적용!", bd.Multiplier), P.Cyan)
 	end
 
-	UIKit.PlaySound(Config.Sounds.Go, 0.7, rank == 1 and 1.35 or 1.0)
-	UIKit.CountUp(totalCoinsLabel, 0, bd.Total or 0, 1.1, function(v)
+	UIKit.PlaySound(msg.Finished and Config.Sounds.Go or Config.Sounds.Fall, 0.65, msg.Finished and 1.3 or 0.95)
+	UIKit.CountUp(totalCoinsLabel, 0, bd.Total or 0, 0.9, function(v)
 		return "+" .. UIKit.Format(v) .. " 🪙"
 	end)
 end
@@ -1486,12 +1564,15 @@ end
 ------------------------------------------------------------------------
 -- Standings update (progress pins, rank badge, top 3 strip)
 ------------------------------------------------------------------------
-local function updateStandingsUI(standings: { any }, timeLeft: number?, firstFinished: boolean?)
+local function formatStopwatch(sec: number): string
+	local clamped = math.max(0, math.floor(sec))
+	local mins = math.floor(clamped / 60)
+	local s = clamped % 60
+	return string.format("⏱ %02d:%02d", mins, s)
+end
+
+local function updateStandingsUI(standings: { any })
 	latestStandings = standings or {}
-	if timeLeft then
-		timerLabel.Text = string.format("⏱ %d초", timeLeft)
-		timerLabel.TextColor3 = (firstFinished or timeLeft <= 15) and P.Red or P.Cyan
-	end
 
 	local seen: { [number]: boolean } = {}
 	for i, entry in ipairs(latestStandings) do
@@ -1523,6 +1604,10 @@ local function updateStandingsUI(standings: { any }, timeLeft: number?, firstFin
 			distLabel.Text = string.format("%dm", entry.Meters or 0)
 			scoreLabel.Text = string.format("점수: %s", UIKit.Format(entry.Score or 0))
 			progressPctLabel.Text = string.format("%d%%", math.floor(prog * 100 + 0.5))
+			if type(entry.Elapsed) == "number" then
+				timerLabel.Text = formatStopwatch(entry.Elapsed)
+				timerLabel.TextColor3 = P.Cyan
+			end
 			local guideEnd = Config.Track.GuidePhaseEnd or 0.30
 			if prog < guideEnd then
 				phaseTag.Text = "가이드 구간"
@@ -1589,7 +1674,7 @@ local function applyProfile(snap: any)
 	end
 	if type(snap.BestDistance) == "number" then
 		profileBestDistance = snap.BestDistance
-		lobbySubText.Text = string.format("🏮 달빛 광장 • 최고 기록: %dm", profileBestDistance)
+		lobbySubText.Text = string.format("🏮 달빛 한옥 지붕 • 최고 기록: %dm", profileBestDistance)
 	end
 end
 
@@ -1607,20 +1692,21 @@ Remotes.MatchState.OnClientEvent:Connect(function(payload)
 	if type(payload) ~= "table" then
 		return
 	end
-	phase = payload.Phase or "Lobby"
-	phaseEndsAt = payload.EndsAt or 0
-	themeName = payload.ThemeName or "달빛 광장"
+	phase = payload.Phase or "Ready"
+	themeName = payload.ThemeName or "달빛 한옥 기와"
 	if type(payload.ServerBoostUntil) == "number" then
 		serverBoostUntil = payload.ServerBoostUntil
 	end
 
 	themeTag.Text = themeName
-	local isLobby = phase == "Lobby"
-	lobbyGroup.Visible = isLobby
-	currencyBar.Visible = isLobby
+	local isStandby = (phase == "Ready" or phase == "Lobby")
+	lobbyGroup.Visible = isStandby
+	currencyBar.Visible = isStandby
 	raceGroup.Visible = (phase == "Countdown" or phase == "Racing")
 
-	if isLobby then
+	if isStandby then
+		standbyReadyAt = math.max(standbyReadyAt, os.clock() + 0.3)
+		runStartClock = 0
 		resultsOverlay.Visible = false
 		reviveOverlay.Visible = false
 		spectateBar.Visible = false
@@ -1632,8 +1718,14 @@ Remotes.MatchState.OnClientEvent:Connect(function(payload)
 			pin:Destroy()
 			racerPins[uid] = nil
 		end
-	elseif phase == "Countdown" then
+	elseif phase == "Racing" or phase == "Countdown" then
 		resultsOverlay.Visible = false
+		reviveOverlay.Visible = false
+		spectateBar.Visible = false
+		ClientBus.State.SpectateTarget = nil
+		runStartClock = os.clock()
+		lastRank = 0
+		currentCombo = 0
 		raceCoinLabel.Text = "+0"
 		comboBox.Visible = false
 		distLabel.Text = "0m"
@@ -1641,7 +1733,7 @@ Remotes.MatchState.OnClientEvent:Connect(function(payload)
 		progressPctLabel.Text = "0%"
 		phaseTag.Text = "가이드 구간"
 		phaseTag.TextColor3 = P.Cyan
-		timerLabel.Text = string.format("⏱ %d초", Config.Match.RaceMaxTime)
+		timerLabel.Text = "⏱ 00:00"
 		timerLabel.TextColor3 = P.Cyan
 		railFill.Size = UDim2.fromScale(0, 1)
 	end
@@ -1656,9 +1748,10 @@ Remotes.RaceEvent.OnClientEvent:Connect(function(msg)
 		local cols = { [3] = P.Red, [2] = P.Gold, [1] = P.Cyan }
 		flashCountdown(tostring(n), cols[n] or P.Gold, 0.9 + (3 - n) * 0.15)
 	elseif msg.Kind == "Go" then
+		runStartClock = os.clock()
 		flashCountdown("출발!!", P.Green, 1.35)
 	elseif msg.Kind == "Standings" then
-		updateStandingsUI(msg.Standings, msg.TimeLeft, msg.FirstFinished)
+		updateStandingsUI(msg.Standings)
 	elseif msg.Kind == "Results" then
 		showResults(msg)
 	elseif msg.Kind == "PlayerFinished" then
@@ -1669,15 +1762,38 @@ Remotes.RaceEvent.OnClientEvent:Connect(function(msg)
 end)
 
 LocalPlayer:GetAttributeChangedSignal("State"):Connect(function()
-	local st = LocalPlayer:GetAttribute("State") or States.Lobby
-	if st == States.Eliminated or st == States.Finished then
-		if phase == "Racing" then
-			spectateBar.Visible = true
-			stepSpectate(0)
+	-- 이어달리기/관전 없음: 사망 또는 완주 즉시 결과창 표시
+	spectateBar.Visible = false
+	ClientBus.State.SpectateTarget = nil
+end)
+
+------------------------------------------------------------------------
+-- Manual Start (Space / Click / Tap) & Instant Retry (R) Shortcuts
+------------------------------------------------------------------------
+UserInputService.InputBegan:Connect(function(input: InputObject, gameProcessed: boolean)
+	if gameProcessed then
+		return
+	end
+	-- 결과창이 열려 있을 때 R 키로 즉시 재도전
+	if resultsOverlay.Visible then
+		if input.KeyCode == Enum.KeyCode.R and ClientBus.State.ActivePanel == nil then
+			requestRetry()
 		end
-	else
-		spectateBar.Visible = false
-		ClientBus.State.SpectateTarget = nil
+		return
+	end
+	-- 대기 상태(기와지붕 위)에서 스페이스바 / 클릭 / 터치로 출발 (메뉴/가챠 열림 시 차단)
+	local isStandby = (phase == "Ready" or phase == "Lobby")
+	if isStandby and lobbyGroup.Visible and ClientBus.State.ActivePanel == nil and not ClientBus.State.IsRolling then
+		if os.clock() < standbyReadyAt then
+			return
+		end
+		if
+			input.KeyCode == Enum.KeyCode.Space
+			or input.UserInputType == Enum.UserInputType.MouseButton1
+			or input.UserInputType == Enum.UserInputType.Touch
+		then
+			requestStart()
+		end
 	end
 end)
 
@@ -1687,16 +1803,6 @@ end)
 RunService.RenderStepped:Connect(function(dt: number)
 	local nowServer = workspace:GetServerTimeNow()
 	local nowClock = os.clock()
-
-	-- Lobby countdown
-	if phase == "Lobby" then
-		if phaseEndsAt > nowServer then
-			local rem = math.ceil(phaseEndsAt - nowServer)
-			lobbyStatusText.Text = string.format("🌙 다음 레이스까지 %d초", rem)
-		else
-			lobbyStatusText.Text = "🌙 출발 준비 완료!"
-		end
-	end
 
 	-- Active Server 2x Coins timer
 	local boostRem = serverBoostUntil - nowServer
@@ -1709,18 +1815,12 @@ RunService.RenderStepped:Connect(function(dt: number)
 		boostPill.Visible = false
 	end
 
-	-- Revive countdown bar
-	if reviveOverlay.Visible then
-		local rem = math.max(0, reviveEndsAt - nowClock)
-		reviveTimerLabel.Text = string.format("%.1f초 안에 기와지붕 위로 즉시 복귀!", rem)
-		reviveBarFill.Size = UDim2.fromScale(math.clamp(rem / math.max(reviveDuration, 1), 0, 1), 1)
-		if rem <= 0 then
-			reviveOverlay.Visible = false
-		end
-	end
-
 	-- Active Race HUD updates
 	if raceGroup.Visible then
+		if phase == "Racing" and runStartClock > 0 then
+			timerLabel.Text = formatStopwatch(nowClock - runStartClock)
+		end
+
 		local speed = ClientBus.State.Speed or 0
 		local ratio = math.clamp(ClientBus.State.SpeedRatio or 0, 0, 1.4)
 		speedText.Text = string.format("⚡ %d km/h", math.floor(speed * 1.45))

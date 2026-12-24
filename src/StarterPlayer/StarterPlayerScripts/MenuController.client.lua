@@ -309,6 +309,7 @@ local function closeAll()
 		return
 	end
 	activePanel = nil
+	ClientBus.State.ActivePanel = nil
 	backdrop.Visible = false
 	for _, f in pairs(panels) do
 		f.Visible = false
@@ -330,6 +331,7 @@ local function openPanel(name: string)
 	end
 	if panels[name] then
 		activePanel = name
+		ClientBus.State.ActivePanel = name
 		backdrop.Visible = true
 		UIKit.Pop(panels[name], 0.84, 1, 0.28)
 	end
@@ -341,10 +343,11 @@ UserInputService.InputBegan:Connect(function(input, gp)
 	end
 end)
 
--- Auto-close modals whenever a race begins
+-- Auto-close modals whenever an active race begins
 Remotes.MatchState.OnClientEvent:Connect(function(payload)
-	if type(payload) == "table" and payload.Phase ~= "Lobby" then
+	if type(payload) == "table" and payload.Phase ~= "Lobby" and payload.Phase ~= "Ready" then
 		isRolling = false
+		ClientBus.State.IsRolling = false
 		closeAll()
 	end
 end)
@@ -1001,6 +1004,7 @@ local revealEquipBtn = UIKit.Button({
 		end
 		revealOverlay.Visible = false
 		isRolling = false
+		ClientBus.State.IsRolling = false
 	end,
 	Parent = revealCard,
 })
@@ -1016,6 +1020,7 @@ UIKit.Button({
 	OnClick = function()
 		revealOverlay.Visible = false
 		isRolling = false
+		ClientBus.State.IsRolling = false
 	end,
 	Parent = revealCard,
 })
@@ -1036,12 +1041,14 @@ local function playRevealSequence(result: any)
 	local item = result and CosmeticsData.ById[result.ItemId]
 	if not item then
 		isRolling = false
+		ClientBus.State.IsRolling = false
 		return
 	end
 	local crate = CosmeticsData.CrateById[result.CrateId or "lantern"]
 	local rar = CosmeticsData.Rarities[item.Rarity] or CosmeticsData.Rarities.Common
 
 	isRolling = true
+	ClientBus.State.IsRolling = true
 	revealOverlay.Visible = true
 	revealCard.Visible = false
 	revealRays.Visible = false
@@ -1216,6 +1223,7 @@ for idx, crate in ipairs(CosmeticsData.Crates) do
 				return
 			end
 			isRolling = true
+			ClientBus.State.IsRolling = true
 			local ok, result = pcall(function()
 				return Remotes.GachaRoll:InvokeServer(crate.Id)
 			end)
@@ -1223,6 +1231,7 @@ for idx, crate in ipairs(CosmeticsData.Crates) do
 				playRevealSequence(result)
 			else
 				isRolling = false
+				ClientBus.State.IsRolling = false
 			end
 		end,
 		Parent = card,

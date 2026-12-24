@@ -21,10 +21,10 @@ Config.Version = "2.0.0"
 -- ★ 최상단 핵심 손맛 튜닝 (원하는 감각에 맞게 여기만 조절하세요!)
 ------------------------------------------------------------------------
 Config.Tuning = {
-	-- [달리기 속도] 기존 대비 ~34% 감속, 초반 여유롭게 시작 후 거리 비례 완만한 가속
-	BaseSpeed = 29,              -- 기본 달리기 속도 (studs/s)
-	MaxSpeed = 52,               -- 최대 달리기 속도 (studs/s)
-	SpeedRampPer100m = 1.5,      -- 100m 전진할 때마다 증가하는 속도 (완만한 가속률)
+	-- [원작 스타일 속도 패턴] 급가속 없음 — 초반 여유로운 속도에서 거리 비례 완만·꾸준한 가속 후 상한선 유지
+	BaseSpeed = 28,              -- 기본 달리기 속도 (studs/s, 초반 여유롭게 시작)
+	SpeedRampPer100m = 0.9,      -- 100m 전진할 때마다 증가하는 속도 (가속률, 약 2,500m 지점에서 최대 속도 도달)
+	MaxSpeed = 50,               -- 조작 가능한 최대 속도 상한선 (studs/s)
 
 	-- [점프 & 중력]
 	JumpPower = 58,              -- 일반 점프 높이 힘
@@ -59,7 +59,7 @@ Config.Movement = {
 	AirMomentumDecay = 2.2, -- 공중 감속률 (studs/s^2)
 	StumbleSpeedMult = 0.58,
 	StumbleTime = 0.55,
-	BoostRingSpeed = 19,
+	BoostRingSpeed = 0, -- 급가속 아이템 제거
 	ZLockTolerance = 0.35,
 }
 
@@ -164,8 +164,8 @@ Config.Rewards = {
 	VIPBonus = 35,
 	CoinValue = 1, -- 일반 엽전 (기본 점수)
 	BonusCoinValue = 5, -- 은전 / 금괴 (점프 정점·와이어 구간 고득점)
-	BoostCoinValue = 3, -- 비취/루비 보석 (고득점 + 짧은 가속)
-	BoostCoinSpeed = 11, -- 보석 획득 시 짧은 가속량
+	BoostCoinValue = 3, -- 비취/루비 보석 결정 (고득점 보너스, 급가속 없음)
+	BoostCoinSpeed = 0, -- 급가속 제거
 	ComboWindow = 1.65, -- 여유로운 템포에 맞춰 콤보 유지 시간 확대
 	ComboStep = 10,
 	ComboBonus = 5,
@@ -308,6 +308,7 @@ Config.CollisionGroups = {
 -- Player "State" attribute values
 Config.States = {
 	Lobby = "Lobby",
+	Ready = "Ready",
 	Countdown = "Countdown",
 	Racing = "Racing",
 	Fallen = "Fallen",

@@ -83,11 +83,10 @@ local holding = false
 local holdTime = 0
 local jumpedThisPress = false
 local releaseCooldown = 0
-local stumbleUntil = 0
 local invulnUntil = 0
 local lastAirVy = 0
 local hitObstacles: { [BasePart]: number } = {}
-local hitRings: { [BasePart]: number } = {}
+local localDeadLock = false
 
 -- Active wire swing & slingshot state
 local swinging = false
@@ -119,12 +118,8 @@ local function getBaseRunSpeed(): number
 		local startX = ClientBus.State.TrackStartX or Config.Track.StartX
 		meters = math.max(0, (rootPart.Position.X - startX) / Config.Track.StudsPerMeter)
 	end
-	local ramp = meters * (Config.Movement.SpeedRampPerMeter or 0.015)
-	local base = math.min(Config.Movement.BaseSpeed + ramp, Config.Movement.MaxSpeed)
-	if os.clock() < stumbleUntil then
-		base *= Config.Movement.StumbleSpeedMult
-	end
-	return base
+	local ramp = meters * (Config.Movement.SpeedRampPerMeter or 0.009)
+	return math.min(Config.Movement.BaseSpeed + ramp, Config.Movement.MaxSpeed)
 end
 
 ------------------------------------------------------------------------
@@ -457,12 +452,6 @@ ClientBus.On("TouchAction", function(down: boolean)
 	end
 end)
 
--- Short speed surge when picking up a Boost Coin (does not alter movement/jump/wire physics)
-ClientBus.On("BoostCoin", function()
-	local boost = Config.Rewards.BoostCoinSpeed or 16
-	extraMomentum = math.max(extraMomentum + boost * 0.65, boost)
-end)
-
 ------------------------------------------------------------------------
 -- Character setup
 ------------------------------------------------------------------------
@@ -528,62 +517,44 @@ if LocalPlayer.Character then
 end
 
 ------------------------------------------------------------------------
--- Revive invulnerability & state resets
+-- Run state resets (수동 시작 / 즉시 재도전 / 로비 대기)
 ------------------------------------------------------------------------
-Remotes.RevivePrompt.OnClientEvent:Connect(function(msg)
-	if type(msg) ~= "table" then
-		return
-	end
-	if msg.Action == "Revived" then
-		detachWire(false)
-		hitStopTimer = 0
-		pendingLaunchVel = nil
-		extraMomentum = 0
-		swingChain = 0
-		ClientBus.State.SwingChain = 0
-		invulnUntil = os.clock() + (msg.Invuln or Config.Revive.InvulnerableTime)
-		ClientBus.Fire("CameraShake", 0.4)
-	elseif msg.Action == "Offer" then
-		detachWire(false)
-		hitStopTimer = 0
-		pendingLaunchVel = nil
-		UIKit.PlaySound(Config.Sounds.Fall, 0.55, 1)
-		ClientBus.Fire("FellOff")
-	end
-end)
+local function resetRunVars()
+	detachWire(false)
+	localDeadLock = false
+	hitStopTimer = 0
+	pendingLaunchVel = nil
+	raceElapsed = 0
+	extraMomentum = 0
+	swingChain = 0
+	ClientBus.State.SwingChain = 0
+	holding = false
+	holdTime = 0
+	jumpedThisPress = false
+	jumpBuffer = 0
+	coyoteTimer = 0
+	hitObstacles = {}
+end
+
+LocalPlayer:GetAttributeChangedSignal("RunId"):Connect(resetRunVars)
 
 LocalPlayer:GetAttributeChangedSignal("State"):Connect(function()
-	local st = LocalPlayer:GetAttribute("State") or States.Lobby
+	local st = LocalPlayer:GetAttribute("State") or States.Ready
 	if st == States.Racing then
+		localDeadLock = false
 		if raceElapsed == 0 then
 			extraMomentum = 0
 			swingChain = 0
 			ClientBus.State.SwingChain = 0
 			hitObstacles = {}
-			hitRings = {}
 		end
-	elseif st == States.Countdown then
-		detachWire(false)
-		hitStopTimer = 0
-		pendingLaunchVel = nil
-		raceElapsed = 0
-		extraMomentum = 0
-		swingChain = 0
-		ClientBus.State.SwingChain = 0
-		holding = false
-		hitObstacles = {}
-		hitRings = {}
-	elseif st ~= States.Racing then
+	elseif st == States.Ready or st == States.Countdown or st == States.Lobby then
+		resetRunVars()
+	else
 		detachWire(false)
 		hitStopTimer = 0
 		pendingLaunchVel = nil
 		holding = false
-		if st == States.Lobby then
-			raceElapsed = 0
-			extraMomentum = 0
-			swingChain = 0
-			ClientBus.State.SwingChain = 0
-		end
 	end
 end)
 
@@ -608,13 +579,15 @@ local function checkGrounded(root: BasePart, hum: Humanoid): boolean
 end
 
 ------------------------------------------------------------------------
--- Obstacles & Boost Rings
+-- Obstacles (충돌 시 즉시 정지 + 결과창)
 ------------------------------------------------------------------------
 local function checkTrackTriggers(root: BasePart, now: number)
+	if localDeadLock then
+		return
+	end
 	local pos = root.Position
 
-	-- Obstacles
-	if now >= invulnUntil and now >= stumbleUntil then
+	if now >= invulnUntil then
 		for _, obs in ipairs(CollectionService:GetTagged("Obstacle")) do
 			if obs:IsA("BasePart") and obs.Parent then
 				local lastHit = hitObstacles[obs]
@@ -622,47 +595,26 @@ local function checkTrackTriggers(root: BasePart, now: number)
 					local d = pos - obs.Position
 					if math.abs(d.X) <= obs.Size.X * 0.5 + 1.3 and math.abs(d.Y) <= obs.Size.Y * 0.5 + 1.5 and math.abs(d.Z) <= 4 then
 						hitObstacles[obs] = now
-						stumbleUntil = now + Config.Movement.StumbleTime
+						localDeadLock = true
 						extraMomentum = 0
 						swingChain = 0
 						ClientBus.State.SwingChain = 0
 						if swinging then
 							detachWire(false)
 						end
+						if linearVel then
+							linearVel.Enabled = false
+						end
+						root.AssemblyLinearVelocity = Vector3.zero
 						if animator then
 							animator.TriggerStumble()
 						end
 						UIKit.PlaySound(Config.Sounds.Stumble, 0.7, 0.9)
-						Remotes.Stumble:FireServer()
+						Remotes.RunAction:FireServer("Died", "Obstacle")
 						ClientBus.Fire("Stumbled", root.Position)
 						ClientBus.Fire("CameraShake", 1.1)
 						break
 					end
-				end
-			end
-		end
-	end
-
-	-- Boost Rings
-	for _, ring in ipairs(CollectionService:GetTagged("BoostRing")) do
-		if ring:IsA("BasePart") and ring.Parent then
-			local lastHit = hitRings[ring]
-			if not lastHit or now - lastHit > 2 then
-				if (pos - ring.Position).Magnitude <= 5.8 then
-					hitRings[ring] = now
-					extraMomentum = math.max(extraMomentum + Config.Movement.BoostRingSpeed, Config.Movement.BoostRingSpeed)
-					if swinging then
-						swingVel += Vector3.new(15, 11, 0)
-					else
-						local vel = root.AssemblyLinearVelocity
-						root.AssemblyLinearVelocity = Vector3.new(vel.X + 14, math.max(vel.Y, 24), 0)
-					end
-					if animator then
-						animator.TriggerFlip()
-					end
-					UIKit.PlaySound(Config.Sounds.Go, 0.6, 1.42)
-					ClientBus.Fire("BoostRing", ring.Position)
-					ClientBus.Fire("CameraShake", 0.52)
 				end
 			end
 		end
@@ -679,9 +631,9 @@ end
 ------------------------------------------------------------------------
 RunService.Heartbeat:Connect(function(dt: number)
 	dt = math.min(dt, 0.05)
-	local state = (LocalPlayer:GetAttribute("State") :: string?) or States.Lobby
+	local state = (LocalPlayer:GetAttribute("State") :: string?) or States.Ready
 
-	local inRaceMode = (state == States.Racing or state == States.Countdown or state == States.Finished)
+	local inRaceMode = (state == States.Ready or state == States.Racing or state == States.Countdown or state == States.Finished)
 	setDefaultControls(state == States.Lobby)
 
 	if not rootPart or not humanoid or not linearVel or not alignOri then
@@ -709,7 +661,7 @@ RunService.Heartbeat:Connect(function(dt: number)
 		animator.SetEnabled(true)
 	end
 
-	if state == States.Countdown then
+	if state == States.Ready or state == States.Countdown then
 		linearVel.Enabled = false
 		ClientBus.State.TargetAnchor = nil
 		ClientBus.State.Speed = 0
@@ -734,6 +686,23 @@ RunService.Heartbeat:Connect(function(dt: number)
 	end
 
 	-- Active Racing!
+	if localDeadLock then
+		linearVel.Enabled = false
+		return
+	end
+
+	-- 낙사 즉시 감지 -> 클라이언트 즉시 멈춤 + 서버 결과창 요청
+	if rootPart.Position.Y < Config.Track.FallY then
+		localDeadLock = true
+		detachWire(false)
+		linearVel.Enabled = false
+		rootPart.AssemblyLinearVelocity = Vector3.zero
+		UIKit.PlaySound(Config.Sounds.Fall, 0.55, 1)
+		ClientBus.Fire("FellOff")
+		Remotes.RunAction:FireServer("Died", "Fall")
+		return
+	end
+
 	local now = os.clock()
 	raceElapsed += dt
 

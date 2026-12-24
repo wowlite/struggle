@@ -48,6 +48,8 @@ ClientBus.State = {
 	SpectateTarget = nil :: Player?,
 	TargetAnchor = nil :: BasePart?,
 	ActiveAnchorPos = nil :: Vector3?,
+	ActivePanel = nil :: string?,
+	IsRolling = false,
 }
 
 return ClientBus
