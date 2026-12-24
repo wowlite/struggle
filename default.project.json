@@ -1,0 +1,81 @@
+{
+  "name": "WireRush",
+  "tree": {
+    "$className": "DataModel",
+
+    "ReplicatedStorage": {
+      "Modules": {
+        "$path": "src/ReplicatedStorage/Modules"
+      },
+      "Remotes": {
+        "$className": "Folder",
+        "WireAction": { "$className": "RemoteEvent" },
+        "MatchState": { "$className": "RemoteEvent" },
+        "RaceEvent": { "$className": "RemoteEvent" },
+        "CoinCollect": { "$className": "RemoteEvent" },
+        "DataUpdate": { "$className": "RemoteEvent" },
+        "RevivePrompt": { "$className": "RemoteEvent" },
+        "Announce": { "$className": "RemoteEvent" },
+        "BuyItem": { "$className": "RemoteEvent" },
+        "Stumble": { "$className": "RemoteEvent" },
+        "GachaRoll": { "$className": "RemoteFunction" },
+        "EquipItem": { "$className": "RemoteFunction" },
+        "GetProfile": { "$className": "RemoteFunction" }
+      },
+      "MapChunks": {
+        "$className": "Folder"
+      },
+      "Cosmetics": {
+        "$className": "Folder"
+      }
+    },
+
+    "ServerScriptService": {
+      "$path": "src/ServerScriptService"
+    },
+
+    "StarterPlayer": {
+      "$properties": {
+        "CharacterUseJumpPower": true,
+        "CharacterJumpPower": 58,
+        "CharacterWalkSpeed": 20,
+        "CameraMaxZoomDistance": 60
+      },
+      "StarterPlayerScripts": {
+        "$path": "src/StarterPlayer/StarterPlayerScripts"
+      }
+    },
+
+    "StarterGui": {
+      "$properties": {
+        "ResetPlayerGuiOnSpawn": false
+      }
+    },
+
+    "Workspace": {
+      "$properties": {
+        "StreamingEnabled": false,
+        "Gravity": 196.2
+      },
+      "ActiveTrack": { "$className": "Folder" },
+      "WireAnchors": { "$className": "Folder" }
+    },
+
+    "Lighting": {
+      "$properties": {
+        "Technology": "Future",
+        "ClockTime": 0.4,
+        "Brightness": 1.2,
+        "GlobalShadows": true,
+        "EnvironmentDiffuseScale": 0.6,
+        "EnvironmentSpecularScale": 0.8
+      }
+    },
+
+    "SoundService": {
+      "$properties": {
+        "RespectFilteringEnabled": true
+      }
+    }
+  }
+}

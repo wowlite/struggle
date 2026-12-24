@@ -1,0 +1,285 @@
+--[[
+	CosmeticsManager.server.lua  (ServerScriptService.CosmeticsManager)
+	Applies equipped cosmetics (Trail, Aura, Outfit) + VIP overhead title onto
+	each player's character whenever they spawn or change loadout.
+	Handles EquipItem & GachaRoll RemoteFunctions, and exposes RollCrate() so
+	Monetization can grant paid Dragon Crates through the exact same logic.
+]]
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerScriptService = game:GetService("ServerScriptService")
+
+local Modules = ReplicatedStorage:WaitForChild("Modules")
+local CosmeticsData = require(Modules.CosmeticsData)
+local CosmeticBuilder = require(Modules.CosmeticBuilder)
+local Remotes = ReplicatedStorage:WaitForChild("Remotes")
+
+local Services = ServerScriptService:WaitForChild("Services")
+local DataService = require(Services:WaitForChild("DataService"))
+
+DataService.Start()
+
+local rng = Random.new()
+local rollCooldown: { [Player]: number } = {}
+
+------------------------------------------------------------------------
+-- VIP / Wins overhead badge (Lobby flex)
+------------------------------------------------------------------------
+local function applyNameplate(player: Player, character: Model)
+	local head = character:FindFirstChild("Head") :: BasePart?
+	if not head then
+		return
+	end
+	local old = head:FindFirstChild("RunnerTag")
+	if old then
+		old:Destroy()
+	end
+
+	local isVIP = DataService.HasPass(player, "VIP")
+	local profile = DataService.Get(player)
+	local wins = profile and profile.Wins or 0
+	if not isVIP and wins <= 0 then
+		return
+	end
+
+	local bb = Instance.new("BillboardGui")
+	bb.Name = "RunnerTag"
+	bb.Adornee = head
+	bb.Size = UDim2.fromOffset(210, 56)
+	bb.StudsOffset = Vector3.new(0, 3.2, 0)
+	bb.MaxDistance = 75
+	bb.AlwaysOnTop = false
+	bb.Parent = head
+
+	local layout = Instance.new("UIListLayout")
+	layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	layout.VerticalAlignment = Enum.VerticalAlignment.Bottom
+	layout.Padding = UDim.new(0, 2)
+	layout.Parent = bb
+
+	if isVIP then
+		local vip = Instance.new("TextLabel")
+		vip.Name = "VIPBadge"
+		vip.BackgroundColor3 = Color3.fromRGB(30, 20, 48)
+		vip.BackgroundTransparency = 0.2
+		vip.Size = UDim2.fromOffset(110, 24)
+		vip.Font = Enum.Font.LuckiestGuy
+		vip.Text = "👑 VIP"
+		vip.TextScaled = true
+		vip.TextColor3 = Color3.fromRGB(255, 224, 90)
+		vip.LayoutOrder = 1
+		vip.Parent = bb
+		local c = Instance.new("UICorner")
+		c.CornerRadius = UDim.new(1, 0)
+		c.Parent = vip
+		local s = Instance.new("UIStroke")
+		s.Color = Color3.fromRGB(255, 190, 40)
+		s.Thickness = 2
+		s.Parent = vip
+		local ts = Instance.new("UIStroke")
+		ts.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
+		ts.Color = Color3.fromRGB(20, 12, 0)
+		ts.Thickness = 2
+		ts.Parent = vip
+	end
+
+	if wins > 0 then
+		local w = Instance.new("TextLabel")
+		w.Name = "WinsBadge"
+		w.BackgroundTransparency = 1
+		w.Size = UDim2.fromOffset(180, 22)
+		w.Font = Enum.Font.FredokaOne
+		w.Text = string.format("🏆 %d %s", wins, wins == 1 and "WIN" or "WINS")
+		w.TextScaled = true
+		w.TextColor3 = Color3.fromRGB(255, 244, 210)
+		w.LayoutOrder = 2
+		w.Parent = bb
+		local ts = Instance.new("UIStroke")
+		ts.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
+		ts.Color = Color3.fromRGB(16, 12, 28)
+		ts.Thickness = 2
+		ts.Parent = w
+	end
+end
+
+------------------------------------------------------------------------
+-- Apply equipped cosmetics to character
+------------------------------------------------------------------------
+local function applyCharacterCosmetics(player: Player, character: Model)
+	if not character or not character.Parent then
+		return
+	end
+	local profile = DataService.Get(player)
+	if not profile then
+		return
+	end
+
+	local root = character:WaitForChild("HumanoidRootPart", 5) :: BasePart?
+	local head = character:WaitForChild("Head", 5) :: BasePart?
+	if not root or not head or not character.Parent then
+		return
+	end
+
+	CosmeticBuilder.ClearCharacter(character)
+
+	local equipped = profile.Equipped or {}
+	player:SetAttribute("WireSkin", equipped.Wire or "wire_hemp")
+
+	local trailDef = equipped.Trail and CosmeticsData.ById[equipped.Trail]
+	if trailDef then
+		CosmeticBuilder.BuildTrail(trailDef, root)
+	end
+
+	local auraDef = equipped.Aura and CosmeticsData.ById[equipped.Aura]
+	if auraDef then
+		CosmeticBuilder.BuildAura(auraDef, character)
+	end
+
+	local outfitDef = equipped.Outfit and CosmeticsData.ById[equipped.Outfit]
+	if outfitDef then
+		CosmeticBuilder.BuildOutfit(outfitDef, character)
+	end
+
+	applyNameplate(player, character)
+end
+
+local function hookPlayer(player: Player)
+	player.CharacterAdded:Connect(function(char)
+		task.defer(function()
+			DataService.WaitFor(player, 10)
+			applyCharacterCosmetics(player, char)
+		end)
+	end)
+	if player.Character then
+		task.defer(function()
+			DataService.WaitFor(player, 10)
+			if player.Character then
+				applyCharacterCosmetics(player, player.Character)
+			end
+		end)
+	end
+end
+
+Players.PlayerAdded:Connect(hookPlayer)
+for _, p in ipairs(Players:GetPlayers()) do
+	hookPlayer(p)
+end
+
+DataService.EquipChanged:Connect(function(player)
+	if player.Character then
+		applyCharacterCosmetics(player, player.Character)
+	end
+end)
+
+DataService.ProfileLoaded:Connect(function(player)
+	if player.Character then
+		applyCharacterCosmetics(player, player.Character)
+	end
+end)
+
+------------------------------------------------------------------------
+-- Equip RemoteFunction
+------------------------------------------------------------------------
+Remotes.EquipItem.OnServerInvoke = function(player: Player, category: any, itemId: any)
+	if type(category) ~= "string" then
+		return { Ok = false, Error = "Invalid category" }
+	end
+	if itemId ~= nil and type(itemId) ~= "string" then
+		return { Ok = false, Error = "Invalid item" }
+	end
+	local ok = DataService.Equip(player, category, itemId)
+	return { Ok = ok }
+end
+
+------------------------------------------------------------------------
+-- Gacha Roll logic (shared via BindableFunction for Monetization)
+------------------------------------------------------------------------
+local function pickRarity(weights: { [string]: number }): string
+	local total = 0
+	for _, r in ipairs(CosmeticsData.RarityOrder) do
+		total += weights[r] or 0
+	end
+	local roll = rng:NextNumber() * total
+	for _, r in ipairs(CosmeticsData.RarityOrder) do
+		roll -= weights[r] or 0
+		if roll <= 0 then
+			return r
+		end
+	end
+	return "Common"
+end
+
+local function grantCrateRoll(player: Player, crateId: string)
+	local crate = CosmeticsData.CrateById[crateId]
+	if not crate then
+		return { Ok = false, Error = "Unknown crate" }
+	end
+
+	local rarity = pickRarity(crate.Weights)
+	local pool = CosmeticsData.GetPool(rarity)
+	if #pool == 0 then
+		pool = CosmeticsData.GetPool("Rare")
+	end
+	local item = pool[rng:NextInteger(1, #pool)]
+	local isNew = DataService.Grant(player, item.Id)
+	local refund = 0
+	if not isNew then
+		refund = CosmeticsData.DuplicateRefund[item.Rarity] or 50
+		DataService.AddCoins(player, refund, false)
+	end
+
+	-- Server-wide flex announcement for Epic+ pulls!
+	if item.Rarity == "Legendary" or item.Rarity == "Mythic" then
+		local rarityInfo = CosmeticsData.Rarities[item.Rarity]
+		local icon = item.Rarity == "Mythic" and "🐉" or "🌟"
+		Remotes.Announce:FireAllClients({
+			Kind = "Gacha",
+			Icon = icon,
+			Title = string.format("%s UNBOXED %s!", string.upper(player.DisplayName), rarityInfo.Display),
+			Body = string.format("%s (%s)", item.Name, item.Category),
+			Color = rarityInfo.Color,
+		})
+	end
+
+	return {
+		Ok = true,
+		ItemId = item.Id,
+		IsNew = isNew,
+		Refund = refund,
+		CrateId = crateId,
+	}
+end
+
+-- Expose for Monetization.server.lua (paid Dragon Crate)
+local rollBindable = Instance.new("BindableFunction")
+rollBindable.Name = "GrantCrateRoll"
+rollBindable.OnInvoke = grantCrateRoll
+rollBindable.Parent = ServerScriptService
+
+Remotes.GachaRoll.OnServerInvoke = function(player: Player, crateId: any)
+	if type(crateId) ~= "string" then
+		return { Ok = false, Error = "Invalid crate" }
+	end
+	local now = os.clock()
+	if rollCooldown[player] and now - rollCooldown[player] < 0.7 then
+		return { Ok = false, Error = "Slow down!" }
+	end
+	rollCooldown[player] = now
+
+	local crate = CosmeticsData.CrateById[crateId]
+	if not crate then
+		return { Ok = false, Error = "Unknown crate" }
+	end
+	if crate.Currency ~= "Coins" then
+		return { Ok = false, Error = "Use Robux shop for this crate" }
+	end
+	if not DataService.SpendCoins(player, crate.Price) then
+		return { Ok = false, Error = "Not enough coins!" }
+	end
+	return grantCrateRoll(player, crateId)
+end
+
+Players.PlayerRemoving:Connect(function(player)
+	rollCooldown[player] = nil
+end)

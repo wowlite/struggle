@@ -1,0 +1,1524 @@
+--[[
+	HUDController.client.lua  (StarterPlayerScripts.HUDController)
+	High-craft oriental-arcade HUD:
+	  - Lobby HUD: match timer pill, active Server 2x Boost banner, animated coin
+	    & wins counters, left 3D-lipped dock (Gacha / Shop / Wardrobe / 2x Boost)
+	  - Race HUD: live 2.5D progress bar with racer pins, Top 3 strip, rank medal
+	    with overtake punch, distance & timer, combo gauge, speed meter, speed-line
+	    edge vignette, floating world-space score popups, glowing one-button ring
+	  - Dramatic 3-2-1-GO! impact countdown
+	  - Instant Revive modal with live countdown bar
+	  - Spectate switcher bar
+	  - Sunburst Race Results podium & animated coin breakdown
+	  - Global server announcement banner
+]]
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Modules = ReplicatedStorage:WaitForChild("Modules")
+local Config = require(Modules.Config)
+local ClientBus = require(Modules.ClientBus)
+local UIKit = require(Modules.UIKit)
+local Remotes = ReplicatedStorage:WaitForChild("Remotes")
+
+local LocalPlayer = Players.LocalPlayer
+local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
+local States = Config.States
+local P = UIKit.Palette
+local C3 = Color3.fromRGB
+
+local screen = UIKit.ScreenGui("WireRushHUD", 5, PlayerGui)
+local root = UIKit.ScaledRoot(screen, 920)
+
+------------------------------------------------------------------------
+-- Local profile & match mirrors
+------------------------------------------------------------------------
+local profileCoins = 0
+local profileWins = 0
+local serverBoostUntil = 0
+local phase = "Lobby"
+local phaseEndsAt = 0
+local themeName = "SKY PLAZA"
+local latestStandings: { any } = {}
+local lastRank = 0
+local comboResetAt = 0
+local currentCombo = 0
+
+------------------------------------------------------------------------
+-- 1. Speed-Lines Screen Edge Glow (during fast sprints / wire slings)
+------------------------------------------------------------------------
+local speedVignette = UIKit.Create("Frame", {
+	Name = "SpeedVignette",
+	BackgroundTransparency = 1,
+	Size = UDim2.fromScale(1, 1),
+	ZIndex = 0,
+	Parent = root,
+})
+local edgeBars = {}
+for sideIdx, side in ipairs({ -1, 1 }) do
+	local edge = UIKit.Create("Frame", {
+		BackgroundColor3 = C3(110, 235, 255),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		AnchorPoint = Vector2.new(side < 0 and 0 or 1, 0),
+		Position = UDim2.fromScale(side < 0 and 0 or 1, 0),
+		Size = UDim2.new(0.14, 0, 1, 0),
+		Parent = speedVignette,
+	})
+	UIKit.Gradient(edge, { C3(110, 235, 255), C3(255, 220, 110) }, side < 0 and 0 or 180, NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.35),
+		NumberSequenceKeypoint.new(1, 1),
+	}))
+	edgeBars[sideIdx] = edge
+end
+
+------------------------------------------------------------------------
+-- 2. Global Server Announcement Banner (Top)
+------------------------------------------------------------------------
+local announceQueue: { any } = {}
+local announceBusy = false
+
+local announceBanner = UIKit.Panel({
+	Name = "AnnounceBanner",
+	AnchorPoint = Vector2.new(0.5, 0),
+	Position = UDim2.new(0.5, 0, 0, -120),
+	Size = UDim2.fromOffset(620, 74),
+	Colors = { C3(48, 34, 96), C3(24, 18, 50) },
+	StrokeColor = P.Gold,
+	Radius = 22,
+	ZIndex = 40,
+	Visible = false,
+	Parent = root,
+})
+UIKit.Shine(announceBanner, 1.4, 0.45)
+
+local announceIcon = UIKit.Text({
+	Text = "🎆",
+	Position = UDim2.fromOffset(14, 0),
+	Size = UDim2.new(0, 56, 1, 0),
+	StrokeColor = false,
+	ZIndex = 42,
+	Parent = announceBanner,
+})
+local announceTitle = UIKit.Text({
+	Text = "SERVER BOOST!",
+	Font = UIKit.Fonts.Title,
+	TextColor3 = P.Gold,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Position = UDim2.fromOffset(78, 8),
+	Size = UDim2.new(1, -96, 0, 32),
+	MaxTextSize = 26,
+	ZIndex = 42,
+	Parent = announceBanner,
+})
+local announceBody = UIKit.Text({
+	Text = "",
+	Font = UIKit.Fonts.Body,
+	TextColor3 = P.Text,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Position = UDim2.fromOffset(78, 40),
+	Size = UDim2.new(1, -96, 0, 24),
+	MaxTextSize = 18,
+	StrokeThickness = 1.5,
+	ZIndex = 42,
+	Parent = announceBanner,
+})
+
+local function pumpAnnouncements()
+	if announceBusy or #announceQueue == 0 then
+		return
+	end
+	announceBusy = true
+	local item = table.remove(announceQueue, 1)
+	announceIcon.Text = item.Icon or "✨"
+	announceTitle.Text = item.Title or "ANNOUNCEMENT"
+	announceTitle.TextColor3 = item.Color or P.Gold
+	announceBody.Text = item.Body or ""
+	local stroke = announceBanner:FindFirstChildOfClass("UIStroke")
+	if stroke then
+		stroke.Color = item.Color or P.Gold
+	end
+	announceBanner.Visible = true
+	announceBanner.Position = UDim2.new(0.5, 0, 0, -120)
+	UIKit.PlaySound(Config.Sounds.Go, 0.55, 1.2)
+	UIKit.Tween(announceBanner, 0.45, { Position = UDim2.new(0.5, 0, 0, 18) }, Enum.EasingStyle.Back)
+	task.delay(4.4, function()
+		local out = UIKit.Tween(announceBanner, 0.35, { Position = UDim2.new(0.5, 0, 0, -120) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+		out.Completed:Wait()
+		announceBanner.Visible = false
+		announceBusy = false
+		pumpAnnouncements()
+	end)
+end
+
+Remotes.Announce.OnClientEvent:Connect(function(data)
+	if type(data) ~= "table" then
+		return
+	end
+	if type(data.ServerBoostUntil) == "number" then
+		serverBoostUntil = data.ServerBoostUntil
+	end
+	table.insert(announceQueue, data)
+	pumpAnnouncements()
+end)
+
+------------------------------------------------------------------------
+-- 3. Top-Right Currencies (always visible in Lobby, compact during Race)
+------------------------------------------------------------------------
+local currencyBar = UIKit.Create("Frame", {
+	Name = "CurrencyBar",
+	BackgroundTransparency = 1,
+	AnchorPoint = Vector2.new(1, 0),
+	Position = UDim2.new(1, -22, 0, 18),
+	Size = UDim2.fromOffset(390, 56),
+	ZIndex = 10,
+	Parent = root,
+})
+UIKit.List(currencyBar, false, 12, Enum.HorizontalAlignment.Right, Enum.VerticalAlignment.Center)
+
+local winsPill = UIKit.Panel({
+	Name = "WinsPill",
+	Size = UDim2.fromOffset(146, 52),
+	Colors = { C3(60, 44, 114), C3(30, 24, 64) },
+	StrokeColor = P.Ink,
+	Radius = 26,
+	LayoutOrder = 1,
+	ZIndex = 10,
+	Parent = currencyBar,
+})
+UIKit.Text({
+	Text = "🏆",
+	Position = UDim2.fromOffset(12, 0),
+	Size = UDim2.new(0, 34, 1, 0),
+	StrokeColor = false,
+	ZIndex = 12,
+	Parent = winsPill,
+})
+local winsLabel = UIKit.Text({
+	Text = "0",
+	Font = UIKit.Fonts.Title,
+	TextColor3 = P.Gold,
+	TextXAlignment = Enum.TextXAlignment.Right,
+	Position = UDim2.fromOffset(44, 0),
+	Size = UDim2.new(1, -58, 1, 0),
+	MaxTextSize = 26,
+	ZIndex = 12,
+	Parent = winsPill,
+})
+
+local coinPill = UIKit.Panel({
+	Name = "CoinPill",
+	Size = UDim2.fromOffset(214, 52),
+	Colors = { C3(64, 48, 118), C3(32, 24, 68) },
+	StrokeColor = P.Ink,
+	Radius = 26,
+	LayoutOrder = 2,
+	ZIndex = 10,
+	Parent = currencyBar,
+})
+local coinIcon = UIKit.CoinIcon(coinPill, 34, UDim2.new(0, 10, 0.5, 0), Vector2.new(0, 0.5))
+coinIcon.ZIndex = 12
+local coinLabel = UIKit.Text({
+	Text = "0",
+	Font = UIKit.Fonts.Title,
+	TextColor3 = P.Gold,
+	TextXAlignment = Enum.TextXAlignment.Right,
+	Position = UDim2.fromOffset(48, 0),
+	Size = UDim2.new(1, -94, 1, 0),
+	MaxTextSize = 26,
+	ZIndex = 12,
+	Parent = coinPill,
+})
+UIKit.Button({
+	Name = "AddCoins",
+	Text = "+",
+	Font = UIKit.Fonts.Black,
+	Size = UDim2.fromOffset(36, 38),
+	Position = UDim2.new(1, -8, 0.5, 0),
+	AnchorPoint = Vector2.new(1, 0.5),
+	Colors = { P.Green, P.GreenDeep },
+	Radius = 19,
+	LipDepth = 4,
+	TextSize = 24,
+	ZIndex = 13,
+	OnClick = function()
+		ClientBus.Fire("OpenPanel", "Shop")
+	end,
+	Parent = coinPill,
+})
+
+------------------------------------------------------------------------
+-- 4. Lobby HUD (Top Status + Left Menu Dock)
+------------------------------------------------------------------------
+local lobbyGroup = UIKit.Create("Frame", {
+	Name = "LobbyHUD",
+	BackgroundTransparency = 1,
+	Size = UDim2.fromScale(1, 1),
+	ZIndex = 6,
+	Parent = root,
+})
+
+local lobbyBanner = UIKit.Panel({
+	Name = "LobbyStatus",
+	AnchorPoint = Vector2.new(0.5, 0),
+	Position = UDim2.new(0.5, 0, 0, 18),
+	Size = UDim2.fromOffset(430, 68),
+	Colors = { C3(56, 40, 108), C3(26, 20, 56) },
+	StrokeColor = P.Gold,
+	Radius = 22,
+	ZIndex = 8,
+	Parent = lobbyGroup,
+})
+local lobbyStatusText = UIKit.Text({
+	Text = "🌙 NEXT RACE SOON",
+	Font = UIKit.Fonts.Title,
+	TextColor3 = P.White,
+	Position = UDim2.fromOffset(18, 6),
+	Size = UDim2.new(1, -36, 0, 34),
+	MaxTextSize = 28,
+	ZIndex = 10,
+	Parent = lobbyBanner,
+})
+UIKit.Text({
+	Text = "SKY PLAZA • EQUIP AURAS & FLEX!",
+	Font = UIKit.Fonts.Body,
+	TextColor3 = P.Gold,
+	Position = UDim2.fromOffset(18, 40),
+	Size = UDim2.new(1, -36, 0, 20),
+	MaxTextSize = 15,
+	StrokeThickness = 1.5,
+	ZIndex = 10,
+	Parent = lobbyBanner,
+})
+
+-- Active Server 2x Boost badge
+local boostPill = UIKit.Panel({
+	Name = "BoostPill",
+	AnchorPoint = Vector2.new(0.5, 0),
+	Position = UDim2.new(0.5, 0, 0, 94),
+	Size = UDim2.fromOffset(320, 38),
+	Colors = { C3(70, 220, 255), C3(40, 90, 255) },
+	StrokeColor = P.Ink,
+	Radius = 19,
+	Visible = false,
+	ZIndex = 8,
+	Parent = root,
+})
+UIKit.Shine(boostPill, 1.8, 0.5)
+local boostPillText = UIKit.Text({
+	Text = "🎆 2x SERVER COINS • 09:59",
+	Font = UIKit.Fonts.Title,
+	TextColor3 = P.White,
+	MaxTextSize = 20,
+	ZIndex = 10,
+	Parent = boostPill,
+})
+
+-- Left Glossy Dock (Gacha, Shop, Wardrobe, 2x Boost)
+local dock = UIKit.Create("Frame", {
+	Name = "LeftDock",
+	BackgroundTransparency = 1,
+	AnchorPoint = Vector2.new(0, 0.5),
+	Position = UDim2.new(0, 22, 0.52, 0),
+	Size = UDim2.fromOffset(182, 310),
+	ZIndex = 10,
+	Parent = lobbyGroup,
+})
+UIKit.List(dock, true, 12, Enum.HorizontalAlignment.Left, Enum.VerticalAlignment.Center)
+
+local dockDefs = {
+	{ Name = "Gacha", Icon = "✨", Text = "GACHA", Colors = { C3(215, 95, 255), C3(130, 35, 210) }, Shine = true, Click = function() ClientBus.Fire("OpenPanel", "Gacha") end },
+	{ Name = "Shop", Icon = "🪙", Text = "SHOP", Colors = { P.Gold, P.GoldDeep }, Shine = true, Click = function() ClientBus.Fire("OpenPanel", "Shop") end },
+	{ Name = "Wardrobe", Icon = "🥷", Text = "SKINS", Colors = { P.Cyan, P.CyanDeep }, Shine = false, Click = function() ClientBus.Fire("OpenPanel", "Inventory") end },
+	{ Name = "Boost", Icon = "🎆", Text = "2x SERVER", Colors = { P.Red, P.RedDeep }, Shine = false, Click = function() Remotes.BuyItem:FireServer("Product", "ServerBoost") end },
+}
+for i, d in ipairs(dockDefs) do
+	local btn = UIKit.Button({
+		Name = d.Name,
+		Icon = d.Icon,
+		Text = d.Text,
+		Size = UDim2.fromOffset(176, 62),
+		Colors = d.Colors,
+		TextSize = 23,
+		IconSize = 30,
+		Radius = 18,
+		LayoutOrder = i,
+		ZIndex = 10,
+		OnClick = d.Click,
+		Parent = dock,
+	})
+	if d.Shine then
+		UIKit.Shine(btn.Face, 2.4, 0.45)
+	end
+end
+
+-- Lobby hint pill at bottom
+local lobbyTip = UIKit.Panel({
+	Name = "ControlsTip",
+	AnchorPoint = Vector2.new(0.5, 1),
+	Position = UDim2.new(0.5, 0, 1, -22),
+	Size = UDim2.fromOffset(520, 44),
+	Colors = { C3(38, 30, 74), C3(20, 16, 44) },
+	StrokeColor = P.Line,
+	Radius = 22,
+	ZIndex = 8,
+	Parent = lobbyGroup,
+})
+UIKit.Text({
+	Text = "⚡ ONE-BUTTON CONTROLS:  TAP TO JUMP  •  HOLD IN AIR TO WIRE SWING!",
+	Font = UIKit.Fonts.Body,
+	TextColor3 = C3(235, 230, 255),
+	MaxTextSize = 16,
+	StrokeThickness = 1.5,
+	ZIndex = 10,
+	Parent = lobbyTip,
+})
+
+------------------------------------------------------------------------
+-- 5. Race HUD (Progress Bar, Rank Medal, Top 3, Combo, Speed, Action Ring)
+------------------------------------------------------------------------
+local raceGroup = UIKit.Create("Frame", {
+	Name = "RaceHUD",
+	BackgroundTransparency = 1,
+	Size = UDim2.fromScale(1, 1),
+	Visible = false,
+	ZIndex = 8,
+	Parent = root,
+})
+
+-- Top Center Race Progress Bar
+local topRacePanel = UIKit.Panel({
+	Name = "RaceBar",
+	AnchorPoint = Vector2.new(0.5, 0),
+	Position = UDim2.new(0.5, 0, 0, 16),
+	Size = UDim2.fromOffset(660, 76),
+	Colors = { C3(46, 36, 92), C3(22, 18, 48) },
+	StrokeColor = P.Ink,
+	Radius = 22,
+	ZIndex = 10,
+	Parent = raceGroup,
+})
+
+-- Big Rank Medal on Left of Progress Bar
+local rankBadge = UIKit.Panel({
+	Name = "RankBadge",
+	AnchorPoint = Vector2.new(0, 0.5),
+	Position = UDim2.new(0, 10, 0.5, 0),
+	Size = UDim2.fromOffset(92, 56),
+	Colors = UIKit.RankColor(1),
+	StrokeColor = P.Ink,
+	Radius = 16,
+	ZIndex = 12,
+	Parent = topRacePanel,
+})
+local rankGrad = rankBadge:FindFirstChildOfClass("UIGradient")
+local rankLabel = UIKit.Text({
+	Text = "1st",
+	Font = UIKit.Fonts.Title,
+	TextColor3 = P.White,
+	MaxTextSize = 34,
+	ZIndex = 14,
+	Parent = rankBadge,
+})
+
+-- Distance & Timer on Right of Progress Bar
+local timerBox = UIKit.Create("Frame", {
+	BackgroundTransparency = 1,
+	AnchorPoint = Vector2.new(1, 0.5),
+	Position = UDim2.new(1, -14, 0.5, 0),
+	Size = UDim2.fromOffset(124, 58),
+	ZIndex = 12,
+	Parent = topRacePanel,
+})
+local distLabel = UIKit.Text({
+	Text = "0m",
+	Font = UIKit.Fonts.Title,
+	TextColor3 = P.Gold,
+	TextXAlignment = Enum.TextXAlignment.Right,
+	Position = UDim2.fromOffset(0, 2),
+	Size = UDim2.new(1, 0, 0, 30),
+	MaxTextSize = 26,
+	ZIndex = 14,
+	Parent = timerBox,
+})
+local timerLabel = UIKit.Text({
+	Text = "⏱ 90s",
+	Font = UIKit.Fonts.Body,
+	TextColor3 = P.Cyan,
+	TextXAlignment = Enum.TextXAlignment.Right,
+	Position = UDim2.fromOffset(0, 32),
+	Size = UDim2.new(1, 0, 0, 22),
+	MaxTextSize = 18,
+	StrokeThickness = 1.5,
+	ZIndex = 14,
+	Parent = timerBox,
+})
+
+-- Track progress rail in the middle
+local railHolder = UIKit.Create("Frame", {
+	Name = "TrackRail",
+	BackgroundColor3 = C3(14, 12, 30),
+	Position = UDim2.fromOffset(116, 34),
+	Size = UDim2.new(1, -260, 0, 16),
+	ZIndex = 12,
+	Parent = topRacePanel,
+})
+UIKit.Round(railHolder)
+UIKit.Stroke(railHolder, P.Line, 2)
+
+local railFill = UIKit.Create("Frame", {
+	BackgroundColor3 = Color3.new(1, 1, 1),
+	Size = UDim2.fromScale(0, 1),
+	ZIndex = 13,
+	Parent = railHolder,
+})
+UIKit.Round(railFill)
+UIKit.Gradient(railFill, { P.Cyan, P.Gold }, 0)
+
+UIKit.Text({
+	Text = "⛩️",
+	Position = UDim2.fromOffset(-12, -16),
+	Size = UDim2.fromOffset(22, 22),
+	StrokeColor = false,
+	ZIndex = 14,
+	Parent = railHolder,
+})
+UIKit.Text({
+	Text = "🏁",
+	AnchorPoint = Vector2.new(1, 0),
+	Position = UDim2.new(1, 12, 0, -16),
+	Size = UDim2.fromOffset(22, 22),
+	StrokeColor = false,
+	ZIndex = 14,
+	Parent = railHolder,
+})
+
+local themeTag = UIKit.Text({
+	Text = "MOONLIT ROOFTOPS",
+	Font = UIKit.Fonts.Body,
+	TextColor3 = P.TextDim,
+	Position = UDim2.fromOffset(116, 6),
+	Size = UDim2.new(1, -260, 0, 20),
+	MaxTextSize = 14,
+	StrokeThickness = 1.5,
+	ZIndex = 13,
+	Parent = topRacePanel,
+})
+
+local pinsFolder = UIKit.Create("Frame", {
+	Name = "Pins",
+	BackgroundTransparency = 1,
+	Size = UDim2.fromScale(1, 1),
+	ZIndex = 16,
+	Parent = railHolder,
+})
+local racerPins: { [number]: Frame } = {}
+
+-- Top 3 Live Strip right below progress bar
+local top3Bar = UIKit.Create("Frame", {
+	Name = "Top3Bar",
+	BackgroundTransparency = 1,
+	AnchorPoint = Vector2.new(0.5, 0),
+	Position = UDim2.new(0.5, 0, 0, 98),
+	Size = UDim2.fromOffset(640, 32),
+	ZIndex = 10,
+	Parent = raceGroup,
+})
+UIKit.List(top3Bar, false, 10)
+local top3Slots = {}
+local MEDALS = { "🥇", "🥈", "🥉" }
+for i = 1, 3 do
+	local slot = UIKit.Panel({
+		Name = "Slot" .. i,
+		Size = UDim2.fromOffset(200, 30),
+		Colors = { C3(44, 34, 84), C3(24, 18, 52) },
+		StrokeColor = UIKit.RankColor(i)[2],
+		Radius = 15,
+		LayoutOrder = i,
+		Visible = false,
+		ZIndex = 10,
+		Parent = top3Bar,
+	})
+	local txt = UIKit.Text({
+		Text = "",
+		Font = UIKit.Fonts.Body,
+		TextColor3 = P.White,
+		MaxTextSize = 15,
+		StrokeThickness = 1.5,
+		ZIndex = 12,
+		Parent = slot,
+	})
+	top3Slots[i] = { Frame = slot, Label = txt }
+end
+
+-- Race Coins + Combo + Speed cluster (Left-Top / Right-Center)
+local raceCoinBox = UIKit.Panel({
+	Name = "RaceCoins",
+	Position = UDim2.fromOffset(22, 18),
+	Size = UDim2.fromOffset(170, 52),
+	Colors = { C3(60, 44, 114), C3(28, 22, 60) },
+	StrokeColor = P.Gold,
+	Radius = 26,
+	ZIndex = 12,
+	Parent = raceGroup,
+})
+local rcIcon = UIKit.CoinIcon(raceCoinBox, 32, UDim2.new(0, 10, 0.5, 0), Vector2.new(0, 0.5))
+rcIcon.ZIndex = 14
+local raceCoinLabel = UIKit.Text({
+	Text = "+0",
+	Font = UIKit.Fonts.Title,
+	TextColor3 = P.Gold,
+	TextXAlignment = Enum.TextXAlignment.Right,
+	Position = UDim2.fromOffset(48, 0),
+	Size = UDim2.new(1, -64, 1, 0),
+	MaxTextSize = 26,
+	ZIndex = 14,
+	Parent = raceCoinBox,
+})
+
+-- Fiery Combo Box (Right side)
+local comboBox = UIKit.Create("Frame", {
+	Name = "ComboBox",
+	BackgroundTransparency = 1,
+	AnchorPoint = Vector2.new(1, 0),
+	Position = UDim2.new(1, -28, 0, 126),
+	Size = UDim2.fromOffset(230, 92),
+	Visible = false,
+	ZIndex = 14,
+	Parent = raceGroup,
+})
+local comboNumber = UIKit.Text({
+	Text = "x10",
+	Font = UIKit.Fonts.Title,
+	TextColor3 = P.Gold,
+	TextXAlignment = Enum.TextXAlignment.Right,
+	Position = UDim2.fromOffset(0, 0),
+	Size = UDim2.new(1, 0, 0, 54),
+	MaxTextSize = 52,
+	StrokeThickness = 4,
+	ZIndex = 15,
+	Parent = comboBox,
+})
+local comboSub = UIKit.Text({
+	Text = "COMBO!",
+	Font = UIKit.Fonts.Title,
+	TextColor3 = C3(255, 130, 70),
+	TextXAlignment = Enum.TextXAlignment.Right,
+	Position = UDim2.fromOffset(0, 50),
+	Size = UDim2.new(1, 0, 0, 24),
+	MaxTextSize = 22,
+	StrokeThickness = 2.5,
+	ZIndex = 15,
+	Parent = comboBox,
+})
+local comboBarBg = UIKit.Create("Frame", {
+	BackgroundColor3 = C3(14, 12, 30),
+	AnchorPoint = Vector2.new(1, 0),
+	Position = UDim2.new(1, 0, 0, 78),
+	Size = UDim2.fromOffset(170, 10),
+	ZIndex = 15,
+	Parent = comboBox,
+})
+UIKit.Round(comboBarBg)
+UIKit.Stroke(comboBarBg, P.Ink, 2)
+local comboBarFill = UIKit.Create("Frame", {
+	BackgroundColor3 = Color3.new(1, 1, 1),
+	Size = UDim2.fromScale(1, 1),
+	ZIndex = 16,
+	Parent = comboBarBg,
+})
+UIKit.Round(comboBarFill)
+UIKit.Gradient(comboBarFill, { P.Gold, P.Red }, 0)
+
+-- Bottom-Left Speedometer
+local speedBox = UIKit.Panel({
+	Name = "SpeedBox",
+	AnchorPoint = Vector2.new(0, 1),
+	Position = UDim2.new(0, 24, 1, -24),
+	Size = UDim2.fromOffset(224, 62),
+	Colors = { C3(42, 32, 82), C3(20, 16, 44) },
+	StrokeColor = P.Ink,
+	Radius = 18,
+	ZIndex = 12,
+	Parent = raceGroup,
+})
+local speedText = UIKit.Text({
+	Text = "⚡ 38 km/h",
+	Font = UIKit.Fonts.Title,
+	TextColor3 = P.Cyan,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Position = UDim2.fromOffset(14, 6),
+	Size = UDim2.new(1, -28, 0, 28),
+	MaxTextSize = 24,
+	ZIndex = 14,
+	Parent = speedBox,
+})
+local speedBarBg = UIKit.Create("Frame", {
+	BackgroundColor3 = C3(12, 10, 26),
+	Position = UDim2.fromOffset(14, 40),
+	Size = UDim2.new(1, -28, 0, 12),
+	ZIndex = 14,
+	Parent = speedBox,
+})
+UIKit.Round(speedBarBg)
+local speedBarFill = UIKit.Create("Frame", {
+	BackgroundColor3 = Color3.new(1, 1, 1),
+	Size = UDim2.fromScale(0.2, 1),
+	ZIndex = 15,
+	Parent = speedBarBg,
+})
+UIKit.Round(speedBarFill)
+UIKit.Gradient(speedBarFill, { P.Cyan, P.Gold, P.Red }, 0)
+
+-- Bottom-Right Glowing One-Button Arcade Ring (PC indicator & Mobile button)
+local actionBtn = UIKit.Create("TextButton", {
+	Name = "ActionRing",
+	Text = "",
+	AutoButtonColor = false,
+	BackgroundColor3 = Color3.new(1, 1, 1),
+	AnchorPoint = Vector2.new(1, 1),
+	Position = UDim2.new(1, -30, 1, -28),
+	Size = UDim2.fromOffset(124, 124),
+	ZIndex = 15,
+	Parent = raceGroup,
+})
+UIKit.Round(actionBtn)
+local actionGrad = UIKit.Gradient(actionBtn, { P.Gold, P.GoldDeep }, 90)
+local actionStroke = UIKit.Stroke(actionBtn, P.Ink, 4)
+local actionInnerRing = UIKit.Create("Frame", {
+	BackgroundTransparency = 1,
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(0.5, 0.5),
+	Size = UDim2.fromScale(0.84, 0.84),
+	ZIndex = 16,
+	Parent = actionBtn,
+})
+UIKit.Round(actionInnerRing)
+UIKit.Stroke(actionInnerRing, Color3.new(1, 1, 1), 2.5, 0.45)
+
+local actionIcon = UIKit.Text({
+	Text = "⬆️",
+	Position = UDim2.fromOffset(0, 16),
+	Size = UDim2.new(1, 0, 0, 44),
+	StrokeColor = false,
+	ZIndex = 17,
+	Parent = actionBtn,
+})
+local actionLabel = UIKit.Text({
+	Text = "JUMP",
+	Font = UIKit.Fonts.Title,
+	TextColor3 = P.White,
+	Position = UDim2.fromOffset(0, 64),
+	Size = UDim2.new(1, 0, 0, 32),
+	MaxTextSize = 22,
+	ZIndex = 17,
+	Parent = actionBtn,
+})
+local actionHint = UIKit.Text({
+	Text = "SPACE / TAP",
+	Font = UIKit.Fonts.Body,
+	TextColor3 = C3(255, 250, 220),
+	Position = UDim2.fromOffset(0, 94),
+	Size = UDim2.new(1, 0, 0, 18),
+	MaxTextSize = 12,
+	StrokeThickness = 1.5,
+	ZIndex = 17,
+	Parent = actionBtn,
+})
+
+actionBtn.MouseButton1Down:Connect(function()
+	UIKit.Tween(UIKit.GetScale(actionBtn), 0.06, { Scale = 0.9 })
+	ClientBus.Fire("TouchAction", true)
+end)
+actionBtn.MouseButton1Up:Connect(function()
+	UIKit.Tween(UIKit.GetScale(actionBtn), 0.14, { Scale = 1 }, Enum.EasingStyle.Back)
+	ClientBus.Fire("TouchAction", false)
+end)
+actionBtn.MouseLeave:Connect(function()
+	UIKit.Tween(UIKit.GetScale(actionBtn), 0.14, { Scale = 1 })
+end)
+
+------------------------------------------------------------------------
+-- 6. Floating World-Space Popups (+1 Coin, COMBO +5!, BOOST!)
+------------------------------------------------------------------------
+local popupsFolder = UIKit.Create("Frame", {
+	Name = "Popups",
+	BackgroundTransparency = 1,
+	Size = UDim2.fromScale(1, 1),
+	ZIndex = 22,
+	Parent = root,
+})
+
+local function spawnWorldPopup(worldPos: Vector3, text: string, color: Color3, size: number?)
+	local camera = workspace.CurrentCamera
+	if not camera then
+		return
+	end
+	local screenPt, onScreen = camera:WorldToViewportPoint(worldPos)
+	if not onScreen then
+		return
+	end
+	local vp = camera.ViewportSize
+	local normX = screenPt.X / math.max(vp.X, 1)
+	local normY = screenPt.Y / math.max(vp.Y, 1)
+
+	local pop = UIKit.Text({
+		Text = text,
+		Font = UIKit.Fonts.Title,
+		TextColor3 = color,
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(normX, normY),
+		Size = UDim2.fromOffset(220, size or 42),
+		MaxTextSize = size or 34,
+		StrokeThickness = 3,
+		ZIndex = 24,
+		Parent = popupsFolder,
+	})
+	UIKit.Pop(pop, 0.4, 1.05, 0.22)
+	local tw = UIKit.Tween(pop, 0.72, {
+		Position = UDim2.fromScale(normX, normY - 0.085),
+		TextTransparency = 1,
+	}, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
+	local st = pop:FindFirstChildOfClass("UIStroke")
+	if st then
+		UIKit.Tween(st, 0.72, { Transparency = 1 })
+	end
+	tw.Completed:Connect(function()
+		pop:Destroy()
+	end)
+end
+
+ClientBus.On("CoinCollected", function(combo: number, worldPos: Vector3)
+	currentCombo = combo
+	comboResetAt = os.clock() + Config.Rewards.ComboWindow
+	comboBox.Visible = combo >= 2
+	comboNumber.Text = "x" .. tostring(combo)
+	if combo >= 25 then
+		comboNumber.TextColor3 = C3(255, 80, 140)
+		comboSub.Text = "🔥 FEVER!!"
+		comboSub.TextColor3 = P.Gold
+	elseif combo >= 10 then
+		comboNumber.TextColor3 = P.Gold
+		comboSub.Text = "⚡ ON FIRE!"
+		comboSub.TextColor3 = C3(255, 160, 60)
+	else
+		comboNumber.TextColor3 = P.Cyan
+		comboSub.Text = "COMBO!"
+		comboSub.TextColor3 = P.White
+	end
+	UIKit.Punch(comboBox, 0.22)
+	spawnWorldPopup(worldPos + Vector3.new(0, 2, 0), "+1", P.Gold, 30)
+end)
+
+ClientBus.On("BoostRing", function(worldPos: Vector3)
+	spawnWorldPopup(worldPos + Vector3.new(0, 3, 0), "⚡ BOOST!", P.Cyan, 46)
+end)
+
+ClientBus.On("Stumbled", function(worldPos: Vector3)
+	currentCombo = 0
+	comboBox.Visible = false
+	spawnWorldPopup(worldPos + Vector3.new(0, 4, 0), "💥 STUMBLE!", P.Red, 42)
+end)
+
+Remotes.CoinCollect.OnClientEvent:Connect(function(_, totalRaceCoins: number, combo: number, bonus: number)
+	raceCoinLabel.Text = "+" .. UIKit.Format(totalRaceCoins)
+	UIKit.Punch(raceCoinBox, 0.14)
+	if bonus and bonus > 0 then
+		local char = LocalPlayer.Character
+		local rootP = char and (char:FindFirstChild("HumanoidRootPart") :: BasePart?)
+		if rootP then
+			spawnWorldPopup(rootP.Position + Vector3.new(0, 5, 0), string.format("🔥 %d COMBO +%d!", combo, bonus), P.Gold, 44)
+		end
+	end
+end)
+
+------------------------------------------------------------------------
+-- 7. Dramatic 3-2-1-GO! Countdown Overlay
+------------------------------------------------------------------------
+local countdownLabel = UIKit.Text({
+	Name = "CountdownText",
+	Text = "",
+	Font = UIKit.Fonts.Title,
+	TextColor3 = P.Gold,
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(0.5, 0.44),
+	Size = UDim2.fromOffset(420, 170),
+	MaxTextSize = 150,
+	StrokeThickness = 6,
+	Visible = false,
+	ZIndex = 35,
+	Parent = root,
+})
+
+local function flashCountdown(text: string, color: Color3, pitch: number)
+	countdownLabel.Text = text
+	countdownLabel.TextColor3 = color
+	countdownLabel.TextTransparency = 0
+	countdownLabel.Visible = true
+	local st = countdownLabel:FindFirstChildOfClass("UIStroke")
+	if st then
+		st.Transparency = 0
+	end
+	local s = UIKit.GetScale(countdownLabel)
+	s.Scale = 2.1
+	UIKit.Tween(s, 0.35, { Scale = 1 }, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+	UIKit.PlaySound(text == "GO!!" and Config.Sounds.Go or Config.Sounds.Countdown, 0.65, pitch)
+	task.delay(0.75, function()
+		if countdownLabel.Text == text then
+			UIKit.Tween(countdownLabel, 0.2, { TextTransparency = 1 })
+			if st then
+				UIKit.Tween(st, 0.2, { Transparency = 1 })
+			end
+			task.delay(0.22, function()
+				if countdownLabel.Text == text then
+					countdownLabel.Visible = false
+				end
+			end)
+		end
+	end)
+end
+
+------------------------------------------------------------------------
+-- 8. Instant Revive Modal
+------------------------------------------------------------------------
+local reviveOverlay = UIKit.Create("Frame", {
+	Name = "ReviveOverlay",
+	BackgroundColor3 = C3(30, 6, 18),
+	BackgroundTransparency = 0.45,
+	Size = UDim2.fromScale(1, 1),
+	Visible = false,
+	ZIndex = 30,
+	Parent = root,
+})
+local reviveCard = UIKit.Panel({
+	Name = "ReviveCard",
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(0.5, 0.5),
+	Size = UDim2.fromOffset(460, 340),
+	Colors = { C3(76, 26, 56), C3(32, 14, 34) },
+	StrokeColor = P.Red,
+	Radius = 26,
+	ZIndex = 32,
+	Parent = reviveOverlay,
+})
+UIKit.Text({
+	Text = "💖",
+	Position = UDim2.fromOffset(0, 18),
+	Size = UDim2.new(1, 0, 0, 62),
+	StrokeColor = false,
+	ZIndex = 34,
+	Parent = reviveCard,
+})
+UIKit.Text({
+	Text = "YOU FELL OFF!",
+	Font = UIKit.Fonts.Title,
+	TextColor3 = P.White,
+	Position = UDim2.fromOffset(20, 82),
+	Size = UDim2.new(1, -40, 0, 44),
+	MaxTextSize = 38,
+	ZIndex = 34,
+	Parent = reviveCard,
+})
+local reviveTimerLabel = UIKit.Text({
+	Text = "Back onto the roof in 7s...",
+	Font = UIKit.Fonts.Body,
+	TextColor3 = P.Gold,
+	Position = UDim2.fromOffset(20, 128),
+	Size = UDim2.new(1, -40, 0, 28),
+	MaxTextSize = 20,
+	ZIndex = 34,
+	Parent = reviveCard,
+})
+local reviveBarBg = UIKit.Create("Frame", {
+	BackgroundColor3 = C3(18, 10, 26),
+	Position = UDim2.fromOffset(40, 166),
+	Size = UDim2.new(1, -80, 0, 16),
+	ZIndex = 34,
+	Parent = reviveCard,
+})
+UIKit.Round(reviveBarBg)
+UIKit.Stroke(reviveBarBg, P.Ink, 2)
+local reviveBarFill = UIKit.Create("Frame", {
+	BackgroundColor3 = Color3.new(1, 1, 1),
+	Size = UDim2.fromScale(1, 1),
+	ZIndex = 35,
+	Parent = reviveBarBg,
+})
+UIKit.Round(reviveBarFill)
+UIKit.Gradient(reviveBarFill, { P.Red, P.Gold }, 0)
+
+local reviveBtn = UIKit.Button({
+	Name = "ReviveNow",
+	Icon = "💖",
+	Text = "REVIVE • 25 R$",
+	AnchorPoint = Vector2.new(0.5, 0),
+	Position = UDim2.new(0.5, 0, 0, 200),
+	Size = UDim2.fromOffset(330, 66),
+	Colors = { P.Gold, P.GoldDeep },
+	TextSize = 28,
+	Radius = 20,
+	ZIndex = 35,
+	OnClick = function()
+		Remotes.BuyItem:FireServer("Product", "Revive")
+	end,
+	Parent = reviveCard,
+})
+UIKit.Shine(reviveBtn.Face, 1.2, 0.55)
+
+UIKit.Button({
+	Name = "SkipRevive",
+	Text = "Skip & Spectate",
+	Font = UIKit.Fonts.Body,
+	AnchorPoint = Vector2.new(0.5, 0),
+	Position = UDim2.new(0.5, 0, 0, 278),
+	Size = UDim2.fromOffset(200, 42),
+	Colors = { C3(76, 62, 114), C3(46, 36, 76) },
+	TextSize = 18,
+	LipDepth = 4,
+	Radius = 14,
+	ZIndex = 35,
+	OnClick = function()
+		reviveOverlay.Visible = false
+		Remotes.RevivePrompt:FireServer("Skip")
+	end,
+	Parent = reviveCard,
+})
+
+local reviveEndsAt = 0
+local reviveDuration = 7
+
+Remotes.RevivePrompt.OnClientEvent:Connect(function(msg)
+	if type(msg) ~= "table" then
+		return
+	end
+	if msg.Action == "Offer" then
+		reviveDuration = msg.Window or Config.Revive.Window
+		reviveEndsAt = os.clock() + reviveDuration
+		reviveBtn.SetText(string.format("REVIVE • %d R$", msg.Price or Config.Products.Revive.Price))
+		reviveOverlay.Visible = true
+		UIKit.Pop(reviveCard, 0.72, 1, 0.3)
+	else
+		reviveOverlay.Visible = false
+	end
+end)
+
+------------------------------------------------------------------------
+-- 9. Spectate Bar (when Eliminated / Finished while race continues)
+------------------------------------------------------------------------
+local spectateBar = UIKit.Panel({
+	Name = "SpectateBar",
+	AnchorPoint = Vector2.new(0.5, 1),
+	Position = UDim2.new(0.5, 0, 1, -24),
+	Size = UDim2.fromOffset(420, 58),
+	Colors = { C3(48, 38, 94), C3(24, 18, 52) },
+	StrokeColor = P.Cyan,
+	Radius = 24,
+	Visible = false,
+	ZIndex = 18,
+	Parent = root,
+})
+local spectateLabel = UIKit.Text({
+	Text = "👁️ SPECTATING",
+	Font = UIKit.Fonts.Title,
+	TextColor3 = P.White,
+	Position = UDim2.fromOffset(64, 0),
+	Size = UDim2.new(1, -128, 1, 0),
+	MaxTextSize = 22,
+	ZIndex = 20,
+	Parent = spectateBar,
+})
+local spectateIdx = 1
+
+local function getActiveRacers(): { Player }
+	local list = {}
+	for _, p in ipairs(Players:GetPlayers()) do
+		if p ~= LocalPlayer and p:GetAttribute("State") == States.Racing then
+			table.insert(list, p)
+		end
+	end
+	return list
+end
+
+local function stepSpectate(delta: number)
+	local active = getActiveRacers()
+	if #active == 0 then
+		ClientBus.State.SpectateTarget = nil
+		spectateLabel.Text = "👁️ WAITING FOR FINISH..."
+		return
+	end
+	spectateIdx = ((spectateIdx - 1 + delta) % #active) + 1
+	local target = active[spectateIdx]
+	ClientBus.State.SpectateTarget = target
+	spectateLabel.Text = "👁️ " .. string.upper(target.DisplayName)
+end
+
+UIKit.Button({
+	Text = "◀",
+	Size = UDim2.fromOffset(44, 44),
+	Position = UDim2.new(0, 10, 0.5, 0),
+	AnchorPoint = Vector2.new(0, 0.5),
+	Colors = { P.Cyan, P.CyanDeep },
+	LipDepth = 4,
+	Radius = 16,
+	TextSize = 22,
+	ZIndex = 20,
+	OnClick = function() stepSpectate(-1) end,
+	Parent = spectateBar,
+})
+UIKit.Button({
+	Text = "▶",
+	Size = UDim2.fromOffset(44, 44),
+	Position = UDim2.new(1, -10, 0.5, 0),
+	AnchorPoint = Vector2.new(1, 0.5),
+	Colors = { P.Cyan, P.CyanDeep },
+	LipDepth = 4,
+	Radius = 16,
+	TextSize = 22,
+	ZIndex = 20,
+	OnClick = function() stepSpectate(1) end,
+	Parent = spectateBar,
+})
+
+------------------------------------------------------------------------
+-- 10. Results / Podium Overlay
+------------------------------------------------------------------------
+local resultsOverlay = UIKit.Create("Frame", {
+	Name = "ResultsOverlay",
+	BackgroundColor3 = C3(10, 8, 22),
+	BackgroundTransparency = 0.35,
+	Size = UDim2.fromScale(1, 1),
+	Visible = false,
+	ZIndex = 28,
+	Parent = root,
+})
+local resultsRays = UIKit.Rays(resultsOverlay, P.Gold, 14, 780, 28)
+UIKit.Spin(resultsRays, 14)
+
+local resultsCard = UIKit.Panel({
+	Name = "ResultsCard",
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(0.5, 0.5),
+	Size = UDim2.fromOffset(580, 490),
+	Colors = { C3(54, 42, 110), C3(22, 16, 50) },
+	StrokeColor = P.Gold,
+	Radius = 28,
+	ZIndex = 30,
+	Parent = resultsOverlay,
+})
+local resultsRankTitle = UIKit.Text({
+	Text = "👑 1ST PLACE!",
+	Font = UIKit.Fonts.Title,
+	TextColor3 = P.Gold,
+	Position = UDim2.fromOffset(20, 20),
+	Size = UDim2.new(1, -40, 0, 58),
+	MaxTextSize = 52,
+	StrokeThickness = 4,
+	ZIndex = 32,
+	Parent = resultsCard,
+})
+local resultsSub = UIKit.Text({
+	Text = "1,500m • 42.3s • Max Combo x24",
+	Font = UIKit.Fonts.Body,
+	TextColor3 = P.Cyan,
+	Position = UDim2.fromOffset(20, 80),
+	Size = UDim2.new(1, -40, 0, 26),
+	MaxTextSize = 20,
+	ZIndex = 32,
+	Parent = resultsCard,
+})
+
+local breakdownFrame = UIKit.Create("Frame", {
+	Name = "Breakdown",
+	BackgroundColor3 = C3(16, 12, 36),
+	BackgroundTransparency = 0.25,
+	Position = UDim2.fromOffset(34, 122),
+	Size = UDim2.new(1, -68, 0, 232),
+	ZIndex = 32,
+	Parent = resultsCard,
+})
+UIKit.Corner(breakdownFrame, 18)
+UIKit.Stroke(breakdownFrame, P.Line, 2)
+UIKit.Padding(breakdownFrame, 18, 12)
+UIKit.List(breakdownFrame, true, 8, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Top)
+
+local totalBox = UIKit.Panel({
+	Name = "TotalBox",
+	AnchorPoint = Vector2.new(0.5, 1),
+	Position = UDim2.new(0.5, 0, 1, -24),
+	Size = UDim2.new(1, -68, 0, 84),
+	Colors = { P.Gold, P.GoldDeep },
+	StrokeColor = P.Ink,
+	Radius = 20,
+	ZIndex = 32,
+	Parent = resultsCard,
+})
+UIKit.Shine(totalBox, 1.5, 0.5)
+UIKit.Text({
+	Text = "TOTAL EARNED",
+	Font = UIKit.Fonts.Title,
+	TextColor3 = C3(70, 32, 0),
+	StrokeColor = C3(255, 240, 170),
+	StrokeThickness = 1.5,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Position = UDim2.fromOffset(22, 0),
+	Size = UDim2.new(0.45, 0, 1, 0),
+	MaxTextSize = 26,
+	ZIndex = 34,
+	Parent = totalBox,
+})
+local totalCoinsLabel = UIKit.Text({
+	Text = "+0",
+	Font = UIKit.Fonts.Title,
+	TextColor3 = P.White,
+	TextXAlignment = Enum.TextXAlignment.Right,
+	Position = UDim2.new(0.45, 0, 0, 0),
+	Size = UDim2.new(0.55, -24, 1, 0),
+	MaxTextSize = 46,
+	StrokeThickness = 3.5,
+	ZIndex = 34,
+	Parent = totalBox,
+})
+
+local function addBreakdownRow(order: number, label: string, value: string, color: Color3?)
+	local row = UIKit.Create("Frame", {
+		BackgroundTransparency = 1,
+		Size = UDim2.new(1, 0, 0, 34),
+		LayoutOrder = order,
+		ZIndex = 34,
+		Parent = breakdownFrame,
+	})
+	UIKit.Text({
+		Text = label,
+		Font = UIKit.Fonts.Body,
+		TextColor3 = P.TextDim,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Size = UDim2.fromScale(0.6, 1),
+		MaxTextSize = 20,
+		StrokeThickness = 1.5,
+		ZIndex = 34,
+		Parent = row,
+	})
+	UIKit.Text({
+		Text = value,
+		Font = UIKit.Fonts.Title,
+		TextColor3 = color or P.Gold,
+		TextXAlignment = Enum.TextXAlignment.Right,
+		Position = UDim2.fromScale(0.6, 0),
+		Size = UDim2.fromScale(0.4, 1),
+		MaxTextSize = 22,
+		StrokeThickness = 2,
+		ZIndex = 34,
+		Parent = row,
+	})
+end
+
+local function showResults(msg: any)
+	reviveOverlay.Visible = false
+	spectateBar.Visible = false
+	resultsOverlay.Visible = true
+	UIKit.Pop(resultsCard, 0.72, 1, 0.38)
+
+	local rank = msg.MyRank or 1
+	if msg.Finished then
+		local icon = rank == 1 and "👑 " or (rank == 2 and "🥈 " or (rank == 3 and "🥉 " or "🏁 "))
+		resultsRankTitle.Text = icon .. string.upper(UIKit.Ordinal(rank)) .. " PLACE!"
+		resultsRankTitle.TextColor3 = UIKit.RankColor(rank)[2]
+	else
+		resultsRankTitle.Text = "💨 GOOD RUN! (" .. string.upper(UIKit.Ordinal(rank)) .. ")"
+		resultsRankTitle.TextColor3 = P.Cyan
+	end
+
+	local timeStr = msg.FinishTime and string.format("%.1fs", msg.FinishTime) or "DNF"
+	resultsSub.Text = string.format("%dm  •  %s  •  Max Combo x%d", msg.Meters or 0, timeStr, msg.MaxCombo or 0)
+
+	for _, c in ipairs(breakdownFrame:GetChildren()) do
+		if c:IsA("Frame") then
+			c:Destroy()
+		end
+	end
+	local bd = msg.Breakdown or {}
+	addBreakdownRow(1, "🏁 Placement Reward", "+" .. UIKit.Format(bd.Placement or 0), P.Gold)
+	addBreakdownRow(2, "🪙 Coins Collected", "+" .. UIKit.Format(bd.PickedCoins or 0), P.Gold)
+	addBreakdownRow(3, "🔥 Combo Bonus", "+" .. UIKit.Format(bd.ComboBonus or 0), C3(255, 140, 80))
+	if (bd.VIPBonus or 0) > 0 then
+		addBreakdownRow(4, "👑 VIP Bonus", "+" .. UIKit.Format(bd.VIPBonus), C3(255, 224, 100))
+	end
+	if (bd.Multiplier or 1) > 1 then
+		addBreakdownRow(5, "⚡ Coin Multiplier", string.format("x%d ACTIVE!", bd.Multiplier), P.Cyan)
+	end
+
+	UIKit.PlaySound(Config.Sounds.Go, 0.7, rank == 1 and 1.35 or 1.0)
+	UIKit.CountUp(totalCoinsLabel, 0, bd.Total or 0, 1.1, function(v)
+		return "+" .. UIKit.Format(v) .. " 🪙"
+	end)
+end
+
+------------------------------------------------------------------------
+-- Standings update (progress pins, rank badge, top 3 strip)
+------------------------------------------------------------------------
+local function updateStandingsUI(standings: { any }, timeLeft: number?, firstFinished: boolean?)
+	latestStandings = standings or {}
+	if timeLeft then
+		timerLabel.Text = string.format("⏱ %ds", timeLeft)
+		timerLabel.TextColor3 = (firstFinished or timeLeft <= 15) and P.Red or P.Cyan
+	end
+
+	local seen: { [number]: boolean } = {}
+	for i, entry in ipairs(latestStandings) do
+		local uid = entry.UserId
+		seen[uid] = true
+
+		-- Update or create progress pin on rail
+		local pin = racerPins[uid]
+		if not pin then
+			local isMe = uid == LocalPlayer.UserId
+			pin = UIKit.Create("Frame", {
+				Name = "Pin_" .. uid,
+				BackgroundColor3 = isMe and P.Gold or C3(130, 210, 255),
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Size = isMe and UDim2.fromOffset(22, 22) or UDim2.fromOffset(14, 14),
+				ZIndex = isMe and 19 or 17,
+				Parent = pinsFolder,
+			})
+			UIKit.Round(pin)
+			UIKit.Stroke(pin, P.Ink, isMe and 3 or 2)
+			racerPins[uid] = pin
+		end
+
+		local prog = math.clamp(entry.Progress or 0, 0, 1)
+		UIKit.Tween(pin, 0.22, { Position = UDim2.fromScale(prog, 0.5) }, Enum.EasingStyle.Linear)
+
+		if uid == LocalPlayer.UserId then
+			railFill.Size = UDim2.fromScale(prog, 1)
+			distLabel.Text = string.format("%dm", entry.Meters or 0)
+			rankLabel.Text = UIKit.Ordinal(entry.Rank or i)
+			if rankGrad then
+				local cols = UIKit.RankColor(entry.Rank or i)
+				rankGrad.Color = ColorSequence.new({
+					ColorSequenceKeypoint.new(0, cols[1]),
+					ColorSequenceKeypoint.new(0.5, cols[2]),
+					ColorSequenceKeypoint.new(1, cols[3] or cols[2]),
+				})
+			end
+			if lastRank > 0 and (entry.Rank or i) < lastRank then
+				UIKit.Punch(rankBadge, 0.26)
+			end
+			lastRank = entry.Rank or i
+		end
+
+		-- Top 3 strip
+		if i <= 3 then
+			local slot = top3Slots[i]
+			slot.Frame.Visible = true
+			slot.Label.Text = string.format("%s %s • %dm", MEDALS[i], entry.Name, entry.Meters or 0)
+		end
+	end
+
+	for i = #latestStandings + 1, 3 do
+		top3Slots[i].Frame.Visible = false
+	end
+	for uid, pin in pairs(racerPins) do
+		if not seen[uid] then
+			pin:Destroy()
+			racerPins[uid] = nil
+		end
+	end
+end
+
+------------------------------------------------------------------------
+-- Network sync
+------------------------------------------------------------------------
+local function applyProfile(snap: any)
+	if type(snap) ~= "table" then
+		return
+	end
+	if type(snap.ServerBoostUntil) == "number" then
+		serverBoostUntil = snap.ServerBoostUntil
+	end
+	local newCoins = snap.Coins or 0
+	if newCoins ~= profileCoins then
+		UIKit.CountUp(coinLabel, profileCoins, newCoins, 0.45)
+		UIKit.Punch(coinPill, 0.12)
+		profileCoins = newCoins
+	end
+	local newWins = snap.Wins or 0
+	if newWins ~= profileWins then
+		winsLabel.Text = UIKit.Format(newWins)
+		UIKit.Punch(winsPill, 0.15)
+		profileWins = newWins
+	end
+end
+
+Remotes.DataUpdate.OnClientEvent:Connect(applyProfile)
+task.spawn(function()
+	local ok, snap = pcall(function()
+		return Remotes.GetProfile:InvokeServer()
+	end)
+	if ok and snap then
+		applyProfile(snap)
+	end
+end)
+
+Remotes.MatchState.OnClientEvent:Connect(function(payload)
+	if type(payload) ~= "table" then
+		return
+	end
+	phase = payload.Phase or "Lobby"
+	phaseEndsAt = payload.EndsAt or 0
+	themeName = payload.ThemeName or "SKY PLAZA"
+	if type(payload.ServerBoostUntil) == "number" then
+		serverBoostUntil = payload.ServerBoostUntil
+	end
+
+	themeTag.Text = themeName
+	local isLobby = phase == "Lobby"
+	lobbyGroup.Visible = isLobby
+	currencyBar.Visible = isLobby
+	raceGroup.Visible = (phase == "Countdown" or phase == "Racing")
+
+	if isLobby then
+		resultsOverlay.Visible = false
+		reviveOverlay.Visible = false
+		spectateBar.Visible = false
+		ClientBus.State.SpectateTarget = nil
+		lastRank = 0
+		currentCombo = 0
+		comboBox.Visible = false
+		for uid, pin in pairs(racerPins) do
+			pin:Destroy()
+			racerPins[uid] = nil
+		end
+	elseif phase == "Countdown" then
+		resultsOverlay.Visible = false
+		raceCoinLabel.Text = "+0"
+		comboBox.Visible = false
+		distLabel.Text = "0m"
+		railFill.Size = UDim2.fromScale(0, 1)
+	end
+end)
+
+Remotes.RaceEvent.OnClientEvent:Connect(function(msg)
+	if type(msg) ~= "table" then
+		return
+	end
+	if msg.Kind == "Countdown" then
+		local n = msg.Count or 3
+		local cols = { [3] = P.Red, [2] = P.Gold, [1] = P.Cyan }
+		flashCountdown(tostring(n), cols[n] or P.Gold, 0.9 + (3 - n) * 0.15)
+	elseif msg.Kind == "Go" then
+		flashCountdown("GO!!", P.Green, 1.35)
+	elseif msg.Kind == "Standings" then
+		updateStandingsUI(msg.Standings, msg.TimeLeft, msg.FirstFinished)
+	elseif msg.Kind == "Results" then
+		showResults(msg)
+	elseif msg.Kind == "PlayerFinished" then
+		if msg.UserId == LocalPlayer.UserId then
+			flashCountdown("FINISH!!", P.Gold, 1.4)
+		end
+	end
+end)
+
+LocalPlayer:GetAttributeChangedSignal("State"):Connect(function()
+	local st = LocalPlayer:GetAttribute("State") or States.Lobby
+	if st == States.Eliminated or st == States.Finished then
+		if phase == "Racing" then
+			spectateBar.Visible = true
+			stepSpectate(0)
+		end
+	else
+		spectateBar.Visible = false
+		ClientBus.State.SpectateTarget = nil
+	end
+end)
+
+------------------------------------------------------------------------
+-- Per-frame live HUD polish
+------------------------------------------------------------------------
+RunService.RenderStepped:Connect(function()
+	local nowServer = workspace:GetServerTimeNow()
+	local nowClock = os.clock()
+
+	-- Lobby countdown
+	if phase == "Lobby" then
+		if phaseEndsAt > nowServer then
+			local rem = math.ceil(phaseEndsAt - nowServer)
+			lobbyStatusText.Text = string.format("🌙 NEXT RACE IN %ds", rem)
+		else
+			lobbyStatusText.Text = "🌙 READY TO RUN!"
+		end
+	end
+
+	-- Active Server 2x Coins timer
+	local boostRem = serverBoostUntil - nowServer
+	if boostRem > 0 then
+		boostPill.Visible = true
+		local mins = math.floor(boostRem / 60)
+		local secs = math.floor(boostRem % 60)
+		boostPillText.Text = string.format("🎆 2x SERVER COINS • %02d:%02d", mins, secs)
+	else
+		boostPill.Visible = false
+	end
+
+	-- Revive countdown bar
+	if reviveOverlay.Visible then
+		local rem = math.max(0, reviveEndsAt - nowClock)
+		reviveTimerLabel.Text = string.format("Back onto the roof in %.1fs...", rem)
+		reviveBarFill.Size = UDim2.fromScale(math.clamp(rem / math.max(reviveDuration, 1), 0, 1), 1)
+		if rem <= 0 then
+			reviveOverlay.Visible = false
+		end
+	end
+
+	-- Active Race HUD updates
+	if raceGroup.Visible then
+		local speed = ClientBus.State.Speed or 0
+		local ratio = math.clamp(ClientBus.State.SpeedRatio or 0, 0, 1.3)
+		speedText.Text = string.format("⚡ %d km/h", math.floor(speed * 1.45))
+		speedText.TextColor3 = ratio > 0.9 and P.Gold or P.Cyan
+		speedBarFill.Size = UDim2.fromScale(math.clamp(0.15 + ratio * 0.72, 0.1, 1), 1)
+
+		-- Speed-lines edge vignette
+		local vigAlpha = math.clamp((ratio - 0.35) / 0.85, 0, 1)
+		for _, edge in ipairs(edgeBars) do
+			edge.BackgroundTransparency = 1 - vigAlpha * 0.42
+		end
+
+		-- Combo decay bar
+		if currentCombo >= 2 then
+			local left = comboResetAt - nowClock
+			if left <= 0 then
+				currentCombo = 0
+				comboBox.Visible = false
+			else
+				comboBarFill.Size = UDim2.fromScale(math.clamp(left / Config.Rewards.ComboWindow, 0, 1), 1)
+			end
+		end
+
+		-- Context-aware one-button ring state
+		if ClientBus.State.Swinging then
+			actionGrad.Color = ColorSequence.new(P.Cyan, P.CyanDeep)
+			actionStroke.Color = P.White
+			actionIcon.Text = "🚀"
+			actionLabel.Text = "RELEASE"
+			actionHint.Text = "LET GO TO BOOST"
+		elseif ClientBus.State.TargetAnchor ~= nil then
+			actionGrad.Color = ColorSequence.new(C3(215, 95, 255), C3(110, 35, 220))
+			actionStroke.Color = P.Gold
+			actionIcon.Text = "🪝"
+			actionLabel.Text = "HOLD WIRE"
+			actionHint.Text = "ANCHOR LOCKED!"
+		else
+			actionGrad.Color = ColorSequence.new(P.Gold, P.GoldDeep)
+			actionStroke.Color = P.Ink
+			actionIcon.Text = "⬆️"
+			actionLabel.Text = "JUMP"
+			actionHint.Text = "SPACE / TAP"
+		end
+	else
+		for _, edge in ipairs(edgeBars) do
+			edge.BackgroundTransparency = 1
+		end
+	end
+end)
