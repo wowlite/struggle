@@ -25,90 +25,90 @@ Themes.OrientalNight = {
 	PagodaRed = Color3.fromRGB(162, 36, 32), -- 전통 단청 주홍빛 기둥
 	BaseColor = Color3.fromRGB(110, 108, 106), -- 화강암 돌기단 석축
 	WindowColors = {
-		Color3.fromRGB(255, 178, 84),
-		Color3.fromRGB(255, 198, 108),
-		Color3.fromRGB(246, 146, 58),
+		Color3.fromRGB(224, 156, 84),
+		Color3.fromRGB(208, 142, 74),
+		Color3.fromRGB(236, 174, 102),
 	},
-	AccentColor = Color3.fromRGB(196, 44, 42), -- 단청 홍색
-	LanternColor = Color3.fromRGB(255, 162, 72), -- 따뜻한 주황빛 초롱불
-	CheongsaRed = Color3.fromRGB(224, 62, 54), -- 청사초롱 홍색
-	CheongsaBlue = Color3.fromRGB(56, 128, 206), -- 청사초롱 청색
+	AccentColor = Color3.fromRGB(172, 46, 40), -- 차분한 전통 단청 홍색
+	LanternColor = Color3.fromRGB(242, 168, 86), -- 은은한 주황빛 초롱불
+	CheongsaRed = Color3.fromRGB(186, 62, 54), -- 차분한 초롱 홍색
+	CheongsaBlue = Color3.fromRGB(64, 114, 168), -- 차분한 초롱 청색
 	ObstacleColor = Color3.fromRGB(106, 68, 40),
 	AnchorStyle = "PagodaEave",
-	AnchorColor = Color3.fromRGB(255, 182, 78),
+	AnchorColor = Color3.fromRGB(224, 176, 92),
 
-	-- 2.5D 원경 (어두운 산 능선 + 한옥 기와지붕 실루엣 + 따뜻한 주황 창문/초롱불)
+	-- 2.5D 원경 (어두운 산 능선 + 한옥 기와지붕 실루엣 + 은은한 주황 창문/초롱불)
 	BackgroundStyle = "HanokNight",
-	FarColor = Color3.fromRGB(24, 26, 44), -- 멀리 보이는 어두운 한옥 누각 실루엣
-	MidColor = Color3.fromRGB(34, 36, 54), -- 중경 한옥 지붕 실루엣
-	MountainColor = Color3.fromRGB(16, 20, 38), -- 깊은 밤 어두운 산 능선
-	FarLightColor = Color3.fromRGB(255, 166, 68), -- 멀리서 반짝이는 따뜻한 주황 창문/초롱불
+	FarColor = Color3.fromRGB(28, 32, 50), -- 멀리 보이는 어두운 한옥 누각 실루엣
+	MidColor = Color3.fromRGB(40, 44, 64), -- 중경 한옥 지붕 실루엣
+	MountainColor = Color3.fromRGB(20, 24, 42), -- 깊은 밤 어두운 산 능선
+	FarLightColor = Color3.fromRGB(224, 156, 84), -- 멀리서 은은하게 비치는 주황 창문/초롱불
 
 	-- 깊은 밤하늘 + 커다란 보름달 + 은은한 구름
-	MoonColor = Color3.fromRGB(255, 244, 206), -- 맑고 커다란 보름달
-	MoonHaloColor = Color3.fromRGB(218, 224, 255), -- 은은한 달무리
-	CloudColor = Color3.fromRGB(82, 94, 136), -- 달빛에 살짝 비치는 밤구름
-	ParticleColor = Color3.fromRGB(255, 214, 140), -- 밤하늘에 은은히 흩날리는 금빛 반딧불/꽃잎
+	MoonColor = Color3.fromRGB(252, 242, 212), -- 맑고 차분한 보름달
+	MoonHaloColor = Color3.fromRGB(196, 206, 238), -- 은은한 달무리
+	CloudColor = Color3.fromRGB(68, 80, 118), -- 달빛에 살짝 비치는 밤구름
+	ParticleColor = Color3.fromRGB(244, 214, 156), -- 밤하늘의 잔잔한 금빛 반딧불
 	Lighting = {
-		ClockTime = 0.2, -- 깊은 밤하늘 (어두운 남색/먹색 톤)
-		Brightness = 1.45,
-		Ambient = Color3.fromRGB(38, 44, 72),
-		OutdoorAmbient = Color3.fromRGB(58, 68, 108),
-		ColorShift_Top = Color3.fromRGB(22, 32, 66),
-		ColorShift_Bottom = Color3.fromRGB(46, 36, 52),
-		ExposureCompensation = 0.22,
-		Atmosphere = {
-			Density = 0.32,
-			Offset = 0.14,
-			Color = Color3.fromRGB(56, 70, 118), -- 깊은 남색 밤안개
-			Decay = Color3.fromRGB(20, 24, 48), -- 먹색 수평선 깊이감
-			Glare = 0.3,
-			Haze = 1.85,
-		},
-		ColorCorrection = {
-			Brightness = 0.02,
-			Contrast = 0.12,
-			Saturation = 0.12,
-			TintColor = Color3.fromRGB(244, 246, 255),
-		},
-		Bloom = { Intensity = 0.46, Size = 22, Threshold = 1.18 }, -- 보름달·초롱불만 은은하게 빛남
-		SunRays = { Intensity = 0.04, Spread = 0.65 },
-	},
-}
-
--- 달빛 광장 (로비도 동일한 고요한 달밤 한옥 분위기)
-Themes.Lobby = {
-	Id = "Lobby",
-	DisplayName = "달빛 광장",
-	Weight = 0,
-	MoonColor = Color3.fromRGB(255, 244, 210),
-	MoonHaloColor = Color3.fromRGB(220, 226, 255),
-	CloudColor = Color3.fromRGB(88, 100, 144),
-	ParticleColor = Color3.fromRGB(255, 206, 220),
-	Lighting = {
-		ClockTime = 0.22,
-		Brightness = 1.65,
-		Ambient = Color3.fromRGB(50, 56, 86),
-		OutdoorAmbient = Color3.fromRGB(76, 86, 128),
-		ColorShift_Top = Color3.fromRGB(28, 38, 76),
-		ColorShift_Bottom = Color3.fromRGB(54, 42, 60),
+		ClockTime = 0.25, -- 깊은 밤하늘 (기와·나무 처마 실루엣이 잘 보이도록 보정)
+		Brightness = 1.75,
+		Ambient = Color3.fromRGB(54, 60, 88),
+		OutdoorAmbient = Color3.fromRGB(84, 94, 128),
+		ColorShift_Top = Color3.fromRGB(28, 38, 74),
+		ColorShift_Bottom = Color3.fromRGB(52, 44, 58),
 		ExposureCompensation = 0.28,
 		Atmosphere = {
-			Density = 0.28,
-			Offset = 0.16,
-			Color = Color3.fromRGB(68, 82, 132),
-			Decay = Color3.fromRGB(24, 28, 54),
-			Glare = 0.3,
-			Haze = 1.6,
+			Density = 0.26,
+			Offset = 0.14,
+			Color = Color3.fromRGB(64, 76, 118), -- 깊은 남색 밤안개
+			Decay = Color3.fromRGB(24, 28, 52), -- 먹색 수평선 깊이감
+			Glare = 0.12,
+			Haze = 1.4,
 		},
 		ColorCorrection = {
 			Brightness = 0.03,
 			Contrast = 0.1,
-			Saturation = 0.14,
-			TintColor = Color3.fromRGB(248, 248, 255),
+			Saturation = 0.08,
+			TintColor = Color3.fromRGB(246, 246, 255),
 		},
-		Bloom = { Intensity = 0.44, Size = 20, Threshold = 1.2 },
-		SunRays = { Intensity = 0.04, Spread = 0.65 },
+		Bloom = { Intensity = 0.14, Size = 14, Threshold = 1.45 }, -- 눈부신 네온 번짐 대폭 제거
+		SunRays = { Intensity = 0.02, Spread = 0.55 },
+	},
+}
+
+-- 한옥 마당 로비 (달빛 아래 한옥·기와·석등이 또렷하고 아늑하게 보이는 밤 조명)
+Themes.Lobby = {
+	Id = "Lobby",
+	DisplayName = "한옥 마당 로비",
+	Weight = 0,
+	MoonColor = Color3.fromRGB(252, 242, 214),
+	MoonHaloColor = Color3.fromRGB(200, 210, 240),
+	CloudColor = Color3.fromRGB(72, 84, 122),
+	ParticleColor = Color3.fromRGB(252, 212, 196),
+	Lighting = {
+		ClockTime = 0.25,
+		Brightness = 1.85,
+		Ambient = Color3.fromRGB(64, 70, 96),
+		OutdoorAmbient = Color3.fromRGB(96, 106, 138),
+		ColorShift_Top = Color3.fromRGB(34, 44, 80),
+		ColorShift_Bottom = Color3.fromRGB(58, 48, 62),
+		ExposureCompensation = 0.3,
+		Atmosphere = {
+			Density = 0.24,
+			Offset = 0.16,
+			Color = Color3.fromRGB(70, 84, 128),
+			Decay = Color3.fromRGB(28, 32, 56),
+			Glare = 0.12,
+			Haze = 1.35,
+		},
+		ColorCorrection = {
+			Brightness = 0.03,
+			Contrast = 0.09,
+			Saturation = 0.1,
+			TintColor = Color3.fromRGB(250, 248, 255),
+		},
+		Bloom = { Intensity = 0.14, Size = 14, Threshold = 1.45 },
+		SunRays = { Intensity = 0.02, Spread = 0.55 },
 	},
 }
 

@@ -95,23 +95,23 @@ local function buildYeopjeonTemplate(): Model
 
 	local pl = Instance.new("PointLight")
 	pl.Color = Color3.fromRGB(255, 206, 92)
-	pl.Range = 8
-	pl.Brightness = 0.72
+	pl.Range = 5
+	pl.Brightness = 0.42
 	pl.Shadows = false
 	pl.Parent = core
 
 	CosmeticBuilder.Emitter("sparkle", Color3.fromRGB(255, 224, 120), core, {
-		Rate = 4,
-		Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.28), NumberSequenceKeypoint.new(1, 0) }),
-		Speed = NumberRange.new(0.4, 1.8),
-		Lifetime = NumberRange.new(0.4, 0.8),
+		Rate = 3,
+		Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.16), NumberSequenceKeypoint.new(1, 0) }),
+		Speed = NumberRange.new(0.3, 1.2),
+		Lifetime = NumberRange.new(0.3, 0.6),
 	})
 
 	return m
 end
 
 ------------------------------------------------------------------------
--- 2) 비취 오라 용문양 은화 (공중·위험 루트 고득점)
+-- 2) 용문양 은화 (공중·위험 루트 고득점, 과한 초록 링 제거)
 ------------------------------------------------------------------------
 local function buildSilverDragonCoinTemplate(): Model
 	local m = Instance.new("Model")
@@ -129,7 +129,7 @@ local function buildSilverDragonCoinTemplate(): Model
 	local silverEdge = Color3.fromRGB(168, 178, 194)
 	local goldDragon = Color3.fromRGB(246, 198, 66)
 	local goldBright = Color3.fromRGB(255, 228, 118)
-	local jadeAura = Color3.fromRGB(64, 240, 158)
+	local jadeSpark = Color3.fromRGB(140, 224, 188)
 
 	-- 두툼한 은빛 주화 원반 + 각진 은빛 테두리
 	makePart({
@@ -139,7 +139,7 @@ local function buildSilverDragonCoinTemplate(): Model
 		CFrame = CF(0, 0, 0) * CFrame.Angles(0, RAD(90), 0),
 		Color = silver,
 		Material = Enum.Material.Metal,
-		Reflectance = 0.48,
+		Reflectance = 0.42,
 	}, m)
 	local rimSegs = 12
 	local rr = 1.46
@@ -151,7 +151,7 @@ local function buildSilverDragonCoinTemplate(): Model
 			CFrame = CF(math.cos(a) * rr, math.sin(a) * rr, 0) * CFrame.Angles(0, 0, a + math.pi / 2),
 			Color = silverEdge,
 			Material = Enum.Material.Metal,
-			Reflectance = 0.52,
+			Reflectance = 0.45,
 		}, m)
 	end
 
@@ -163,7 +163,7 @@ local function buildSilverDragonCoinTemplate(): Model
 		CFrame = CF(0, 0, 0) * CFrame.Angles(0, RAD(90), 0),
 		Color = goldDragon,
 		Material = Enum.Material.Metal,
-		Reflectance = 0.45,
+		Reflectance = 0.42,
 	}, m)
 	for i = 0, 7 do
 		local a = (i / 8) * math.pi * 2 + 0.25
@@ -174,44 +174,29 @@ local function buildSilverDragonCoinTemplate(): Model
 			CFrame = CF(math.cos(a) * rad, math.sin(a) * rad, 0) * CFrame.Angles(0, 0, a + math.pi / 2),
 			Color = (i == 0 or i == 4) and goldBright or goldDragon,
 			Material = Enum.Material.Metal,
-			Reflectance = 0.42,
-		}, m)
-	end
-
-	-- 은화 바깥을 감싸는 빛나는 비취(Jade) 오라 링!
-	local auraSegs = 16
-	local ar = 2.02
-	for i = 1, auraSegs do
-		local a = (i / auraSegs) * math.pi * 2
-		makePart({
-			Name = "JadeAuraRing",
-			Size = V3(0.88, 0.16, 0.16),
-			CFrame = CF(math.cos(a) * ar, math.sin(a) * ar, 0) * CFrame.Angles(0, 0, a + math.pi / 2),
-			Color = jadeAura,
-			Material = Enum.Material.Neon,
-			Transparency = 0.18,
+			Reflectance = 0.4,
 		}, m)
 	end
 
 	local pl = Instance.new("PointLight")
-	pl.Color = jadeAura
-	pl.Range = 13
-	pl.Brightness = 1.45
+	pl.Color = jadeSpark
+	pl.Range = 6
+	pl.Brightness = 0.5
 	pl.Shadows = false
 	pl.Parent = core
 
-	CosmeticBuilder.Emitter("sparkle", jadeAura, core, {
-		Rate = 10,
-		Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.45), NumberSequenceKeypoint.new(1, 0) }),
-		Speed = NumberRange.new(0.8, 3.0),
-		Lifetime = NumberRange.new(0.4, 0.85),
+	CosmeticBuilder.Emitter("sparkle", jadeSpark, core, {
+		Rate = 4,
+		Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.18), NumberSequenceKeypoint.new(1, 0) }),
+		Speed = NumberRange.new(0.4, 1.5),
+		Lifetime = NumberRange.new(0.3, 0.65),
 	})
 
 	return m
 end
 
 ------------------------------------------------------------------------
--- 3) 비취·루비 보석 결정 (황금 연꽃 받침 + 비취 메인 결정 + 루비 보조 결정)
+-- 3) 비취·루비 보석 결정 (황금 연꽃 받침 + 은은한 유리 광택 결정)
 ------------------------------------------------------------------------
 local function buildGemClusterTemplate(): Model
 	local m = Instance.new("Model")
@@ -225,61 +210,55 @@ local function buildGemClusterTemplate(): Model
 	}, m)
 	m.PrimaryPart = core
 
-	local jadeMain = Color3.fromRGB(48, 224, 148)
-	local jadeBright = Color3.fromRGB(122, 255, 200)
-	local rubyMain = Color3.fromRGB(238, 56, 72)
-	local rubyBright = Color3.fromRGB(255, 118, 128)
-	local goldBase = Color3.fromRGB(238, 186, 48)
-	local goldRim = Color3.fromRGB(255, 222, 102)
+	local jadeMain = Color3.fromRGB(54, 194, 144)
+	local jadeBright = Color3.fromRGB(118, 224, 184)
+	local rubyMain = Color3.fromRGB(214, 66, 78)
+	local rubyBright = Color3.fromRGB(238, 118, 128)
+	local goldBase = Color3.fromRGB(224, 178, 56)
+	local goldRim = Color3.fromRGB(244, 210, 102)
 
 	-- 하단 황금 연꽃/왕관 받침 컵
-	makePart({ Name = "LotusBase", Shape = Enum.PartType.Ball, Size = V3(1.65, 1.0, 1.65), CFrame = CF(0, -1.05, 0), Color = goldBase, Material = Enum.Material.Metal, Reflectance = 0.4 }, m)
+	makePart({ Name = "LotusBase", Shape = Enum.PartType.Ball, Size = V3(1.55, 0.94, 1.55), CFrame = CF(0, -1.02, 0), Color = goldBase, Material = Enum.Material.Metal, Reflectance = 0.36 }, m)
 	for i = 0, 5 do
 		local a = (i / 6) * math.pi * 2
 		makePart({
 			ClassName = "WedgePart",
 			Name = "LotusPetal",
-			Size = V3(0.68, 0.96, 0.56),
-			CFrame = CF(math.cos(a) * 0.82, -0.72, math.sin(a) * 0.82) * CFrame.Angles(0, -a - math.pi / 2, RAD(-22)),
+			Size = V3(0.64, 0.9, 0.52),
+			CFrame = CF(math.cos(a) * 0.78, -0.7, math.sin(a) * 0.78) * CFrame.Angles(0, -a - math.pi / 2, RAD(-22)),
 			Color = goldRim,
 			Material = Enum.Material.Metal,
-			Reflectance = 0.45,
+			Reflectance = 0.4,
 		}, m)
 	end
 
-	-- 중앙 대형 비취(Jade) 다면체 결정
-	makePart({ Name = "JadeTower", Size = V3(1.02, 2.25, 0.92), CFrame = CF(0, 0.12, 0), Color = jadeMain, Material = Enum.Material.Glass, Reflectance = 0.5, Transparency = 0.08 }, m)
-	makePart({ Name = "JadeTip", Size = V3(0.82, 0.82, 0.82), CFrame = CF(0, 1.24, 0) * CFrame.Angles(RAD(45), RAD(45), 0), Color = jadeBright, Material = Enum.Material.Neon, Transparency = 0.15 }, m)
+	-- 중앙 대형 비취(Jade) 다면체 결정 (은은한 Glass 광택)
+	makePart({ Name = "JadeTower", Size = V3(0.96, 2.1, 0.86), CFrame = CF(0, 0.1, 0), Color = jadeMain, Material = Enum.Material.Glass, Reflectance = 0.45, Transparency = 0.08 }, m)
+	makePart({ Name = "JadeTip", Size = V3(0.76, 0.76, 0.76), CFrame = CF(0, 1.15, 0) * CFrame.Angles(RAD(45), RAD(45), 0), Color = jadeBright, Material = Enum.Material.Glass, Reflectance = 0.45, Transparency = 0.1 }, m)
 
 	-- 좌/우 비취 보조 결정
-	makePart({ Name = "JadeSideL", Size = V3(0.68, 1.52, 0.64), CFrame = CF(-0.62, -0.08, 0.16) * CFrame.Angles(0, 0, RAD(24)), Color = jadeMain, Material = Enum.Material.Glass, Reflectance = 0.48, Transparency = 0.12 }, m)
-	makePart({ Name = "JadeSideTipL", Size = V3(0.52, 0.52, 0.52), CFrame = CF(-0.9, 0.58, 0.16) * CFrame.Angles(RAD(45), RAD(45), RAD(24)), Color = jadeBright, Material = Enum.Material.Neon, Transparency = 0.2 }, m)
+	makePart({ Name = "JadeSideL", Size = V3(0.64, 1.44, 0.6), CFrame = CF(-0.58, -0.08, 0.15) * CFrame.Angles(0, 0, RAD(24)), Color = jadeMain, Material = Enum.Material.Glass, Reflectance = 0.45, Transparency = 0.1 }, m)
+	makePart({ Name = "JadeSideTipL", Size = V3(0.48, 0.48, 0.48), CFrame = CF(-0.84, 0.54, 0.15) * CFrame.Angles(RAD(45), RAD(45), RAD(24)), Color = jadeBright, Material = Enum.Material.Glass, Reflectance = 0.45, Transparency = 0.12 }, m)
 
 	-- 우/좌 루비(Ruby) 빛 결정
-	makePart({ Name = "RubyMainR", Size = V3(0.76, 1.68, 0.72), CFrame = CF(0.68, -0.02, 0.12) * CFrame.Angles(0, 0, RAD(-28)), Color = rubyMain, Material = Enum.Material.Glass, Reflectance = 0.5, Transparency = 0.1 }, m)
-	makePart({ Name = "RubyTipR", Size = V3(0.56, 0.56, 0.56), CFrame = CF(1.06, 0.66, 0.12) * CFrame.Angles(RAD(45), RAD(45), RAD(-28)), Color = rubyBright, Material = Enum.Material.Neon, Transparency = 0.14 }, m)
+	makePart({ Name = "RubyMainR", Size = V3(0.72, 1.58, 0.68), CFrame = CF(0.64, -0.02, 0.12) * CFrame.Angles(0, 0, RAD(-28)), Color = rubyMain, Material = Enum.Material.Glass, Reflectance = 0.45, Transparency = 0.1 }, m)
+	makePart({ Name = "RubyTipR", Size = V3(0.52, 0.52, 0.52), CFrame = CF(0.98, 0.62, 0.12) * CFrame.Angles(RAD(45), RAD(45), RAD(-28)), Color = rubyBright, Material = Enum.Material.Glass, Reflectance = 0.45, Transparency = 0.12 }, m)
 
-	makePart({ Name = "RubySmallL", Size = V3(0.54, 1.16, 0.52), CFrame = CF(-0.95, -0.26, -0.14) * CFrame.Angles(0, 0, RAD(36)), Color = rubyMain, Material = Enum.Material.Neon, Transparency = 0.22 }, m)
-	makePart({ Name = "JadeSmallR", Size = V3(0.48, 1.05, 0.48), CFrame = CF(0.95, -0.34, -0.18) * CFrame.Angles(0, 0, RAD(-40)), Color = jadeBright, Material = Enum.Material.Neon, Transparency = 0.22 }, m)
+	makePart({ Name = "RubySmallL", Size = V3(0.5, 1.08, 0.48), CFrame = CF(-0.9, -0.24, -0.14) * CFrame.Angles(0, 0, RAD(36)), Color = rubyMain, Material = Enum.Material.Glass, Reflectance = 0.45, Transparency = 0.14 }, m)
+	makePart({ Name = "JadeSmallR", Size = V3(0.44, 0.98, 0.44), CFrame = CF(0.9, -0.32, -0.16) * CFrame.Angles(0, 0, RAD(-40)), Color = jadeBright, Material = Enum.Material.Glass, Reflectance = 0.45, Transparency = 0.14 }, m)
 
 	local pl = Instance.new("PointLight")
-	pl.Color = jadeBright
-	pl.Range = 14
-	pl.Brightness = 1.6
+	pl.Color = Color3.fromRGB(244, 212, 146)
+	pl.Range = 7
+	pl.Brightness = 0.55
 	pl.Shadows = false
 	pl.Parent = core
 
-	CosmeticBuilder.Emitter("star", jadeBright, core, {
-		Rate = 10,
-		Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.42), NumberSequenceKeypoint.new(1, 0) }),
-		Speed = NumberRange.new(0.8, 3.4),
-		Lifetime = NumberRange.new(0.4, 0.8),
-	})
-	CosmeticBuilder.Emitter("sparkle", rubyBright, core, {
-		Rate = 6,
-		Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.36), NumberSequenceKeypoint.new(1, 0) }),
-		Speed = NumberRange.new(0.8, 2.8),
-		Lifetime = NumberRange.new(0.35, 0.72),
+	CosmeticBuilder.Emitter("sparkle", jadeBright, core, {
+		Rate = 4,
+		Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(1, 0) }),
+		Speed = NumberRange.new(0.4, 1.6),
+		Lifetime = NumberRange.new(0.3, 0.65),
 	})
 
 	return m

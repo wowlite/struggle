@@ -87,35 +87,35 @@ local announceBusy = false
 local announceBanner = UIKit.Panel({
 	Name = "AnnounceBanner",
 	AnchorPoint = Vector2.new(0.5, 0),
-	Position = UDim2.new(0.5, 0, 0, -120),
-	Size = UDim2.fromOffset(640, 76),
+	Position = UDim2.new(0.5, 0, 0, -64),
+	Size = UDim2.fromOffset(420, 42),
 	Colors = { P.PanelLight, P.Panel },
 	StrokeColor = P.Gold,
-	Radius = 18,
-	Ornaments = true,
+	Radius = 14,
+	Ornaments = false,
 	ZIndex = 40,
 	Visible = false,
 	Parent = root,
 })
-UIKit.EaveCrest(announceBanner, C3(44, 48, 60), P.Gold, 43)
-UIKit.Shine(announceBanner, 1.4, 0.45)
 
 local announceIcon = UIKit.Text({
-	Text = "🎆",
-	Position = UDim2.fromOffset(14, 0),
-	Size = UDim2.new(0, 56, 1, 0),
+	Text = "★",
+	Position = UDim2.fromOffset(10, 0),
+	Size = UDim2.new(0, 28, 1, 0),
+	MaxTextSize = 18,
 	StrokeColor = false,
 	ZIndex = 42,
 	Parent = announceBanner,
 })
 local announceTitle = UIKit.Text({
-	Text = "서버 부스트!",
+	Text = "알림",
 	Font = UIKit.Fonts.Title,
 	TextColor3 = P.Gold,
 	TextXAlignment = Enum.TextXAlignment.Left,
-	Position = UDim2.fromOffset(78, 8),
-	Size = UDim2.new(1, -96, 0, 32),
-	MaxTextSize = 25,
+	Position = UDim2.fromOffset(40, 2),
+	Size = UDim2.new(1, -52, 0, 20),
+	MaxTextSize = 14,
+	StrokeThickness = 1.5,
 	ZIndex = 42,
 	Parent = announceBanner,
 })
@@ -124,10 +124,10 @@ local announceBody = UIKit.Text({
 	Font = UIKit.Fonts.Body,
 	TextColor3 = P.Text,
 	TextXAlignment = Enum.TextXAlignment.Left,
-	Position = UDim2.fromOffset(78, 42),
-	Size = UDim2.new(1, -96, 0, 24),
-	MaxTextSize = 17,
-	StrokeThickness = 1.5,
+	Position = UDim2.fromOffset(40, 21),
+	Size = UDim2.new(1, -52, 0, 17),
+	MaxTextSize = 12,
+	StrokeThickness = 1,
 	ZIndex = 42,
 	Parent = announceBanner,
 })
@@ -138,8 +138,8 @@ local function pumpAnnouncements()
 	end
 	announceBusy = true
 	local item = table.remove(announceQueue, 1)
-	announceIcon.Text = item.Icon or "✨"
-	announceTitle.Text = item.Title or "공지사항"
+	announceIcon.Text = "★"
+	announceTitle.Text = item.Title or "공지"
 	announceTitle.TextColor3 = item.Color or P.Gold
 	announceBody.Text = item.Body or ""
 	local stroke = announceBanner:FindFirstChildOfClass("UIStroke")
@@ -147,11 +147,11 @@ local function pumpAnnouncements()
 		stroke.Color = item.Color or P.Gold
 	end
 	announceBanner.Visible = true
-	announceBanner.Position = UDim2.new(0.5, 0, 0, -120)
-	UIKit.PlaySound(Config.Sounds.Go, 0.55, 1.2)
-	UIKit.Tween(announceBanner, 0.45, { Position = UDim2.new(0.5, 0, 0, 18) }, Enum.EasingStyle.Back)
-	task.delay(4.4, function()
-		local out = UIKit.Tween(announceBanner, 0.35, { Position = UDim2.new(0.5, 0, 0, -120) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+	announceBanner.Position = UDim2.new(0.5, 0, 0, -64)
+	UIKit.PlaySound(Config.Sounds.Go, 0.35, 1.18)
+	UIKit.Tween(announceBanner, 0.28, { Position = UDim2.new(0.5, 0, 0, 62) }, Enum.EasingStyle.Back)
+	task.delay(2.0, function()
+		local out = UIKit.Tween(announceBanner, 0.24, { Position = UDim2.new(0.5, 0, 0, -64) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 		out.Completed:Wait()
 		announceBanner.Visible = false
 		announceBusy = false
@@ -195,9 +195,10 @@ local winsPill = UIKit.Panel({
 	Parent = currencyBar,
 })
 UIKit.Text({
-	Text = "🏆",
+	Text = "★",
 	Position = UDim2.fromOffset(12, 0),
 	Size = UDim2.new(0, 34, 1, 0),
+	TextColor3 = P.Gold,
 	StrokeColor = false,
 	ZIndex = 12,
 	Parent = winsPill,
@@ -256,7 +257,7 @@ UIKit.Button({
 })
 
 ------------------------------------------------------------------------
--- 4. Lobby HUD (Top Status + Left Menu Dock)
+-- 4. Lobby HUD (Top Status + Bottom-Left Dock avoiding chat overlap)
 ------------------------------------------------------------------------
 local lobbyGroup = UIKit.Create("Frame", {
 	Name = "LobbyHUD",
@@ -308,134 +309,130 @@ end
 local lobbyBanner = UIKit.Panel({
 	Name = "LobbyStatus",
 	AnchorPoint = Vector2.new(0.5, 0),
-	Position = UDim2.new(0.5, 0, 0, 22),
-	Size = UDim2.fromOffset(486, 74),
+	Position = UDim2.new(0.5, 0, 0, 14),
+	Size = UDim2.fromOffset(420, 60),
 	Colors = { P.PanelLight, P.Panel },
 	StrokeColor = P.Gold,
-	Radius = 18,
-	Ornaments = true,
+	Radius = 16,
+	Ornaments = false,
 	ZIndex = 8,
 	Parent = lobbyGroup,
 })
-UIKit.EaveCrest(lobbyBanner, C3(44, 48, 60), P.Gold, 11)
 UIKit.Text({
-	Text = "🌙 고군분투 와이어",
+	Text = "고군분투 와이어",
 	Font = UIKit.Fonts.Title,
 	TextColor3 = P.White,
-	Position = UDim2.fromOffset(18, 8),
-	Size = UDim2.new(1, -36, 0, 34),
-	MaxTextSize = 26,
+	Position = UDim2.fromOffset(16, 6),
+	Size = UDim2.new(1, -32, 0, 28),
+	MaxTextSize = 23,
 	ZIndex = 10,
 	Parent = lobbyBanner,
 })
 local lobbySubText = UIKit.Text({
-	Text = "🏮 달빛 한옥 지붕 • 최고 기록: 0m",
+	Text = "한옥 마당 로비 • 최고 기록: 0m",
 	Font = UIKit.Fonts.Body,
 	TextColor3 = P.Gold,
-	Position = UDim2.fromOffset(18, 44),
-	Size = UDim2.new(1, -36, 0, 22),
-	MaxTextSize = 15,
+	Position = UDim2.fromOffset(16, 34),
+	Size = UDim2.new(1, -32, 0, 20),
+	MaxTextSize = 14,
 	StrokeThickness = 1.5,
 	ZIndex = 10,
 	Parent = lobbyBanner,
 })
 
--- Active Server 2x Boost badge
+-- Active Server 2x Boost badge (로비에서만 표시해 인게임 상단 바 겹침 방지)
 local boostPill = UIKit.Panel({
 	Name = "BoostPill",
 	AnchorPoint = Vector2.new(0.5, 0),
-	Position = UDim2.new(0.5, 0, 0, 104),
-	Size = UDim2.fromOffset(340, 38),
+	Position = UDim2.new(0.5, 0, 0, 82),
+	Size = UDim2.fromOffset(290, 32),
 	Colors = { P.Red, P.RedDeep },
 	StrokeColor = P.Gold,
-	Radius = 19,
+	Radius = 16,
 	Visible = false,
 	ZIndex = 8,
 	Parent = root,
 })
-UIKit.Shine(boostPill, 1.8, 0.5)
 local boostPillText = UIKit.Text({
-	Text = "🎆 서버 엽전 2배 • 09:59",
+	Text = "★ 서버 엽전 2배 • 09:59",
 	Font = UIKit.Fonts.Title,
 	TextColor3 = P.Gold,
-	MaxTextSize = 19,
+	MaxTextSize = 15,
 	ZIndex = 10,
 	Parent = boostPill,
 })
 
--- Left Lacquered Dock (Gacha, Shop, Wardrobe, Ranking, 2x Boost)
+-- Bottom-Left Menu Dock (채팅창 겹침 완전 회피 + 깨지지 않는 기호 사용)
 local dock = UIKit.Create("Frame", {
 	Name = "LeftDock",
 	BackgroundTransparency = 1,
-	AnchorPoint = Vector2.new(0, 0.5),
-	Position = UDim2.new(0, 22, 0.52, 0),
-	Size = UDim2.fromOffset(186, 376),
+	AnchorPoint = Vector2.new(0, 1),
+	Position = UDim2.new(0, 18, 1, -20),
+	Size = UDim2.fromOffset(156, 266),
 	ZIndex = 10,
 	Parent = lobbyGroup,
 })
-UIKit.List(dock, true, 12, Enum.HorizontalAlignment.Left, Enum.VerticalAlignment.Center)
+UIKit.List(dock, true, 8, Enum.HorizontalAlignment.Left, Enum.VerticalAlignment.Bottom)
 
 local dockDefs = {
-	{ Name = "Gacha", Icon = "🏮", Text = "뽑기", Colors = { P.Red, P.RedDeep }, Shine = true, Click = function() ClientBus.Fire("OpenPanel", "Gacha") end },
-	{ Name = "Shop", Icon = "🪙", Text = "상점", Colors = { P.Gold, P.GoldDeep }, Shine = true, Click = function() ClientBus.Fire("OpenPanel", "Shop") end },
-	{ Name = "Wardrobe", Icon = "🥷", Text = "스킨", Colors = { P.Cyan, P.CyanDeep }, Shine = false, Click = function() ClientBus.Fire("OpenPanel", "Inventory") end },
-	{ Name = "Ranking", Icon = "🏆", Text = "랭킹", Colors = { C3(255, 194, 56), C3(186, 118, 22) }, Shine = true, Click = function() ClientBus.Fire("OpenPanel", "Leaderboard") end },
-	{ Name = "Boost", Icon = "🎆", Text = "서버 2배", Colors = { P.Purple, P.PurpleDeep }, Shine = false, Click = function() Remotes.BuyItem:FireServer("Product", "ServerBoost") end },
+	{ Name = "Gacha", Icon = "★", Text = "뽑기", Colors = { P.Red, P.RedDeep }, Shine = false, Click = function() ClientBus.Fire("OpenPanel", "Gacha") end },
+	{ Name = "Shop", Icon = "◆", Text = "상점", Colors = { P.Gold, P.GoldDeep }, Shine = false, Click = function() ClientBus.Fire("OpenPanel", "Shop") end },
+	{ Name = "Wardrobe", Icon = "●", Text = "스킨", Colors = { P.Cyan, P.CyanDeep }, Shine = false, Click = function() ClientBus.Fire("OpenPanel", "Inventory") end },
+	{ Name = "Ranking", Icon = "▲", Text = "랭킹", Colors = { C3(255, 194, 56), C3(186, 118, 22) }, Shine = false, Click = function() ClientBus.Fire("OpenPanel", "Leaderboard") end },
+	{ Name = "Boost", Icon = "⚡", Text = "서버 2배", Colors = { P.Purple, P.PurpleDeep }, Shine = false, Click = function() Remotes.BuyItem:FireServer("Product", "ServerBoost") end },
 }
 for i, d in ipairs(dockDefs) do
-	local btn = UIKit.Button({
+	UIKit.Button({
 		Name = d.Name,
 		Icon = d.Icon,
 		Text = d.Text,
-		Size = UDim2.fromOffset(178, 62),
+		Size = UDim2.fromOffset(150, 46),
 		Colors = d.Colors,
-		TextSize = 23,
-		IconSize = 30,
-		Radius = 16,
+		TextSize = 18,
+		IconSize = 20,
+		LipDepth = 4,
+		Radius = 14,
 		LayoutOrder = i,
 		ZIndex = 10,
 		OnClick = d.Click,
 		Parent = dock,
 	})
-	if d.Shine then
-		UIKit.Shine(btn.Face, 2.4, 0.45)
-	end
 end
 
--- 수동 시작 [▶ 게임 시작] 메인 버튼 + 하단 조작 안내
+-- 수동 시작 [▶ 게임 시작] 메인 버튼 + 하단 안내
 local startBtn = UIKit.Button({
 	Name = "StartGameBtn",
 	Icon = "▶",
 	Text = "게임 시작",
 	AnchorPoint = Vector2.new(0.5, 1),
-	Position = UDim2.new(0.5, 0, 1, -72),
-	Size = UDim2.fromOffset(320, 72),
+	Position = UDim2.new(0.5, 0, 1, -66),
+	Size = UDim2.fromOffset(290, 62),
 	Colors = { P.Green, P.GreenDeep },
-	TextSize = 30,
-	IconSize = 28,
-	Radius = 22,
+	TextSize = 26,
+	IconSize = 24,
+	Radius = 20,
 	ZIndex = 12,
 	OnClick = requestStart,
 	Parent = lobbyGroup,
 })
-UIKit.Shine(startBtn.Face, 1.8, 0.52)
+UIKit.Shine(startBtn.Face, 1.8, 0.45)
 
 local lobbyTip = UIKit.Panel({
 	Name = "ControlsTip",
 	AnchorPoint = Vector2.new(0.5, 1),
-	Position = UDim2.new(0.5, 0, 1, -18),
-	Size = UDim2.fromOffset(660, 42),
+	Position = UDim2.new(0.5, 0, 1, -16),
+	Size = UDim2.fromOffset(600, 38),
 	Colors = { P.PanelLight, P.Panel },
 	StrokeColor = P.Line,
-	Radius = 18,
+	Radius = 16,
 	ZIndex = 8,
 	Parent = lobbyGroup,
 })
 UIKit.Text({
-	Text = "스페이스바 / 화면 클릭으로 출발  •  대기 중 스킨·상점·랭킹 자유롭게 이용 가능",
+	Text = "한옥 마당 로비 • 출발 포탈을 밟거나 [게임 시작]을 눌러 달리세요!",
 	Font = UIKit.Fonts.Body,
 	TextColor3 = P.Text,
-	MaxTextSize = 15,
+	MaxTextSize = 14,
 	StrokeThickness = 1.5,
 	ZIndex = 10,
 	Parent = lobbyTip,
@@ -453,30 +450,30 @@ local raceGroup = UIKit.Create("Frame", {
 	Parent = root,
 })
 
--- Top Center Race Plaque
+-- Top Center Slim Race Bar (진행률 바 + 거리/점수 + 경과 시간만 깔끔하게 유지)
 local topRacePanel = UIKit.Panel({
 	Name = "RaceBar",
 	AnchorPoint = Vector2.new(0.5, 0),
-	Position = UDim2.new(0.5, 0, 0, 18),
-	Size = UDim2.fromOffset(704, 86),
+	Position = UDim2.new(0.5, 0, 0, 10),
+	Size = UDim2.fromOffset(520, 44),
 	Colors = { P.PanelLight, P.Panel },
 	StrokeColor = P.Line,
-	Radius = 18,
-	Ornaments = true,
+	Radius = 14,
+	Ornaments = false,
 	ZIndex = 10,
 	Parent = raceGroup,
 })
-UIKit.EaveCrest(topRacePanel, C3(44, 48, 60), P.Gold, 15)
 
--- Big Rank Medal Stamp on Left of Progress Bar
+-- 순위 배지는 상단 시야 정리 차 숨김 처리 (참조 유지)
 local rankBadge = UIKit.Panel({
 	Name = "RankBadge",
 	AnchorPoint = Vector2.new(0, 0.5),
-	Position = UDim2.new(0, 14, 0.5, 0),
-	Size = UDim2.fromOffset(92, 56),
+	Position = UDim2.new(0, 12, 0.5, 0),
+	Size = UDim2.fromOffset(64, 30),
 	Colors = UIKit.RankColor(1),
 	StrokeColor = P.Ink,
-	Radius = 14,
+	Radius = 10,
+	Visible = false,
 	ZIndex = 12,
 	Parent = topRacePanel,
 })
@@ -485,17 +482,17 @@ local rankLabel = UIKit.Text({
 	Text = "1위",
 	Font = UIKit.Fonts.Title,
 	TextColor3 = P.White,
-	MaxTextSize = 32,
+	MaxTextSize = 18,
 	ZIndex = 14,
 	Parent = rankBadge,
 })
 
--- Distance, Score & Timer on Right of Progress Bar
-local timerBox = UIKit.Create("Frame", {
+-- Left: 거리 / 점수
+local leftStatsBox = UIKit.Create("Frame", {
 	BackgroundTransparency = 1,
-	AnchorPoint = Vector2.new(1, 0.5),
-	Position = UDim2.new(1, -16, 0.5, 0),
-	Size = UDim2.fromOffset(146, 70),
+	AnchorPoint = Vector2.new(0, 0.5),
+	Position = UDim2.new(0, 14, 0.5, 0),
+	Size = UDim2.fromOffset(124, 36),
 	ZIndex = 12,
 	Parent = topRacePanel,
 })
@@ -503,49 +500,61 @@ local distLabel = UIKit.Text({
 	Text = "0m",
 	Font = UIKit.Fonts.Title,
 	TextColor3 = P.Gold,
-	TextXAlignment = Enum.TextXAlignment.Right,
+	TextXAlignment = Enum.TextXAlignment.Left,
 	Position = UDim2.fromOffset(0, 0),
-	Size = UDim2.new(1, 0, 0, 26),
-	MaxTextSize = 24,
+	Size = UDim2.new(1, 0, 0, 19),
+	MaxTextSize = 17,
+	StrokeThickness = 1.5,
 	ZIndex = 14,
-	Parent = timerBox,
+	Parent = leftStatsBox,
 })
 local scoreLabel = UIKit.Text({
 	Text = "점수: 0",
 	Font = UIKit.Fonts.Body,
 	TextColor3 = P.White,
-	TextXAlignment = Enum.TextXAlignment.Right,
-	Position = UDim2.fromOffset(0, 26),
-	Size = UDim2.new(1, 0, 0, 20),
-	MaxTextSize = 15,
-	StrokeThickness = 1.5,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Position = UDim2.fromOffset(0, 18),
+	Size = UDim2.new(1, 0, 0, 16),
+	MaxTextSize = 12,
+	StrokeThickness = 1,
 	ZIndex = 14,
-	Parent = timerBox,
+	Parent = leftStatsBox,
+})
+
+-- Right: 경과 시간 스톱워치
+local timerBox = UIKit.Create("Frame", {
+	BackgroundTransparency = 1,
+	AnchorPoint = Vector2.new(1, 0.5),
+	Position = UDim2.new(1, -14, 0.5, 0),
+	Size = UDim2.fromOffset(78, 30),
+	ZIndex = 12,
+	Parent = topRacePanel,
 })
 local timerLabel = UIKit.Text({
-	Text = "⏱ 00:00",
-	Font = UIKit.Fonts.Body,
+	Text = "00:00",
+	Font = UIKit.Fonts.Title,
 	TextColor3 = P.Cyan,
 	TextXAlignment = Enum.TextXAlignment.Right,
-	Position = UDim2.fromOffset(0, 46),
-	Size = UDim2.new(1, 0, 0, 20),
+	Position = UDim2.fromOffset(0, 0),
+	Size = UDim2.fromScale(1, 1),
 	MaxTextSize = 16,
 	StrokeThickness = 1.5,
 	ZIndex = 14,
 	Parent = timerBox,
 })
 
--- Track progress rail in the middle
+-- Center: 얇은 진행률 바 (10px) + 30% 눈금 + % 표시
 local railHolder = UIKit.Create("Frame", {
 	Name = "TrackRail",
 	BackgroundColor3 = P.Ink,
-	Position = UDim2.fromOffset(120, 42),
-	Size = UDim2.new(1, -296, 0, 16),
+	AnchorPoint = Vector2.new(0, 0.5),
+	Position = UDim2.new(0, 142, 0.5, 6),
+	Size = UDim2.new(1, -242, 0, 10),
 	ZIndex = 12,
 	Parent = topRacePanel,
 })
 UIKit.Round(railHolder)
-UIKit.Stroke(railHolder, P.Line, 2)
+UIKit.Stroke(railHolder, P.Line, 1.5)
 
 local railFill = UIKit.Create("Frame", {
 	BackgroundColor3 = Color3.new(1, 1, 1),
@@ -556,33 +565,14 @@ local railFill = UIKit.Create("Frame", {
 UIKit.Round(railFill)
 UIKit.Gradient(railFill, { P.Cyan, P.Gold }, 0)
 
--- 30% Guide -> Trap boundary tick
 UIKit.Create("Frame", {
 	Name = "PhaseTick",
 	BackgroundColor3 = C3(255, 168, 72),
 	BorderSizePixel = 0,
 	AnchorPoint = Vector2.new(0.5, 0.5),
 	Position = UDim2.fromScale(Config.Track.GuidePhaseEnd or 0.30, 0.5),
-	Size = UDim2.fromOffset(3, 22),
+	Size = UDim2.fromOffset(2, 14),
 	ZIndex = 15,
-	Parent = railHolder,
-})
-
-UIKit.Text({
-	Text = "⛩️",
-	Position = UDim2.fromOffset(-12, -16),
-	Size = UDim2.fromOffset(22, 22),
-	StrokeColor = false,
-	ZIndex = 14,
-	Parent = railHolder,
-})
-UIKit.Text({
-	Text = "🏁",
-	AnchorPoint = Vector2.new(1, 0),
-	Position = UDim2.new(1, 12, 0, -16),
-	Size = UDim2.fromOffset(22, 22),
-	StrokeColor = false,
-	ZIndex = 14,
 	Parent = railHolder,
 })
 
@@ -591,10 +581,11 @@ local themeTag = UIKit.Text({
 	Font = UIKit.Fonts.Body,
 	TextColor3 = P.TextDim,
 	TextXAlignment = Enum.TextXAlignment.Left,
-	Position = UDim2.fromOffset(120, 8),
-	Size = UDim2.fromOffset(126, 22),
-	MaxTextSize = 14,
-	StrokeThickness = 1.5,
+	Position = UDim2.fromOffset(142, 3),
+	Size = UDim2.fromOffset(110, 16),
+	MaxTextSize = 11,
+	StrokeThickness = 1,
+	Visible = false,
 	ZIndex = 13,
 	Parent = topRacePanel,
 })
@@ -602,10 +593,11 @@ local phaseTag = UIKit.Text({
 	Text = "가이드 구간",
 	Font = UIKit.Fonts.Title,
 	TextColor3 = P.Cyan,
-	Position = UDim2.fromOffset(252, 8),
-	Size = UDim2.new(1, -518, 0, 22),
-	MaxTextSize = 15,
-	StrokeThickness = 1.5,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Position = UDim2.fromOffset(142, 4),
+	Size = UDim2.fromOffset(140, 16),
+	MaxTextSize = 11,
+	StrokeThickness = 1,
 	ZIndex = 13,
 	Parent = topRacePanel,
 })
@@ -615,22 +607,11 @@ local progressPctLabel = UIKit.Text({
 	TextColor3 = P.Gold,
 	TextXAlignment = Enum.TextXAlignment.Right,
 	AnchorPoint = Vector2.new(1, 0),
-	Position = UDim2.new(1, -176, 0, 6),
-	Size = UDim2.fromOffset(82, 24),
-	MaxTextSize = 20,
-	StrokeThickness = 2,
-	ZIndex = 14,
-	Parent = topRacePanel,
-})
-UIKit.Text({
-	Text = "0% 가이드 ⟶ 30% 이후 낚시·심화 구간",
-	Font = UIKit.Fonts.Body,
-	TextColor3 = P.TextDim,
-	Position = UDim2.fromOffset(120, 62),
-	Size = UDim2.new(1, -296, 0, 16),
-	MaxTextSize = 11,
+	Position = UDim2.new(1, -100, 0, 4),
+	Size = UDim2.fromOffset(56, 16),
+	MaxTextSize = 12,
 	StrokeThickness = 1,
-	ZIndex = 13,
+	ZIndex = 14,
 	Parent = topRacePanel,
 })
 
@@ -643,26 +624,27 @@ local pinsFolder = UIKit.Create("Frame", {
 })
 local racerPins: { [number]: Frame } = {}
 
--- Top 3 Live Strip right below progress bar
+-- Top 3 Strip 숨김 처리 (인게임 상단 시야 방해 제거)
 local top3Bar = UIKit.Create("Frame", {
 	Name = "Top3Bar",
 	BackgroundTransparency = 1,
 	AnchorPoint = Vector2.new(0.5, 0),
-	Position = UDim2.new(0.5, 0, 0, 98),
+	Position = UDim2.new(0.5, 0, 0, 58),
 	Size = UDim2.fromOffset(640, 32),
+	Visible = false,
 	ZIndex = 10,
 	Parent = raceGroup,
 })
 UIKit.List(top3Bar, false, 10)
 local top3Slots = {}
-local MEDALS = { "🥇", "🥈", "🥉" }
+local MEDALS = { "1위", "2위", "3위" }
 for i = 1, 3 do
 	local slot = UIKit.Panel({
 		Name = "Slot" .. i,
-		Size = UDim2.fromOffset(200, 30),
+		Size = UDim2.fromOffset(200, 28),
 		Colors = { C3(44, 34, 84), C3(24, 18, 52) },
 		StrokeColor = UIKit.RankColor(i)[2],
-		Radius = 15,
+		Radius = 14,
 		LayoutOrder = i,
 		Visible = false,
 		ZIndex = 10,
@@ -672,7 +654,7 @@ for i = 1, 3 do
 		Text = "",
 		Font = UIKit.Fonts.Body,
 		TextColor3 = P.White,
-		MaxTextSize = 15,
+		MaxTextSize = 14,
 		StrokeThickness = 1.5,
 		ZIndex = 12,
 		Parent = slot,
@@ -680,27 +662,28 @@ for i = 1, 3 do
 	top3Slots[i] = { Frame = slot, Label = txt }
 end
 
--- Race Coins + Combo + Speed cluster (Left-Top / Right-Center)
+-- Race Coins (우측 상단 배치해 좌측 상단 채팅창과 겹침 방지)
 local raceCoinBox = UIKit.Panel({
 	Name = "RaceCoins",
-	Position = UDim2.fromOffset(22, 18),
-	Size = UDim2.fromOffset(170, 52),
-	Colors = { C3(60, 44, 114), C3(28, 22, 60) },
+	AnchorPoint = Vector2.new(1, 0),
+	Position = UDim2.new(1, -18, 0, 12),
+	Size = UDim2.fromOffset(132, 40),
+	Colors = { C3(54, 41, 60), C3(30, 23, 36) },
 	StrokeColor = P.Gold,
-	Radius = 26,
+	Radius = 20,
 	ZIndex = 12,
 	Parent = raceGroup,
 })
-local rcIcon = UIKit.CoinIcon(raceCoinBox, 32, UDim2.new(0, 10, 0.5, 0), Vector2.new(0, 0.5))
+local rcIcon = UIKit.CoinIcon(raceCoinBox, 26, UDim2.new(0, 8, 0.5, 0), Vector2.new(0, 0.5))
 rcIcon.ZIndex = 14
 local raceCoinLabel = UIKit.Text({
 	Text = "+0",
 	Font = UIKit.Fonts.Title,
 	TextColor3 = P.Gold,
 	TextXAlignment = Enum.TextXAlignment.Right,
-	Position = UDim2.fromOffset(48, 0),
-	Size = UDim2.new(1, -64, 1, 0),
-	MaxTextSize = 26,
+	Position = UDim2.fromOffset(38, 0),
+	Size = UDim2.new(1, -48, 1, 0),
+	MaxTextSize = 20,
 	ZIndex = 14,
 	Parent = raceCoinBox,
 })
@@ -1430,7 +1413,7 @@ UIKit.List(resultsBtnRow, false, 16, Enum.HorizontalAlignment.Center, Enum.Verti
 
 local retryBtn = UIKit.Button({
 	Name = "RetryBtn",
-	Icon = "🔄",
+	Icon = "↻",
 	Text = "다시 하기 (R)",
 	Size = UDim2.fromOffset(268, 54),
 	Colors = { P.Green, P.GreenDeep },
@@ -1445,7 +1428,7 @@ UIKit.Shine(retryBtn.Face, 1.8, 0.5)
 
 UIKit.Button({
 	Name = "ToLobbyBtn",
-	Icon = "🏮",
+	Icon = "◆",
 	Text = "로비로",
 	Size = UDim2.fromOffset(268, 54),
 	Colors = { P.Cyan, P.CyanDeep },
@@ -1560,7 +1543,7 @@ local function showResults(msg: any)
 
 	UIKit.PlaySound(msg.Finished and Config.Sounds.Go or Config.Sounds.Fall, 0.65, msg.Finished and 1.3 or 0.95)
 	UIKit.CountUp(totalCoinsLabel, 0, bd.Total or 0, 0.9, function(v)
-		return "+" .. UIKit.Format(v) .. " 🪙"
+		return "+" .. UIKit.Format(v) .. " 엽전"
 	end)
 end
 
@@ -1571,7 +1554,7 @@ local function formatStopwatch(sec: number): string
 	local clamped = math.max(0, math.floor(sec))
 	local mins = math.floor(clamped / 60)
 	local s = clamped % 60
-	return string.format("⏱ %02d:%02d", mins, s)
+	return string.format("%02d:%02d", mins, s)
 end
 
 local function updateStandingsUI(standings: { any })
@@ -1590,12 +1573,12 @@ local function updateStandingsUI(standings: { any })
 				Name = "Pin_" .. uid,
 				BackgroundColor3 = isMe and P.Gold or C3(130, 210, 255),
 				AnchorPoint = Vector2.new(0.5, 0.5),
-				Size = isMe and UDim2.fromOffset(22, 22) or UDim2.fromOffset(14, 14),
+				Size = isMe and UDim2.fromOffset(16, 16) or UDim2.fromOffset(11, 11),
 				ZIndex = isMe and 19 or 17,
 				Parent = pinsFolder,
 			})
 			UIKit.Round(pin)
-			UIKit.Stroke(pin, P.Ink, isMe and 3 or 2)
+			UIKit.Stroke(pin, P.Ink, isMe and 2 or 1.5)
 			racerPins[uid] = pin
 		end
 
@@ -1634,7 +1617,7 @@ local function updateStandingsUI(standings: { any })
 			lastRank = entry.Rank or i
 		end
 
-		-- Top 3 strip
+		-- Top 3 strip (hidden in slim HUD, data kept synced)
 		if i <= 3 then
 			local slot = top3Slots[i]
 			slot.Frame.Visible = true
@@ -1677,7 +1660,7 @@ local function applyProfile(snap: any)
 	end
 	if type(snap.BestDistance) == "number" then
 		profileBestDistance = snap.BestDistance
-		lobbySubText.Text = string.format("🏮 달빛 한옥 지붕 • 최고 기록: %dm", profileBestDistance)
+		lobbySubText.Text = string.format("한옥 마당 로비 • 최고 기록: %dm", profileBestDistance)
 	end
 end
 
@@ -1695,8 +1678,8 @@ Remotes.MatchState.OnClientEvent:Connect(function(payload)
 	if type(payload) ~= "table" then
 		return
 	end
-	phase = payload.Phase or "Ready"
-	themeName = payload.ThemeName or "달빛 한옥 기와"
+	phase = payload.Phase or "Lobby"
+	themeName = payload.ThemeName or "한옥 마당 로비"
 	if type(payload.ServerBoostUntil) == "number" then
 		serverBoostUntil = payload.ServerBoostUntil
 	end
@@ -1725,6 +1708,7 @@ Remotes.MatchState.OnClientEvent:Connect(function(payload)
 		resultsOverlay.Visible = false
 		reviveOverlay.Visible = false
 		spectateBar.Visible = false
+		boostPill.Visible = false
 		ClientBus.State.SpectateTarget = nil
 		runStartClock = os.clock()
 		lastRank = 0
@@ -1736,7 +1720,7 @@ Remotes.MatchState.OnClientEvent:Connect(function(payload)
 		progressPctLabel.Text = "0%"
 		phaseTag.Text = "가이드 구간"
 		phaseTag.TextColor3 = P.Cyan
-		timerLabel.Text = "⏱ 00:00"
+		timerLabel.Text = "00:00"
 		timerLabel.TextColor3 = P.Cyan
 		railFill.Size = UDim2.fromScale(0, 1)
 	end
@@ -1772,7 +1756,7 @@ LocalPlayer:GetAttributeChangedSignal("State"):Connect(function()
 end)
 
 ------------------------------------------------------------------------
--- Manual Start (Space / Click / Tap) & Instant Retry (R) Shortcuts
+-- Instant Retry (R) Shortcut (3D 로비에서는 자유 이동/점프 보호를 위해 버튼·포탈로 출발)
 ------------------------------------------------------------------------
 UserInputService.InputBegan:Connect(function(input: InputObject, gameProcessed: boolean)
 	if gameProcessed then
@@ -1782,27 +1766,6 @@ UserInputService.InputBegan:Connect(function(input: InputObject, gameProcessed: 
 	if resultsOverlay.Visible then
 		if input.KeyCode == Enum.KeyCode.R and ClientBus.State.ActivePanel == nil then
 			requestRetry()
-		end
-		return
-	end
-	-- 대기 상태(기와지붕 위)에서 스페이스바 / 클릭 / 터치로 출발 (메뉴/가챠 열림 시 차단)
-	local isStandby = (phase == "Ready" or phase == "Lobby")
-	if
-		isStandby
-		and lobbyGroup.Visible
-		and ClientBus.State.ActivePanel == nil
-		and not ClientBus.State.IsRolling
-		and (os.clock() - (ClientBus.State.PanelClosedAt or 0) >= 0.25)
-	then
-		if os.clock() < standbyReadyAt then
-			return
-		end
-		if
-			input.KeyCode == Enum.KeyCode.Space
-			or input.UserInputType == Enum.UserInputType.MouseButton1
-			or input.UserInputType == Enum.UserInputType.Touch
-		then
-			requestStart()
 		end
 	end
 end)
@@ -1814,13 +1777,14 @@ RunService.RenderStepped:Connect(function(dt: number)
 	local nowServer = workspace:GetServerTimeNow()
 	local nowClock = os.clock()
 
-	-- Active Server 2x Coins timer
+	-- Active Server 2x Coins timer (로비에서만 표시해 인게임 상단 진행률 바와 겹침 방지)
 	local boostRem = serverBoostUntil - nowServer
-	if boostRem > 0 then
+	local inLobby = (phase == "Lobby" or phase == "Ready")
+	if boostRem > 0 and inLobby then
 		boostPill.Visible = true
 		local mins = math.floor(boostRem / 60)
 		local secs = math.floor(boostRem % 60)
-		boostPillText.Text = string.format("🎆 서버 엽전 2배 • %02d:%02d", mins, secs)
+		boostPillText.Text = string.format("★ 서버 엽전 2배 • %02d:%02d", mins, secs)
 	else
 		boostPill.Visible = false
 	end
@@ -1844,7 +1808,7 @@ RunService.RenderStepped:Connect(function(dt: number)
 				chainPill.Visible = true
 				UIKit.Punch(chainPill, 0.22)
 			end
-			chainPillText.Text = string.format("🔥 공중 연쇄 x%d", chain)
+			chainPillText.Text = string.format("★ 공중 연쇄 x%d", chain)
 		else
 			chainPill.Visible = false
 		end
@@ -1878,7 +1842,7 @@ RunService.RenderStepped:Connect(function(dt: number)
 			swingBarFill.Size = UDim2.fromScale(math.clamp(charge, 0.06, 1), 1)
 
 			if inSweet then
-				swingGaugeLabel.Text = "🔥 지금 떼기!!"
+				swingGaugeLabel.Text = "★ 지금 떼기!"
 				swingGaugeLabel.TextColor3 = P.Gold
 				if swingGaugeStroke then
 					swingGaugeStroke.Color = P.Gold
@@ -1887,11 +1851,11 @@ RunService.RenderStepped:Connect(function(dt: number)
 
 				actionGrad.Color = ColorSequence.new(C3(255, 236, 90), P.Red)
 				actionStroke.Color = P.White
-				actionIcon.Text = "🔥"
+				actionIcon.Text = "★"
 				actionLabel.Text = "지금 떼기!"
-				actionHint.Text = "퍼펙트 도약!"
+				actionHint.Text = "관성 도약!"
 			else
-				swingGaugeLabel.Text = "🪝 홀드 • 충전 중..."
+				swingGaugeLabel.Text = "▲ 와이어 당기는 중..."
 				swingGaugeLabel.TextColor3 = P.Cyan
 				if swingGaugeStroke then
 					swingGaugeStroke.Color = P.Cyan
@@ -1900,8 +1864,8 @@ RunService.RenderStepped:Connect(function(dt: number)
 
 				actionGrad.Color = ColorSequence.new(P.Cyan, P.CyanDeep)
 				actionStroke.Color = P.White
-				actionIcon.Text = "🪝"
-				actionLabel.Text = "홀드 중..."
+				actionIcon.Text = "◆"
+				actionLabel.Text = "당기는 중..."
 				actionHint.Text = "떼면 도약!"
 			end
 		else
@@ -1909,13 +1873,13 @@ RunService.RenderStepped:Connect(function(dt: number)
 			if ClientBus.State.TargetAnchor ~= nil then
 				actionGrad.Color = ColorSequence.new(P.Red, P.RedDeep)
 				actionStroke.Color = P.Gold
-				actionIcon.Text = "🪝"
+				actionIcon.Text = "◆"
 				actionLabel.Text = "와이어 홀드"
 				actionHint.Text = "처마 포착!"
 			else
 				actionGrad.Color = ColorSequence.new(P.Gold, P.GoldDeep)
 				actionStroke.Color = P.Ink
-				actionIcon.Text = "⬆️"
+				actionIcon.Text = "▲"
 				actionLabel.Text = "점프"
 				actionHint.Text = "스페이스 / 터치"
 			end

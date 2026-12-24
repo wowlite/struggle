@@ -136,29 +136,27 @@ local function waitForTrack()
 	end
 end
 
--- 시작 지점(기와지붕 위)에 캐릭터를 멈춰 세워두고 수동 시작을 대기
-local function placeInStandby(player: Player)
+-- 전용 3D 한옥 마당 대기 로비에 캐릭터 스폰 (자유 이동 가능, 다른 유저들과 함께 대기)
+local function placeInLobby(player: Player)
 	waitForTrack()
 	if not player.Parent then
 		return
 	end
 	racers[player] = nil
-	player:SetAttribute("State", States.Ready)
+	player:SetAttribute("State", States.Lobby)
 
 	local char = player.Character
 	if char and char:FindFirstChild("HumanoidRootPart") then
-		teleportCharacter(player, currentTrack.Spawn, true)
+		teleportCharacter(player, LobbyBuilder.GetSpawnCFrame(), false)
 	end
 
 	Remotes.MatchState:FireClient(player, {
-		Phase = "Ready",
+		Phase = "Lobby",
 		ServerTime = workspace:GetServerTimeNow(),
-		ThemeId = currentTrack.ThemeId,
-		ThemeName = currentTrack.ThemeName,
+		ThemeId = "Lobby",
+		ThemeName = "한옥 마당 로비",
 		StartX = currentTrack.StartX,
 		FinishX = currentTrack.FinishX,
-		SpawnCF = currentTrack.Spawn,
-		Coins = currentTrack.Coins,
 		ServerBoostUntil = DataService.ServerBoostUntil,
 	})
 end
@@ -318,13 +316,13 @@ local function onCharacterAdded(player: Player, char: Model)
 			return
 		end
 		if not startingNow[player] and player:GetAttribute("State") ~= States.Racing then
-			placeInStandby(player)
+			placeInLobby(player)
 		end
 	end)
 end
 
 local function onPlayerAdded(player: Player)
-	player:SetAttribute("State", States.Ready)
+	player:SetAttribute("State", States.Lobby)
 	player.CharacterAdded:Connect(function(char)
 		onCharacterAdded(player, char)
 	end)
@@ -334,7 +332,7 @@ local function onPlayerAdded(player: Player)
 		task.defer(function()
 			waitForTrack()
 			if player.Parent then
-				placeInStandby(player)
+				placeInLobby(player)
 			end
 		end)
 	end
@@ -358,6 +356,47 @@ Players.PlayerRemoving:Connect(function(player)
 end)
 
 ------------------------------------------------------------------------
+-- 3D 한옥 마당 출발 포탈 (StartPortal) 연결
+------------------------------------------------------------------------
+local portalCooldown: { [Player]: number } = {}
+local function hookStartPortal()
+	local portal = lobbyModel:FindFirstChild("StartPortal", true)
+	if not portal or not portal:IsA("BasePart") then
+		return
+	end
+	portal.Touched:Connect(function(hit)
+		local model = hit and hit:FindFirstAncestorOfClass("Model")
+		local plr = model and Players:GetPlayerFromCharacter(model)
+		if not plr then
+			return
+		end
+		local st = plr:GetAttribute("State") or States.Lobby
+		if st ~= States.Lobby and st ~= States.Ready then
+			return
+		end
+		local now = os.clock()
+		if portalCooldown[plr] and now - portalCooldown[plr] < 1.0 then
+			return
+		end
+		portalCooldown[plr] = now
+		startRun(plr)
+	end)
+	local pp = portal:FindFirstChildOfClass("ProximityPrompt")
+	if pp then
+		pp.Triggered:Connect(function(plr)
+			local st = plr:GetAttribute("State") or States.Lobby
+			if st == States.Lobby or st == States.Ready then
+				startRun(plr)
+			end
+		end)
+	end
+end
+hookStartPortal()
+Players.PlayerRemoving:Connect(function(player)
+	portalCooldown[player] = nil
+end)
+
+------------------------------------------------------------------------
 -- Client RunAction (수동 시작 / 즉시 재도전 / 로비 복귀 / 사망 보고)
 ------------------------------------------------------------------------
 Remotes.RunAction.OnServerEvent:Connect(function(player: Player, action: any, detail: any)
@@ -365,14 +404,14 @@ Remotes.RunAction.OnServerEvent:Connect(function(player: Player, action: any, de
 		return
 	end
 	if action == "Start" then
-		local st = player:GetAttribute("State") or States.Ready
-		if st == States.Ready or st == States.Lobby then
+		local st = player:GetAttribute("State") or States.Lobby
+		if st == States.Lobby or st == States.Ready then
 			startRun(player)
 		end
 	elseif action == "Retry" then
 		startRun(player)
 	elseif action == "Lobby" then
-		placeInStandby(player)
+		placeInLobby(player)
 	elseif action == "Sync" then
 		waitForTrack()
 		if not player.Parent then
@@ -382,19 +421,18 @@ Remotes.RunAction.OnServerEvent:Connect(function(player: Player, action: any, de
 		if not r or r.State ~= States.Racing then
 			local char = player.Character
 			local root = char and (char:FindFirstChild("HumanoidRootPart") :: BasePart?)
-			if root and (root.Position - currentTrack.Spawn.Position).Magnitude > 10 then
-				teleportCharacter(player, currentTrack.Spawn, true)
+			local spawnCF = LobbyBuilder.GetSpawnCFrame()
+			if root and (root.Position.Y < LobbyBuilder.Center.Y - 25 or (root.Position - spawnCF.Position).Magnitude > 140) then
+				teleportCharacter(player, spawnCF, false)
 			end
-			player:SetAttribute("State", States.Ready)
+			player:SetAttribute("State", States.Lobby)
 			Remotes.MatchState:FireClient(player, {
-				Phase = "Ready",
+				Phase = "Lobby",
 				ServerTime = workspace:GetServerTimeNow(),
-				ThemeId = currentTrack.ThemeId,
-				ThemeName = currentTrack.ThemeName,
+				ThemeId = "Lobby",
+				ThemeName = "한옥 마당 로비",
 				StartX = currentTrack.StartX,
 				FinishX = currentTrack.FinishX,
-				SpawnCF = currentTrack.Spawn,
-				Coins = currentTrack.Coins,
 				ServerBoostUntil = DataService.ServerBoostUntil,
 			})
 		end

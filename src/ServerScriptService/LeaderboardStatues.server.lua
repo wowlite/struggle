@@ -246,11 +246,11 @@ local function updateHallBoard(lobby: Instance, snap: any)
 
 	local header = Instance.new("TextLabel")
 	header.BackgroundTransparency = 1
-	header.Size = UDim2.new(1, 0, 0, 38)
+	header.Size = UDim2.new(1, 0, 0, 36)
 	header.Font = Enum.Font.GothamBlack
-	header.Text = "🏆 최단 클리어 / 최고 점수"
+	header.Text = "★ 최단 클리어 / 최고 기록"
 	header.TextScaled = true
-	header.TextColor3 = Color3.fromRGB(255, 214, 80)
+	header.TextColor3 = Color3.fromRGB(242, 206, 108)
 	header.LayoutOrder = 0
 	header.Parent = gui
 
@@ -259,9 +259,9 @@ local function updateHallBoard(lobby: Instance, snap: any)
 	timeSec.BackgroundTransparency = 1
 	timeSec.Size = UDim2.new(1, 0, 0, 26)
 	timeSec.Font = Enum.Font.GothamBlack
-	timeSec.Text = "⏱ 최단 클리어 TOP 5"
+	timeSec.Text = "▶ 최단 클리어 TOP 4"
 	timeSec.TextScaled = true
-	timeSec.TextColor3 = Color3.fromRGB(112, 232, 255)
+	timeSec.TextColor3 = Color3.fromRGB(118, 224, 214)
 	timeSec.TextXAlignment = Enum.TextXAlignment.Left
 	timeSec.LayoutOrder = order
 	timeSec.Parent = gui
@@ -271,49 +271,49 @@ local function updateHallBoard(lobby: Instance, snap: any)
 	if #fast == 0 then
 		local empty = Instance.new("TextLabel")
 		empty.BackgroundTransparency = 1
-		empty.Size = UDim2.new(1, 0, 0, 26)
+		empty.Size = UDim2.new(1, 0, 0, 24)
 		empty.Font = Enum.Font.GothamBold
 		empty.Text = "완주하고 첫 기록을 세워보세요!"
 		empty.TextScaled = true
-		empty.TextColor3 = Color3.fromRGB(190, 180, 220)
+		empty.TextColor3 = Color3.fromRGB(196, 188, 210)
 		empty.LayoutOrder = order
 		empty.Parent = gui
 		order += 1
 	else
-		for i = 1, math.min(5, #fast) do
+		for i = 1, math.min(4, #fast) do
 			local e = fast[i]
-			addBoardRow(gui, order, i, e.Name or getUsername(e.UserId), formatTimeMs(e.Value), Color3.fromRGB(120, 238, 255))
+			addBoardRow(gui, order, i, e.Name or getUsername(e.UserId), formatTimeMs(e.Value), Color3.fromRGB(120, 228, 218))
 			order += 1
 		end
 	end
 
-	local scoreSec = Instance.new("TextLabel")
-	scoreSec.BackgroundTransparency = 1
-	scoreSec.Size = UDim2.new(1, 0, 0, 26)
-	scoreSec.Font = Enum.Font.GothamBlack
-	scoreSec.Text = "⭐ 최고 점수 TOP 5"
-	scoreSec.TextScaled = true
-	scoreSec.TextColor3 = Color3.fromRGB(255, 224, 110)
-	scoreSec.TextXAlignment = Enum.TextXAlignment.Left
-	scoreSec.LayoutOrder = order
-	scoreSec.Parent = gui
+	local distSec = Instance.new("TextLabel")
+	distSec.BackgroundTransparency = 1
+	distSec.Size = UDim2.new(1, 0, 0, 26)
+	distSec.Font = Enum.Font.GothamBlack
+	distSec.Text = "◆ 최고 기록(거리) TOP 4"
+	distSec.TextScaled = true
+	distSec.TextColor3 = Color3.fromRGB(242, 210, 112)
+	distSec.TextXAlignment = Enum.TextXAlignment.Left
+	distSec.LayoutOrder = order
+	distSec.Parent = gui
 	order += 1
 
-	local topScore = (snap and snap.TopScore) or {}
-	if #topScore == 0 then
+	local topDist = (snap and snap.TopDistance) or {}
+	if #topDist == 0 then
 		local empty = Instance.new("TextLabel")
 		empty.BackgroundTransparency = 1
-		empty.Size = UDim2.new(1, 0, 0, 26)
+		empty.Size = UDim2.new(1, 0, 0, 24)
 		empty.Font = Enum.Font.GothamBold
-		empty.Text = "레이스를 달려 최고 점수에 도전!"
+		empty.Text = "지붕을 달려 최고 기록에 도전!"
 		empty.TextScaled = true
-		empty.TextColor3 = Color3.fromRGB(190, 180, 220)
+		empty.TextColor3 = Color3.fromRGB(196, 188, 210)
 		empty.LayoutOrder = order
 		empty.Parent = gui
 	else
-		for i = 1, math.min(5, #topScore) do
-			local e = topScore[i]
-			addBoardRow(gui, order, i, e.Name or getUsername(e.UserId), tostring(e.Value) .. "점", Color3.fromRGB(255, 224, 110))
+		for i = 1, math.min(4, #topDist) do
+			local e = topDist[i]
+			addBoardRow(gui, order, i, e.Name or getUsername(e.UserId), tostring(e.Value) .. "m", Color3.fromRGB(242, 210, 112))
 			order += 1
 		end
 	end

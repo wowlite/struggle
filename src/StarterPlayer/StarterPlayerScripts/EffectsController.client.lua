@@ -89,18 +89,18 @@ moonHalo.Transparency = 0.78
 moonHalo.Color = Themes.OrientalNight.MoonHaloColor
 moonHalo.Parent = fxFolder
 
--- 은은하게 밤하늘을 스쳐 지나가는 4겹 구름
+-- 은은하게 밤하늘을 스쳐 지나가는 부드러운 밤구름 (보름달 가림 제거)
 local skyClouds: { { Part: BasePart, OffsetX: number, OffsetY: number, Z: number, Speed: number } } = {}
 for i, cfg in ipairs({
-	{ w = 240, h = 22, ox = 150, oy = 128, z = -720, spd = -4.2, tr = 0.72 },
-	{ w = 310, h = 26, ox = 320, oy = 182, z = -780, spd = -2.8, tr = 0.78 },
-	{ w = 190, h = 18, ox = 20, oy = 96, z = -640, spd = -6.0, tr = 0.8 },
-	{ w = 260, h = 20, ox = -140, oy = 148, z = -700, spd = -3.6, tr = 0.76 },
+	{ w = 210, h = 16, ox = -180, oy = 84, z = -760, spd = -3.8, tr = 0.88 },
+	{ w = 250, h = 18, ox = 420, oy = 76, z = -800, spd = -2.6, tr = 0.9 },
+	{ w = 170, h = 14, ox = 60, oy = 68, z = -720, spd = -5.2, tr = 0.9 },
+	{ w = 220, h = 15, ox = -30, oy = 192, z = -780, spd = -3.2, tr = 0.89 },
 }) do
 	local cl = Instance.new("Part")
 	cl.Name = "MoonCloud_" .. i
-	cl.Size = Vector3.new(cfg.w, cfg.h, 14)
-	cl.Material = Enum.Material.Neon
+	cl.Size = Vector3.new(cfg.w, cfg.h, 12)
+	cl.Material = Enum.Material.SmoothPlastic
 	cl.Color = Themes.OrientalNight.CloudColor
 	cl.Transparency = cfg.tr
 	cl.Anchored = true
@@ -507,43 +507,39 @@ local function collectCoin(entry: CoinEntry)
 	localLastCoinTime = now
 
 	if kind == "Bonus" then
-		-- 은전 / 금괴: 묵직하고 찬란한 금가루 폭발 + 경쾌한 고음 딩!
-		local pitch = math.min(1.28 + (localCombo - 1) * 0.025, 1.95)
-		UIKit.PlaySound(Config.Sounds.Coin, 0.56, pitch)
-		UIKit.PlaySound(Config.Sounds.Go, 0.28, 1.52)
-		spawnShockwave(pos, Color3.fromRGB(255, 222, 96), 5.5)
-		burstAt(pos, "star", Color3.fromRGB(255, 220, 96), 22, {
-			Speed = NumberRange.new(6, 16),
-			Size = NumberSequence.new(0.7, 0),
-			Lifetime = NumberRange.new(0.35, 0.65),
-			Acceleration = Vector3.new(0, -14, 0),
+		-- 용문양 은화: 작고 깔끔한 은빛/비취 반짝임
+		local pitch = math.min(1.24 + (localCombo - 1) * 0.025, 1.9)
+		UIKit.PlaySound(Config.Sounds.Coin, 0.5, pitch)
+		burstAt(pos, "sparkle", Color3.fromRGB(168, 236, 206), 12, {
+			Speed = NumberRange.new(4, 10),
+			Size = NumberSequence.new(0.28, 0),
+			Lifetime = NumberRange.new(0.24, 0.44),
+			Acceleration = Vector3.new(0, -10, 0),
 		})
 	elseif kind == "Boost" then
-		-- 비취 / 루비 보석 결정: 옥빛 + 금가루 스파크 (급가속 없음, 고득점 보너스)
-		UIKit.PlaySound(Config.Sounds.Go, 0.58, 1.48)
-		UIKit.PlaySound(Config.Sounds.Release, 0.42, 1.22)
-		spawnShockwave(pos, Color3.fromRGB(82, 236, 178), 7.5)
-		burstAt(pos, "star", Color3.fromRGB(116, 255, 206), 20, {
-			Speed = NumberRange.new(8, 18),
-			Size = NumberSequence.new(0.68, 0),
-			Lifetime = NumberRange.new(0.3, 0.6),
+		-- 비취·루비 보석 결정: 작고 깔끔한 금빛/옥빛 반짝임 (급가속 없음)
+		UIKit.PlaySound(Config.Sounds.Go, 0.5, 1.44)
+		burstAt(pos, "sparkle", Color3.fromRGB(142, 238, 202), 14, {
+			Speed = NumberRange.new(4, 11),
+			Size = NumberSequence.new(0.3, 0),
+			Lifetime = NumberRange.new(0.26, 0.48),
+			Acceleration = Vector3.new(0, -10, 0),
 		})
-		burstAt(pos, "sparkle", Color3.fromRGB(255, 218, 96), 14, {
-			Speed = NumberRange.new(6, 14),
-			Size = NumberSequence.new(0.55, 0),
-			Lifetime = NumberRange.new(0.35, 0.6),
-			Acceleration = Vector3.new(0, -12, 0),
+		burstAt(pos, "sparkle", Color3.fromRGB(255, 224, 128), 8, {
+			Speed = NumberRange.new(3, 9),
+			Size = NumberSequence.new(0.24, 0),
+			Lifetime = NumberRange.new(0.22, 0.42),
+			Acceleration = Vector3.new(0, -10, 0),
 		})
-		ClientBus.Fire("CameraShake", 0.24)
 	else
-		-- 일반 엽전: 금가루가 흩어지는 파티클 + 경쾌한 엽전 효과음
-		local pitch = math.min(1.0 + (localCombo - 1) * 0.032, 1.82)
-		UIKit.PlaySound(Config.Sounds.Coin, 0.44, pitch)
-		burstAt(pos, "sparkle", Color3.fromRGB(255, 218, 88), 14, {
-			Speed = NumberRange.new(4, 12),
-			Size = NumberSequence.new(0.52, 0),
-			Lifetime = NumberRange.new(0.28, 0.52),
-			Acceleration = Vector3.new(0, -14, 0),
+		-- 일반 엽전: 작고 깔끔한 금빛 반짝임
+		local pitch = math.min(1.0 + (localCombo - 1) * 0.03, 1.8)
+		UIKit.PlaySound(Config.Sounds.Coin, 0.42, pitch)
+		burstAt(pos, "sparkle", Color3.fromRGB(255, 220, 112), 10, {
+			Speed = NumberRange.new(3, 8),
+			Size = NumberSequence.new(0.24, 0),
+			Lifetime = NumberRange.new(0.22, 0.4),
+			Acceleration = Vector3.new(0, -10, 0),
 		})
 	end
 

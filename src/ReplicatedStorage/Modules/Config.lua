@@ -21,24 +21,30 @@ Config.Version = "2.0.0"
 -- ★ 최상단 핵심 손맛 튜닝 (원하는 감각에 맞게 여기만 조절하세요!)
 ------------------------------------------------------------------------
 Config.Tuning = {
-	-- [원작 스타일 속도 패턴] 급가속 없음 — 초반 여유로운 속도에서 거리 비례 완만·꾸준한 가속 후 상한선 유지
-	BaseSpeed = 28,              -- 기본 달리기 속도 (studs/s, 초반 여유롭게 시작)
-	SpeedRampPer100m = 0.9,      -- 100m 전진할 때마다 증가하는 속도 (가속률, 약 2,500m 지점에서 최대 속도 도달)
-	MaxSpeed = 50,               -- 조작 가능한 최대 속도 상한선 (studs/s)
+	-- [고군분투 속도 패턴] 급가속·급정지 없음 — 초반 안정적인 일정 속도에서 거리에 따라 아주 완만하게 상승
+	BaseSpeed = 30,              -- 초반 안정적인 달리기 속도 (studs/s)
+	SpeedRampPer100m = 0.65,     -- 100m당 속도 증가량 (아주 완만한 난이도 상승)
+	MaxSpeed = 48,               -- 최대 달리기 속도 상한선 (studs/s)
 
 	-- [점프 & 중력]
 	JumpPower = 58,              -- 일반 점프 높이 힘
-	WorldGravity = 168,          -- 지붕 점프 중력 (기본 로블록스 196.2보다 살짝 여유로운 체공)
+	WorldGravity = 168,          -- 지붕 점프 중력
 
-	-- [와이어 스윙 속도 & 물리] 허공 와이어 금지, 실제 한옥 처마/누각 앵커 전용
-	WireGravity = 112,           -- 스윙 중 진자 중력
-	WireSwingAccel = 36,         -- 스윙 중 전방 가속 힘 (기존 56 -> 36)
-	WireMaxSpeed = 88,           -- 스윙 최대 속도 상한 (기존 138 -> 88)
-	WireMaxRange = 80,           -- 와이어 사거리 (studs)
-	WireReleaseBoostX = 9,       -- 일반 해제 시 전방 추진력
-	WireReleaseBoostY = 19,      -- 일반 해제 시 상단 추진력
-	WirePerfectBoostX = 16,      -- 스윗스팟(최적 타이밍) 해제 시 전방 추진력
-	WirePerfectBoostY = 25,      -- 스윗스팟 해제 시 상단 추진력
+	-- [와이어 자동 해제 수치] 손맛을 보고 여기만 바로 조절하세요!
+	WireMaxRange = 64,           -- 최대 사거리 (이 거리를 초과하면 강제 해제)
+	WirePassDistance = 12,       -- 앵커 X좌표를 앞으로 이 거리 이상 통과 시 자동 해제
+	WireMaxForwardDeg = 52,      -- 스윙 최고점 전방 각도 한계(도) — 도달 시 자동 해제
+
+	-- [와이어 당김 물리 & 해제 추진력] 처마 끝/앵커를 낚아채 앞·위로 당겨 올리는 보조 도구
+	WirePullAccel = 42,          -- 높은 지붕 처마 끝(RoofEdge) 당겨 올리는 가속 힘
+	WireSpeedMultiplier = 1.18,  -- 현재 달리기 속도 대비 와이어 최고 속도 배율 (급가속 폭주 방지)
+	WireAutoReleaseBoostX = 4,   -- 자동/수동 해제 시 전방 관성 추진력
+	WireAutoReleaseBoostY = 22,  -- 자동/수동 해제 시 상단 도약 추진력 (툭 떨어지지 않는 관성 점프)
+	WirePerfectBoostX = 6,       -- 최적 타이밍 해제 시 소폭 추가 전방 추진력
+	WirePerfectBoostY = 26,      -- 최적 타이밍 해제 시 경쾌한 상단 도약 추진력
+	WireGravity = 96,            -- 스윙 중 진자 중력
+	WireSwingAccel = 16,         -- 스윙 중 완만한 전방 가속 힘
+	WireMaxSpeed = 56,           -- 와이어 절대 최대 속도 상한선 (studs/s)
 }
 
 local T = Config.Tuning
@@ -49,14 +55,14 @@ local T = Config.Tuning
 Config.Movement = {
 	BaseSpeed = T.BaseSpeed,
 	MaxSpeed = T.MaxSpeed,
-	SpeedRampPerMeter = T.SpeedRampPer100m / 100, -- 거리(m)당 속도 증가량
-	SpeedRampPerSecond = 0, -- 시간 기반 급가속 제거 (거리 기반 완만한 가속 사용)
+	SpeedRampPerMeter = T.SpeedRampPer100m / 100, -- 거리(m)당 아주 완만한 속도 증가량
+	SpeedRampPerSecond = 0, -- 시간 기반 급가속 제거
 	JumpPower = T.JumpPower,
 	WorldGravity = T.WorldGravity,
 	CoyoteTime = 0.13, -- 지붕 끝을 막 벗어난 직후에도 점프 허용
 	JumpBuffer = 0.16, -- 착지 직전 미리 누른 점프 입력 예약
-	MomentumDecay = 8.5, -- 지상 감속률 (studs/s^2)
-	AirMomentumDecay = 2.2, -- 공중 감속률 (studs/s^2)
+	MomentumDecay = 12.0, -- 지상 감속률 (해제 후 안정적인 기본 속도로 빠르게 복귀)
+	AirMomentumDecay = 6.0, -- 공중 감속률 (studs/s^2)
 	StumbleSpeedMult = 0.58,
 	StumbleTime = 0.55,
 	BoostRingSpeed = 0, -- 급가속 아이템 제거
@@ -68,16 +74,20 @@ Config.Movement = {
 ------------------------------------------------------------------------
 Config.Wire = {
 	MaxRange = T.WireMaxRange,
-	RoofEdgeMaxRange = math.floor(T.WireMaxRange * 0.78), -- 한옥 지붕 처마 끝(RoofEdge) 사거리
+	RoofEdgeMaxRange = T.WireMaxRange, -- 한옥 지붕 처마 끝(RoofEdge) 사거리
+	PassDistance = T.WirePassDistance, -- 앵커 통과 자동 해제 거리
+	MaxForwardDeg = T.WireMaxForwardDeg, -- 전방 각도 한계 자동 해제 각도
+	PullAccel = T.WirePullAccel, -- 처마 끝 앞·위 당김 가속
+	SpeedMultiplier = T.WireSpeedMultiplier, -- baseRun 대비 와이어 속도 상한 배율
 	MinHeightAbove = 2.0, -- 앵커가 캐릭터보다 최소 이 높이만큼 위에 있어야 함
-	RoofEdgeMinHeight = 1.5, -- 지붕 처마 끝은 캐릭터보다 위에 있을 때만 걸림
-	MinForward = -4, -- 살짝 뒤쪽 처마까지 허용
-	PreferredAngle = 45, -- 전방 상단 45도 우선 조준
-	AnglePenalty = 0.45, -- 각도 편차 가중치
+	RoofEdgeMinHeight = -2.0, -- 비슷하거나 높은 지붕 처마 끝을 넓게 포착
+	MinForward = 0, -- 뒤쪽 앵커 재체결 방지
+	PreferredAngle = 38, -- 전방 상단 조준 각도
+	AnglePenalty = 0.42, -- 각도 편차 가중치
 
-	-- ★ 허공 와이어 절대 금지 (실제 WireAnchor / RoofEdge 구조물만 체결 가능)
+	-- ★ 허공 와이어 절대 금지 (실제 RoofEdge / WireAnchor 구조물만 체결 가능)
 	DynamicEnabled = false,
-	MissRange = 22, -- 허공 발사 시 짧게 뻗었다 돌아오는 빗나감 거리
+	MissRange = 20, -- 허공 발사 시 짧게 뻗었다 돌아오는 빗나감 거리
 	MissDuration = 0.22, -- 빗나감 연출 지속 시간 (초)
 	MissCooldown = 0.28, -- 연속 허공 발사 쿨다운
 
@@ -85,18 +95,19 @@ Config.Wire = {
 	ShootTime = 0.055, -- 갈고리 발사 비행 시간
 	Gravity = T.WireGravity,
 	PumpAccel = T.WireSwingAccel,
-	ReelInPerSecond = 0.11, -- 줄이 서서히 당겨지며 호를 그리며 상승
-	MinRopeLength = 12,
+	ReelInPerSecond = 0.28, -- 일반 앵커 줄 감기 비율
+	RoofEdgeReelIn = 0.45, -- 높은 지붕 처마 끝 빠른 당겨 올리기 비율
+	MinRopeLength = 8,
 	MaxSwingSpeed = T.WireMaxSpeed,
-	SweetSpotMinDeg = 6, -- 최적 해제 구간 시작 각도
-	SweetSpotMaxDeg = 72, -- 최적 해제 구간 종료 각도
-	PerfectMinHold = 0.18, -- 최소 스윙 유지 시간
-	HitStopDuration = 0.028, -- 퍼펙트 해제 시 짧은 타격감 정지
-	ReleaseBoost = Vector3.new(T.WireReleaseBoostX, T.WireReleaseBoostY, 0),
+	SweetSpotMinDeg = 8, -- 최적 해제 구간 시작 각도
+	SweetSpotMaxDeg = 50, -- 최적 해제 구간 종료 각도 (MaxForwardDeg 직전)
+	PerfectMinHold = 0.14, -- 최소 스윙 유지 시간
+	HitStopDuration = 0, -- 해제 시 0km/h 급정지 현상 제거
+	ReleaseBoost = Vector3.new(T.WireAutoReleaseBoostX, T.WireAutoReleaseBoostY, 0),
 	PerfectBoost = Vector3.new(T.WirePerfectBoostX, T.WirePerfectBoostY, 0),
-	AnchorBonusSpeed = 5, -- 누각 앵커 스냅 시 소폭 추진력
-	AutoReleaseOverAnchor = 3.5, -- 앵커 위로 높이 올라가면 자동 해제
-	CooldownAfterRelease = 0.06,
+	AnchorBonusSpeed = 2, -- 앵커 스냅 시 소폭 추진력
+	AutoReleaseOverAnchor = 2.0, -- 앵커 위로 일정 높이 올라가면 자동 해제
+	CooldownAfterRelease = 0.14,
 }
 
 ------------------------------------------------------------------------
