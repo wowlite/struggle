@@ -193,7 +193,7 @@ local function applyTheme(themeId: string, instant: boolean?)
 	ambientEmitter.LightEmission = 0.65
 end
 
-applyTheme("Lobby", true)
+applyTheme("OrientalNight", true)
 
 ------------------------------------------------------------------------
 -- Burst particle & shockwave helpers
@@ -565,7 +565,11 @@ Remotes.MatchState.OnClientEvent:Connect(function(payload)
 		clearCoins()
 	elseif payload.Phase == "Ready" then
 		applyTheme(payload.ThemeId or "OrientalNight")
-		clearCoins()
+		if payload.Coins then
+			spawnCoins(payload.Coins)
+		else
+			clearCoins()
+		end
 	else
 		applyTheme(payload.ThemeId or "OrientalNight")
 		if payload.Coins then
@@ -855,6 +859,7 @@ RunService.RenderStepped:Connect(function(dt: number)
 		local char = LocalPlayer.Character
 		local root = char and (char:FindFirstChild("HumanoidRootPart") :: BasePart?)
 		local racing = myState == States.Racing and root ~= nil
+		local animateNearby = (myState == States.Racing or myState == States.Ready) and root ~= nil
 		local hasMagnet = LocalPlayer:GetAttribute("Pass_CoinMagnet") == true
 		local pullRadius = hasMagnet and Config.Coin.MagnetRadius or 0
 		local pickupR = Config.Coin.PickupRadius
@@ -879,8 +884,10 @@ RunService.RenderStepped:Connect(function(dt: number)
 						end
 						continue
 					end
+				end
 
-					if math.abs(entry.HomePos.X - rootPos.X) < 160 then
+				if animateNearby and root then
+					if math.abs(entry.HomePos.X - root.Position.X) < 160 then
 						local bob = math.sin(elapsed * 3.0 + entry.Id * 0.45) * 0.45
 						entry.Model:PivotTo(CFrame.new(entry.HomePos + Vector3.new(0, bob, 0)) * spinCF)
 					end

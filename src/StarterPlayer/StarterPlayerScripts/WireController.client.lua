@@ -35,18 +35,21 @@ local States = Config.States
 -- Optional Roblox PlayerModule controls toggle (disables WASD/thumbstick while racing)
 ------------------------------------------------------------------------
 local controlsObj: any = nil
+local controlsEnabled = true
 task.spawn(function()
 	local ps = LocalPlayer:WaitForChild("PlayerScripts", 10)
-	local pm = ps and ps:FindFirstChild("PlayerModule")
+	local pm = ps and ps:WaitForChild("PlayerModule", 10)
 	if pm then
 		local ok, mod = pcall(require, pm)
 		if ok and mod and mod.GetControls then
 			controlsObj = mod:GetControls()
+			if not controlsEnabled then
+				controlsObj:Disable()
+			end
 		end
 	end
 end)
 
-local controlsEnabled = true
 local function setDefaultControls(enabled: boolean)
 	if controlsEnabled == enabled then
 		return
@@ -538,6 +541,25 @@ end
 
 LocalPlayer:GetAttributeChangedSignal("RunId"):Connect(resetRunVars)
 
+Remotes.MatchState.OnClientEvent:Connect(function(payload)
+	if type(payload) ~= "table" then
+		return
+	end
+	if payload.Phase == "Racing" and typeof(payload.SpawnCF) == "CFrame" then
+		resetRunVars()
+		local char = LocalPlayer.Character
+		local root = char and (char:FindFirstChild("HumanoidRootPart") :: BasePart?)
+		if char and root then
+			local spawnCF: CFrame = payload.SpawnCF
+			if root.Position.Y < (Config.Track.FallY + 12) or (root.Position - spawnCF.Position).Magnitude > 12 then
+				char:PivotTo(spawnCF)
+				root.AssemblyLinearVelocity = Vector3.zero
+				root.AssemblyAngularVelocity = Vector3.zero
+			end
+		end
+	end
+end)
+
 LocalPlayer:GetAttributeChangedSignal("State"):Connect(function()
 	local st = LocalPlayer:GetAttribute("State") or States.Ready
 	if st == States.Racing then
@@ -692,7 +714,7 @@ RunService.Heartbeat:Connect(function(dt: number)
 	end
 
 	-- 낙사 즉시 감지 -> 클라이언트 즉시 멈춤 + 서버 결과창 요청
-	if rootPart.Position.Y < Config.Track.FallY then
+	if raceElapsed >= 0.35 and rootPart.Position.Y < Config.Track.FallY then
 		localDeadLock = true
 		detachWire(false)
 		linearVel.Enabled = false

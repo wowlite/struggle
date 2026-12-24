@@ -381,7 +381,7 @@ function DataService.RecordRace(player: Player, distanceMeters: number, won: boo
 				end)
 			end)
 		end
-		if bestDistStore and distInt > 0 then
+		if isNewDist and bestDistStore and (profile.BestDistance or 0) > 0 then
 			task.spawn(function()
 				pcall(function()
 					bestDistStore:SetAsync(key, profile.BestDistance)

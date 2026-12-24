@@ -1367,6 +1367,7 @@ local breakdownFrame = UIKit.Create("Frame", {
 	Name = "Breakdown",
 	BackgroundColor3 = C3(16, 12, 36),
 	BackgroundTransparency = 0.25,
+	ClipsDescendants = true,
 	Position = UDim2.fromOffset(32, 110),
 	Size = UDim2.new(1, -64, 0, 262),
 	ZIndex = 32,
@@ -1374,8 +1375,8 @@ local breakdownFrame = UIKit.Create("Frame", {
 })
 UIKit.Corner(breakdownFrame, 18)
 UIKit.Stroke(breakdownFrame, P.Line, 2)
-UIKit.Padding(breakdownFrame, 16, 10)
-UIKit.List(breakdownFrame, true, 6, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Top)
+UIKit.Padding(breakdownFrame, 16, 8)
+UIKit.List(breakdownFrame, true, 4, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Top)
 
 local totalBox = UIKit.Panel({
 	Name = "TotalBox",
@@ -1469,7 +1470,7 @@ end
 local function addBreakdownRow(order: number, label: string, value: string, color: Color3?)
 	local row = UIKit.Create("Frame", {
 		BackgroundTransparency = 1,
-		Size = UDim2.new(1, 0, 0, 30),
+		Size = UDim2.new(1, 0, 0, 26),
 		LayoutOrder = order,
 		ZIndex = 34,
 		Parent = breakdownFrame,
@@ -1480,7 +1481,7 @@ local function addBreakdownRow(order: number, label: string, value: string, colo
 		TextColor3 = P.TextDim,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		Size = UDim2.fromScale(0.5, 1),
-		MaxTextSize = 18,
+		MaxTextSize = 17,
 		StrokeThickness = 1.5,
 		ZIndex = 34,
 		Parent = row,
@@ -1492,7 +1493,7 @@ local function addBreakdownRow(order: number, label: string, value: string, colo
 		TextXAlignment = Enum.TextXAlignment.Right,
 		Position = UDim2.fromScale(0.5, 0),
 		Size = UDim2.fromScale(0.5, 1),
-		MaxTextSize = 19,
+		MaxTextSize = 18,
 		StrokeThickness = 2,
 		ZIndex = 34,
 		Parent = row,
@@ -1500,6 +1501,8 @@ local function addBreakdownRow(order: number, label: string, value: string, colo
 end
 
 local function showResults(msg: any)
+	runStartClock = 0
+	raceGroup.Visible = false
 	reviveOverlay.Visible = false
 	spectateBar.Visible = false
 	resultsOverlay.Visible = true
@@ -1738,6 +1741,7 @@ Remotes.MatchState.OnClientEvent:Connect(function(payload)
 		railFill.Size = UDim2.fromScale(0, 1)
 	end
 end)
+Remotes.RunAction:FireServer("Sync")
 
 Remotes.RaceEvent.OnClientEvent:Connect(function(msg)
 	if type(msg) ~= "table" then
@@ -1783,7 +1787,13 @@ UserInputService.InputBegan:Connect(function(input: InputObject, gameProcessed: 
 	end
 	-- 대기 상태(기와지붕 위)에서 스페이스바 / 클릭 / 터치로 출발 (메뉴/가챠 열림 시 차단)
 	local isStandby = (phase == "Ready" or phase == "Lobby")
-	if isStandby and lobbyGroup.Visible and ClientBus.State.ActivePanel == nil and not ClientBus.State.IsRolling then
+	if
+		isStandby
+		and lobbyGroup.Visible
+		and ClientBus.State.ActivePanel == nil
+		and not ClientBus.State.IsRolling
+		and (os.clock() - (ClientBus.State.PanelClosedAt or 0) >= 0.25)
+	then
 		if os.clock() < standbyReadyAt then
 			return
 		end

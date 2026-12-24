@@ -310,6 +310,7 @@ local function closeAll()
 	end
 	activePanel = nil
 	ClientBus.State.ActivePanel = nil
+	ClientBus.State.PanelClosedAt = os.clock()
 	backdrop.Visible = false
 	for _, f in pairs(panels) do
 		f.Visible = false
@@ -1005,6 +1006,7 @@ local revealEquipBtn = UIKit.Button({
 		revealOverlay.Visible = false
 		isRolling = false
 		ClientBus.State.IsRolling = false
+		ClientBus.State.PanelClosedAt = os.clock()
 	end,
 	Parent = revealCard,
 })
@@ -1021,6 +1023,7 @@ UIKit.Button({
 		revealOverlay.Visible = false
 		isRolling = false
 		ClientBus.State.IsRolling = false
+		ClientBus.State.PanelClosedAt = os.clock()
 	end,
 	Parent = revealCard,
 })

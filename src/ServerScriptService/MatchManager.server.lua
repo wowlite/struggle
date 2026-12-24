@@ -69,10 +69,11 @@ local function teleportCharacter(player: Player, cf: CFrame, anchorRoot: boolean
 	if not root or not hum then
 		return
 	end
+	root.Anchored = true
+	char:PivotTo(cf)
 	root.AssemblyLinearVelocity = Vector3.zero
 	root.AssemblyAngularVelocity = Vector3.zero
 	root.Anchored = anchorRoot == true
-	char:PivotTo(cf)
 	if hum.Health > 0 then
 		hum.Health = hum.MaxHealth
 	end
@@ -156,6 +157,8 @@ local function placeInStandby(player: Player)
 		ThemeName = currentTrack.ThemeName,
 		StartX = currentTrack.StartX,
 		FinishX = currentTrack.FinishX,
+		SpawnCF = currentTrack.Spawn,
+		Coins = currentTrack.Coins,
 		ServerBoostUntil = DataService.ServerBoostUntil,
 	})
 end
@@ -211,6 +214,7 @@ local function startRun(player: Player)
 		ThemeName = currentTrack.ThemeName,
 		StartX = currentTrack.StartX,
 		FinishX = currentTrack.FinishX,
+		SpawnCF = currentTrack.Spawn,
 		ServerBoostUntil = DataService.ServerBoostUntil,
 		Coins = currentTrack.Coins,
 	})
@@ -369,10 +373,38 @@ Remotes.RunAction.OnServerEvent:Connect(function(player: Player, action: any, de
 		startRun(player)
 	elseif action == "Lobby" then
 		placeInStandby(player)
+	elseif action == "Sync" then
+		waitForTrack()
+		if not player.Parent then
+			return
+		end
+		local r = racers[player]
+		if not r or r.State ~= States.Racing then
+			local char = player.Character
+			local root = char and (char:FindFirstChild("HumanoidRootPart") :: BasePart?)
+			if root and (root.Position - currentTrack.Spawn.Position).Magnitude > 10 then
+				teleportCharacter(player, currentTrack.Spawn, true)
+			end
+			player:SetAttribute("State", States.Ready)
+			Remotes.MatchState:FireClient(player, {
+				Phase = "Ready",
+				ServerTime = workspace:GetServerTimeNow(),
+				ThemeId = currentTrack.ThemeId,
+				ThemeName = currentTrack.ThemeName,
+				StartX = currentTrack.StartX,
+				FinishX = currentTrack.FinishX,
+				SpawnCF = currentTrack.Spawn,
+				Coins = currentTrack.Coins,
+				ServerBoostUntil = DataService.ServerBoostUntil,
+			})
+		end
 	elseif action == "Died" then
 		local r = racers[player]
 		if r and r.State == States.Racing then
 			local reason: "Fall" | "Obstacle" = (detail == "Obstacle") and "Obstacle" or "Fall"
+			if reason == "Fall" and (os.clock() - r.StartedAt) < 0.35 then
+				return
+			end
 			endRun(player, reason)
 		end
 	end
@@ -532,7 +564,12 @@ task.spawn(function()
 				local root = char and (char:FindFirstChild("HumanoidRootPart") :: BasePart?)
 				local hum = char and char:FindFirstChildOfClass("Humanoid")
 
-				if not root or not hum or hum.Health <= 0 or root.Position.Y < Config.Track.FallY then
+				if
+					not root
+					or not hum
+					or hum.Health <= 0
+					or ((os.clock() - r.StartedAt) >= 0.4 and root.Position.Y < Config.Track.FallY)
+				then
 					endRun(p, "Fall")
 				else
 					r.LastX = root.Position.X
